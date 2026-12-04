@@ -7,9 +7,22 @@ import { FILE_MESSAGES } from "./licenceFile";
 /** Which licence each trade needs (the backend's LICENCE_TYPE_BY_TRADE). Locksmiths have none. */
 export const LICENCE_BY_TRADE: Record<TradeId, LicenceType> = { PLUMBER: "PUB", ELECTRICIAN: "EMA", LOCKSMITH: "NONE" };
 
-/** The trades that can be applied for now: never applied for, or the server says they may apply again. */
+/**
+ * Why a trade can't be applied for now, in words for its card; undefined if it can: never applied
+ * for, or the server says they may apply again.
+ */
+export function closedReason(applications: readonly HandymanApplication[], trade: TradeId): string | undefined {
+  const a = applications.find((x) => x.trade === trade);
+  if (!a || a.canReapply) return undefined;
+  if (a.status === "PENDING") return "Application already in progress";
+  if (a.status === "APPROVED") return "Already approved";
+  // Rejected or expired, yet not allowed to try again (a suspended profile).
+  return "You can’t apply for this trade at the moment";
+}
+
+/** The trades that can be applied for now. */
 export function openTrades(applications: readonly HandymanApplication[]): Trade[] {
-  return TRADES.filter((t) => applications.find((a) => a.trade === t.id)?.canReapply ?? true);
+  return TRADES.filter((t) => !closedReason(applications, t.id));
 }
 
 /** The backend's LICENCE_NO_MAX_LENGTH. */

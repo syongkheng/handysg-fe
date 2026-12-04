@@ -9,7 +9,7 @@ import { Notice } from "@/features/auth/Notice";
 import { StepHeader } from "@/features/auth/StepHeader";
 import { TRADES, type TradeId } from "@/features/home/trades";
 import { space } from "@/theme";
-import { applyErrors, checkApplication, LICENCE_BY_TRADE, openTrades, type ApplyErrors } from "./applyRules";
+import { applyErrors, checkApplication, closedReason, LICENCE_BY_TRADE, openTrades, type ApplyErrors } from "./applyRules";
 import type { LicenceFile } from "./licenceFile";
 import { LicenceFileField } from "./LicenceFileField";
 
@@ -20,7 +20,8 @@ interface Draft {
 }
 
 /**
- * The application form: one of the trades still open to them and, for plumbers and electricians, their licence number and a
+ * The application form: one of the trades still open to them (the others are shown greyed out, with
+ * why) and, for plumbers and electricians, their licence number and a
  * copy of the licence. Each trade keeps its own number and file. What was typed and picked stays on
  * any error, so it can be fixed or sent again.
  */
@@ -47,9 +48,12 @@ export function ApplyForm({
   const [errors, setErrors] = useState<ApplyErrors>({});
   const [busy, setBusy] = useState(false);
   const licence = trade ? LICENCE_BY_TRADE[trade] : undefined;
-  // The picked trade stays on offer even if a refresh closes it: the server then says why.
-  const open = openTrades(applications);
-  const offered = TRADES.filter((t) => t.id === trade || open.includes(t));
+  // A refresh can close the picked trade: let go of it, so its card says why instead. Not while
+  // sending, when that is probably this very application arriving.
+  if (trade && !busy && closedReason(applications, trade)) {
+    setTrade(undefined);
+    setErrors({});
+  }
   /** Only a rejected or expired application's own number is filled in; a file never is: a new one each time. */
   const draftOf = (t: TradeId | undefined, from = drafts): Draft =>
     (t && from[t]) || { licenceNo: applications.find((a) => a.trade === t && (a.status === "REJECTED" || a.status === "EXPIRED"))?.licenceNo ?? "" };
@@ -87,16 +91,19 @@ export function ApplyForm({
 
       <View style={{ gap: space[2] }}>
         <View accessibilityRole="radiogroup" accessibilityLabel="Trade" style={{ gap: space[3] }}>
-          {offered.map((t) => (
-            <OptionCard
-              key={t.id}
-              title={t.name}
-              hint={LICENCE_BY_TRADE[t.id] === "NONE" ? "No licence needed" : `${LICENCE_BY_TRADE[t.id]} licence needed`}
-              selected={trade === t.id}
-              onPress={() => chooseTrade(t.id)}
-              disabled={busy}
-            />
-          ))}
+          {TRADES.map((t) => {
+            const closed = closedReason(applications, t.id);
+            return (
+              <OptionCard
+                key={t.id}
+                title={t.name}
+                hint={closed ?? (LICENCE_BY_TRADE[t.id] === "NONE" ? "No licence needed" : `${LICENCE_BY_TRADE[t.id]} licence needed`)}
+                selected={trade === t.id}
+                onPress={() => chooseTrade(t.id)}
+                disabled={busy || !!closed}
+              />
+            );
+          })}
         </View>
         {errors.trade ? (
           <AppText variant="xs" tone="danger" accessibilityLiveRegion="polite">
@@ -136,7 +143,7 @@ export function ApplyForm({
 
       {errors.form ? <Notice title="Couldn’t send your application">{errors.form}</Notice> : null}
       {/* Not awaited by the press: the button's loading state covers the request. */}
-      <Button label="Submit application" onPress={() => void submit()} loading={busy} />
+      <Button label="Submit application" onPress={() => void submit()} loading={busy} disabled={openTrades(applications).length === 0} />
       {onBack ? (
         <View style={{ alignItems: "center" }}>
           <TextLink label="Back to my applications" onPress={onBack} disabled={busy} />

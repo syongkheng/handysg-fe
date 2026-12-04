@@ -382,11 +382,22 @@ describe("/handyman with applications", () => {
     expect(screen.queryByRole("button", { name: /^Apply again/ })).toBeNull();
   });
 
-  it("applies for another trade, offering only the open ones, then returns to the list with both", async () => {
+  it("applies for another trade, with the held ones shown but not selectable, then returns to the list with both", async () => {
     await openList(PENDING, ELECTRICIAN);
     await another();
     expect(screen.getByRole("header", { name: "Apply to be a handyman" })).toBeOnTheScreen();
-    expect(screen.getAllByRole("radio")).toHaveLength(1);
+    expect(screen.getAllByRole("radio").map((n) => n.props.accessibilityLabel)).toEqual([
+      "Plumber. Application already in progress",
+      "Electrician. Already approved",
+      "Locksmith. No licence needed",
+    ]);
+    for (const name of ["Plumber", "Electrician"] as const) {
+      expect(trade(name)).toBeDisabled();
+      await fireEvent.press(trade(name));
+      expect(trade(name)).not.toBeChecked();
+    }
+    expect(trade("Locksmith")).toBeEnabled();
+    expect(screen.queryByLabelText(/licence number/)).toBeNull();
     handyman.apply.mockResolvedValue(LOCKSMITH);
     await fireEvent.press(trade("Locksmith"));
     await submit();
@@ -394,6 +405,57 @@ describe("/handyman with applications", () => {
     expect(screen.getAllByLabelText(/^Trade: /)).toHaveLength(3);
     expect(screen.queryByRole("button", { name: "Submit application" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Apply for another trade" })).toBeNull();
+  });
+
+  it("leaves rejected and expired trades selectable, and greys out one that may not be redone", async () => {
+    await openList(REJECTED, application({ ...ELECTRICIAN, status: "EXPIRED", canReapply: true }), { ...LOCKSMITH, status: "REJECTED" });
+    await another();
+    expect(trade("Plumber")).toBeEnabled();
+    expect(trade("Electrician")).toBeEnabled();
+    expect(trade("Locksmith")).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "Locksmith. You can’t apply for this trade at the moment" })).toBeOnTheScreen();
+  });
+
+  it("lets go of the picked trade when a refresh shows it held, keeping the form and all three trades", async () => {
+    await openList(ELECTRICIAN);
+    await another();
+    await fireEvent.press(trade("Plumber"));
+    await fireEvent.changeText(screen.getByLabelText("PUB licence number"), "TYPED-1");
+    handyman.applications.mockResolvedValue([PENDING, ELECTRICIAN]);
+    await act(async () => router.push("/privacy"));
+    await act(async () => router.back());
+    expect(screen.getByRole("button", { name: "Submit application" })).toBeEnabled();
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(trade("Plumber")).not.toBeChecked();
+    expect(trade("Plumber")).toBeDisabled();
+    expect(screen.queryByLabelText(/licence number/)).toBeNull();
+    await submit();
+    expect(screen.getByText("Choose a trade.")).toBeOnTheScreen();
+    expect(handyman.apply).not.toHaveBeenCalled();
+  });
+
+  it("can't submit when a refresh leaves no trade open", async () => {
+    await openList(PENDING, ELECTRICIAN);
+    await another();
+    handyman.applications.mockResolvedValue([PENDING, ELECTRICIAN, LOCKSMITH]);
+    await act(async () => router.push("/privacy"));
+    await act(async () => router.back());
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "Submit application" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Back to my applications" })).toBeEnabled();
+  });
+
+  it("opens with nothing picked and the refused trade greyed after a 409", async () => {
+    await openList(ELECTRICIAN);
+    await another();
+    handyman.apply.mockRejectedValue(new ApiError(409, "conflict", "You have already applied for this trade"));
+    handyman.applications.mockResolvedValue([ELECTRICIAN, LOCKSMITH]);
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    expect(await screen.findByText("You’ve already applied for this trade")).toBeOnTheScreen();
+    await another();
+    expect(trade("Locksmith")).toBeDisabled();
+    for (const name of ["Plumber", "Electrician", "Locksmith"] as const) expect(trade(name)).not.toBeChecked();
   });
 
   it("keeps a rejection on show after applying for a different trade, with a rejected trade still offered", async () => {
@@ -431,13 +493,14 @@ describe("/handyman with applications", () => {
     if (before.length) await fireEvent.press(await screen.findByRole("button", { name: "Apply for another trade" }));
     await fireEvent.press(await screen.findByRole("radio", { name: /^Plumber\./ }));
     await fireEvent.changeText(screen.getByLabelText("PUB licence number"), "TYPED-1");
-    // It has since been applied for elsewhere.
-    handyman.applications.mockResolvedValue([PENDING, ...before]);
+    // Another trade has since been applied for elsewhere.
+    handyman.applications.mockResolvedValue([LOCKSMITH, ...before]);
     const calls = handyman.applications.mock.calls.length;
     await act(async () => router.push("/privacy"));
     await act(async () => router.back());
     expect(handyman.applications.mock.calls.length).toBeGreaterThan(calls);
     expect(trade("Plumber")).toBeChecked();
+    expect(trade("Locksmith")).toBeDisabled();
     expect(screen.getByLabelText("PUB licence number").props.value).toBe("TYPED-1");
     expect(screen.getByRole("button", { name: "Back to my applications" })).toBeOnTheScreen();
   });
