@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { useSession } from "@/auth/SessionProvider";
 import { AppBar, AppText, Button, Screen } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { Notice } from "@/features/auth/Notice";
 import { ApplicationView } from "@/features/handyman/ApplicationView";
+import { ApplyForm } from "@/features/handyman/ApplyForm";
 import { useHandymanApplication } from "@/features/handyman/useHandymanApplication";
 import { space } from "@/theme";
 
@@ -32,9 +34,18 @@ function HandymanBar({ title }: { title: string }) {
 function CustomerApplication() {
   const state = useHandymanApplication();
   const application = state.status === "done" ? state.application : undefined;
+  const [reapplying, setReapplying] = useState(false);
+  const [conflict, setConflict] = useState<string>();
+  const applyingAgain = reapplying && !!application?.canReapply;
+  const showForm = application === null || applyingAgain;
 
   return (
-    <Screen header={<HandymanBar title={application === null ? "Apply to be a handyman" : "Handyman application"} />} gap={space[6]}>
+    <Screen header={<HandymanBar title={showForm ? "Apply to be a handyman" : "Handyman application"} />} gap={space[6]}>
+      {conflict ? (
+        <Notice tone="info" title="Your application wasn’t sent">
+          {conflict}
+        </Notice>
+      ) : null}
       {state.status === "loading" ? <AppText tone="textMuted">Loading your application…</AppText> : null}
       {state.status === "error" ? (
         <>
@@ -42,8 +53,31 @@ function CustomerApplication() {
           <Button label="Try again" variant="secondary" onPress={state.reload} />
         </>
       ) : null}
-      {application === null ? <AppText tone="textMuted">You haven’t applied to be a handyman yet.</AppText> : null}
-      {application ? <ApplicationView application={application} /> : null}
+      {showForm ? (
+        <ApplyForm
+          initial={applyingAgain ? application : undefined}
+          onApplied={(sent) => {
+            state.save(sent);
+            setReapplying(false);
+            setConflict(undefined);
+          }}
+          onConflict={(message) => {
+            // Something we didn't know about: show what the server has instead of the form.
+            setConflict(message);
+            setReapplying(false);
+            state.reload();
+          }}
+        />
+      ) : null}
+      {application && !applyingAgain ? (
+        <ApplicationView
+          application={application}
+          onReapply={() => {
+            setConflict(undefined);
+            setReapplying(true);
+          }}
+        />
+      ) : null}
     </Screen>
   );
 }
