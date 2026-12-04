@@ -19,6 +19,10 @@ const SECTIONS: readonly { title: string; body: string }[] = [
     body: "Handymen can’t accept jobs in the app yet, so none of them can see your address.",
   },
   {
+    title: "Who sees your handyman application",
+    body: "HandySG staff who review handyman applications can see your username, email, trade, licence number and licence file. What they view and decide is recorded.",
+  },
+  {
     title: "How we protect it",
     body: "Your addresses are encrypted. Your password is stored only as a one-way hash. Licence documents are kept in private storage and opened only through short-lived links.",
   },

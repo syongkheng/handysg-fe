@@ -69,6 +69,10 @@ describe("App routes", () => {
     expect(
       screen.getByText("Your addresses are encrypted. Your password is stored only as a one-way hash. Licence documents are kept in private storage and opened only through short-lived links."),
     ).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Who sees your handyman application" })).toBeOnTheScreen();
+    expect(
+      screen.getByText("HandySG staff who review handyman applications can see your username, email, trade, licence number and licence file. What they view and decide is recorded."),
+    ).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Where it is kept" })).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Your choices" })).toBeOnTheScreen();
     expect(screen.queryByRole("header", { name: "Contacting your handyman" })).toBeNull();
