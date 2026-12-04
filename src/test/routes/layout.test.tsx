@@ -62,7 +62,7 @@ describe("App routes", () => {
     await renderRouter(appRoutes, { initialUrl: "/data-usage" });
     expect(
       await screen.findByText(
-        "Your username, email and password, the addresses you save, and the details you add to a job. If you apply to be a handyman, we also collect your trade and, for plumbers and electricians, your licence number and a copy of your licence.",
+        "Your username, email and password, the addresses you save, and the details you add to a job. If you apply to be a handyman, we also collect the trades you apply for and, for plumbers and electricians, your licence numbers and copies of your licences.",
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText("Handymen can’t accept jobs in the app yet, so none of them can see your address.")).toBeOnTheScreen();

@@ -12,7 +12,7 @@ import { space } from "@/theme";
 const SECTIONS: readonly { title: string; body: string }[] = [
   {
     title: "What we collect",
-    body: "Your username, email and password, the addresses you save, and the details you add to a job. If you apply to be a handyman, we also collect your trade and, for plumbers and electricians, your licence number and a copy of your licence.",
+    body: "Your username, email and password, the addresses you save, and the details you add to a job. If you apply to be a handyman, we also collect the trades you apply for and, for plumbers and electricians, your licence numbers and copies of your licences.",
   },
   {
     title: "Who sees your address",

@@ -627,7 +627,7 @@ describe("Profile's handyman row", () => {
     expect(await screen.findByText("Pending review")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Back to Profile" }));
     expect(screen).toHavePathname("/profile");
-    expect(await screen.findByRole("link", { name: "Handyman application, Pending review" })).toBeOnTheScreen();
+    expect(await screen.findByRole("link", { name: "Locksmith application, Pending review" })).toBeOnTheScreen();
     expect(screen.queryByRole("link", { name: "Apply to be a handyman" })).toBeNull();
   });
 
@@ -636,13 +636,28 @@ describe("Profile's handyman row", () => {
     ["APPROVED", "Approved"],
     ["REJECTED", "Rejected"],
     ["EXPIRED", "Expired"],
-  ] as const)("shows %s in words and opens the application", async (status, label) => {
+  ] as const)("shows %s in words and opens the applications", async (status, label) => {
     await signedIn();
     handyman.applications.mockResolvedValue([application({ status })]);
     await openProfile();
-    await fireEvent.press(await screen.findByRole("link", { name: `Handyman application, ${label}` }));
+    await fireEvent.press(await screen.findByRole("link", { name: `Plumber application, ${label}` }));
     expect(screen).toHavePathname("/handyman");
     expect(screen.queryByRole("link", { name: "Apply to be a handyman" })).toBeNull();
+  });
+
+  it("has a row per trade applied for, in the usual order", async () => {
+    await signedIn();
+    handyman.applications.mockResolvedValue([LOCKSMITH, ELECTRICIAN, REJECTED]);
+    await openProfile();
+    await screen.findByRole("link", { name: "Plumber application, Rejected" });
+    expect(screen.getAllByRole("link", { name: / application, / }).map((n) => n.props.accessibilityLabel)).toEqual([
+      "Plumber application, Rejected",
+      "Electrician application, Approved",
+      "Locksmith application, Pending review",
+    ]);
+    expect(screen.queryByRole("link", { name: "Apply to be a handyman" })).toBeNull();
+    await fireEvent.press(screen.getByRole("link", { name: "Electrician application, Approved" }));
+    expect(screen).toHavePathname("/handyman");
   });
 
   it("is neutral while loading", async () => {
