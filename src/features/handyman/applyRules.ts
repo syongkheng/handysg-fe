@@ -2,6 +2,7 @@ import { ApiError } from "@/api/ApiError";
 import type { LicenceType } from "@/api/handyman";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import type { TradeId } from "@/features/home/trades";
+import { FILE_MESSAGES } from "./licenceFile";
 
 /** Which licence each trade needs (the backend's LICENCE_TYPE_BY_TRADE). Locksmiths have none. */
 export const LICENCE_BY_TRADE: Record<TradeId, LicenceType> = { PLUMBER: "PUB", ELECTRICIAN: "EMA", LOCKSMITH: "NONE" };
@@ -13,6 +14,7 @@ export const LICENCE_NO_MAX = 64;
 export interface ApplyErrors {
   trade?: string;
   licenceNo?: string;
+  licenceFile?: string;
   form?: string;
 }
 
@@ -21,14 +23,16 @@ const enterNumber = (licence: LicenceType) => `Enter your ${licence} licence num
 const NUMBER_TOO_LONG = `Use ${LICENCE_NO_MAX} characters or fewer.`;
 
 /** Checks the form before anything is sent. An empty result means it can go. */
-export function checkApplication(trade: TradeId | undefined, licenceNo: string): ApplyErrors {
+export function checkApplication(trade: TradeId | undefined, licenceNo: string, hasFile: boolean): ApplyErrors {
   if (!trade) return { trade: CHOOSE_TRADE };
   const licence = LICENCE_BY_TRADE[trade];
   if (licence === "NONE") return {};
+  const errors: ApplyErrors = {};
   const number = licenceNo.trim();
-  if (!number) return { licenceNo: enterNumber(licence) };
-  if (number.length > LICENCE_NO_MAX) return { licenceNo: NUMBER_TOO_LONG };
-  return {};
+  if (!number) errors.licenceNo = enterNumber(licence);
+  else if (number.length > LICENCE_NO_MAX) errors.licenceNo = NUMBER_TOO_LONG;
+  if (!hasFile) errors.licenceFile = FILE_MESSAGES.missing;
+  return errors;
 }
 
 /**
@@ -43,6 +47,11 @@ export function applyErrors(e: unknown, trade: TradeId): ApplyErrors {
     if (e.typeOfError === "mandatory") return { licenceNo: enterNumber(licence) };
     if (e.typeOfError === "length") return { licenceNo: NUMBER_TOO_LONG };
     return { licenceNo: "Check your licence number." };
+  }
+  if (e.fieldName === "licenceFile" && licence !== "NONE") {
+    if (e.typeOfError === "mandatory") return { licenceFile: FILE_MESSAGES.missing };
+    if (e.typeOfError === "length") return { licenceFile: FILE_MESSAGES.tooBig };
+    return { licenceFile: FILE_MESSAGES.type };
   }
   if (e.code.startsWith("invalid_request")) return { form: "HandySG couldn’t accept your application. Check your details and try again." };
   if (e.code === "forbidden_access") return { form: "Only customer accounts can apply to be a handyman." };

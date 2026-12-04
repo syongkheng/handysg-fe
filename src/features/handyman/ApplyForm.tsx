@@ -10,10 +10,12 @@ import { StepHeader } from "@/features/auth/StepHeader";
 import { TRADES, type TradeId } from "@/features/home/trades";
 import { space } from "@/theme";
 import { applyErrors, checkApplication, LICENCE_BY_TRADE, type ApplyErrors } from "./applyRules";
+import type { LicenceFile } from "./licenceFile";
+import { LicenceFileField } from "./LicenceFileField";
 
 /**
- * The application form: one trade and, for plumbers and electricians, their licence. What was typed
- * stays on any error, so it can be fixed or sent again.
+ * The application form: one trade and, for plumbers and electricians, their licence number and a
+ * copy of the licence. What was typed and picked stays on any error, so it can be fixed or sent again.
  */
 export function ApplyForm({
   initial,
@@ -29,6 +31,8 @@ export function ApplyForm({
   const { getAccessToken } = useSessionActions();
   const [trade, setTrade] = useState<TradeId | undefined>(initial?.trade);
   const [licenceNo, setLicenceNo] = useState(initial?.licenceNo ?? "");
+  // A new file every time: applying again never reuses the old one.
+  const [file, setFile] = useState<LicenceFile>();
   const [errors, setErrors] = useState<ApplyErrors>({});
   const [busy, setBusy] = useState(false);
   const licence = trade ? LICENCE_BY_TRADE[trade] : undefined;
@@ -39,12 +43,11 @@ export function ApplyForm({
   }
 
   async function submit() {
-    const problems = checkApplication(trade, licenceNo);
+    const problems = checkApplication(trade, licenceNo, !!file);
     setErrors(problems);
     if (!trade || Object.keys(problems).length > 0) return;
-    // Plumbers and electricians also send a licence file, which this form can't attach yet.
-    if (trade !== "LOCKSMITH") return;
-    const input: ApplyInput = { trade };
+    // checkApplication has made sure a licensed trade has its file.
+    const input: ApplyInput = trade === "LOCKSMITH" ? { trade } : { trade, licenceNo: licenceNo.trim(), licenceFile: file!.data };
 
     setBusy(true);
     try {
@@ -83,19 +86,31 @@ export function ApplyForm({
       </View>
 
       {licence && licence !== "NONE" ? (
-        <TextField
-          label={`${licence} licence number`}
-          value={licenceNo}
-          onChangeText={(value) => {
-            setLicenceNo(value);
-            setErrors((current) => ({ ...current, licenceNo: undefined }));
-          }}
-          // No maxLength: a pasted number that's too long is reported, never silently cut.
-          autoCapitalize="characters"
-          autoCorrect={false}
-          editable={!busy}
-          error={errors.licenceNo}
-        />
+        <>
+          <TextField
+            label={`${licence} licence number`}
+            value={licenceNo}
+            onChangeText={(value) => {
+              setLicenceNo(value);
+              setErrors((current) => ({ ...current, licenceNo: undefined }));
+            }}
+            // No maxLength: a pasted number that's too long is reported, never silently cut.
+            autoCapitalize="characters"
+            autoCorrect={false}
+            editable={!busy}
+            error={errors.licenceNo}
+          />
+          <LicenceFileField
+            file={file}
+            onChange={(next) => {
+              setFile(next);
+              setErrors((current) => ({ ...current, licenceFile: undefined }));
+            }}
+            onError={(message) => setErrors((current) => ({ ...current, licenceFile: message }))}
+            error={errors.licenceFile}
+            disabled={busy}
+          />
+        </>
       ) : null}
 
       {errors.form ? <Notice title="Couldn’t send your application">{errors.form}</Notice> : null}

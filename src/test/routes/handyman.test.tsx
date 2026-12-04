@@ -2,6 +2,8 @@
 // The user is signed in the real way: a saved refresh token is exchanged on launch (authApi.refresh is
 // mocked), so the screen's getAccessToken() returns "access-1" and we can check it is sent.
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import * as DocumentPicker from "expo-document-picker";
+import * as ImagePicker from "expo-image-picker";
 import { renderRouter } from "expo-router/testing-library";
 import { ApiError } from "@/api/ApiError";
 import { authApi, type ApiUser } from "@/api/auth";
@@ -14,6 +16,22 @@ import { appRoutes } from "./routes";
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
 jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMockFactory());
 jest.mock("@/api/handyman", () => ({ handymanApi: { application: jest.fn(), apply: jest.fn() } }));
+// The system pickers are native; a picked file becomes an expo-file-system File.
+jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn(), UIImagePickerPreferredAssetRepresentationMode: { Compatible: "compatible" } }));
+jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
+jest.mock("expo-file-system", () => ({
+  File: class {
+    size = 2048;
+    uri: string;
+    constructor(mockUri: string) {
+      this.uri = mockUri;
+    }
+  },
+}));
+const photos = ImagePicker.launchImageLibraryAsync as jest.Mock;
+const documents = DocumentPicker.getDocumentAsync as jest.Mock;
+const pickedPhoto = (over: object = {}) => ({ canceled: false, assets: [{ uri: "file:///cache/a1.jpg", fileName: "IMG_0001.jpg", mimeType: "image/jpeg", fileSize: 2_500_000, ...over }] });
+const pickedFile = (over: object = {}) => ({ canceled: false, assets: [{ uri: "file:///cache/licence.pdf", name: "licence.pdf", mimeType: "application/pdf", size: 340_000, ...over }] });
 const auth = authApi as jest.Mocked<typeof authApi>;
 const handyman = handymanApi as jest.Mocked<typeof handymanApi>;
 
@@ -44,6 +62,8 @@ beforeEach(async () => {
   Object.values(auth).forEach((f) => f.mockReset());
   auth.listAddresses.mockResolvedValue([]);
   Object.values(handyman).forEach((f) => f.mockReset());
+  photos.mockReset();
+  documents.mockReset();
   clearHandymanCache();
   await tokenStore.clear();
 });
@@ -287,5 +307,138 @@ describe("/handyman application form", () => {
     await submit();
     expect(await screen.findByText("Pending review")).toBeOnTheScreen();
     expect(screen.queryByText("Rejected")).toBeNull();
+  });
+});
+
+const choose = (name: "Choose photo" | "Choose file") => fireEvent.press(screen.getByRole("button", { name }));
+const number = () => screen.getByLabelText("PUB licence number");
+
+async function plumberForm() {
+  await openForm();
+  await fireEvent.press(trade("Plumber"));
+  await fireEvent.changeText(number(), "  ABC-123  ");
+}
+
+describe("/handyman licence file", () => {
+  it("is asked of plumbers and electricians only", async () => {
+    await openForm();
+    expect(screen.queryByText("Licence document")).toBeNull();
+    await fireEvent.press(trade("Electrician"));
+    expect(screen.getByText("Licence document")).toBeOnTheScreen();
+    expect(screen.getByText("One JPG, PNG or PDF, up to 10 MB.")).toBeOnTheScreen();
+    await fireEvent.press(trade("Locksmith"));
+    expect(screen.queryByText("Licence document")).toBeNull();
+  });
+
+  it("is required: both missing things are pointed out and nothing is sent", async () => {
+    await openForm();
+    await fireEvent.press(trade("Plumber"));
+    await submit();
+    expect(screen.getByText("Enter your PUB licence number.")).toBeOnTheScreen();
+    expect(screen.getByText("Add a photo or file of your licence.")).toBeOnTheScreen();
+    expect(handyman.apply).not.toHaveBeenCalled();
+  });
+
+  it("takes a photo from the library as a compatible, re-encoded image, then sends it as a file with the trimmed number", async () => {
+    await plumberForm();
+    photos.mockResolvedValue(pickedPhoto());
+    handyman.apply.mockResolvedValue(PENDING);
+    await choose("Choose photo");
+    expect(photos).toHaveBeenCalledWith({ mediaTypes: ["images"], preferredAssetRepresentationMode: "compatible", quality: 0.9 });
+    expect(await screen.findByText("IMG_0001.jpg")).toBeOnTheScreen();
+    expect(screen.getByText("2.4 MB")).toBeOnTheScreen();
+    await submit();
+    expect(handyman.apply).toHaveBeenCalledWith({ trade: "PLUMBER", licenceNo: "ABC-123", licenceFile: expect.objectContaining({ uri: "file:///cache/a1.jpg" }) }, "access-1");
+    expect(await screen.findByText("Pending review")).toBeOnTheScreen();
+  });
+
+  it("takes a PDF from Files, and can remove it again", async () => {
+    await plumberForm();
+    documents.mockResolvedValue(pickedFile());
+    await choose("Choose file");
+    expect(documents).toHaveBeenCalledWith({ type: ["image/jpeg", "image/png", "application/pdf"], copyToCacheDirectory: true, base64: false });
+    expect(await screen.findByText("licence.pdf")).toBeOnTheScreen();
+    expect(screen.getByText("332 KB")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Remove licence file" }));
+    expect(screen.queryByText("licence.pdf")).toBeNull();
+    expect(screen.getByRole("button", { name: "Choose file" })).toBeOnTheScreen();
+  });
+
+  it("changes nothing when the picker is closed", async () => {
+    await plumberForm();
+    documents.mockResolvedValue({ canceled: true, assets: null });
+    await choose("Choose file");
+    expect(screen.getByText("One JPG, PNG or PDF, up to 10 MB.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Choose file" })).toBeEnabled();
+  });
+
+  it.each([
+    ["a photo that stayed HEIC", "Choose photo", () => photos.mockResolvedValue(pickedPhoto({ uri: "file:///cache/a1.heic", mimeType: "image/heic" })), "That photo couldn’t be turned into a JPG or PNG. Choose another photo, or a file."],
+    ["another kind of file", "Choose file", () => documents.mockResolvedValue(pickedFile({ name: "cv.docx", uri: "file:///cache/cv.docx", mimeType: "application/msword" })), "Choose a JPG, PNG or PDF file."],
+    ["a file over 10 MB", "Choose file", () => documents.mockResolvedValue(pickedFile({ size: 10 * 1024 * 1024 + 1 })), "Choose a file of 10 MB or smaller."],
+    ["an empty file", "Choose file", () => documents.mockResolvedValue(pickedFile({ size: 0 })), "That file is empty. Choose another one."],
+    ["a picker that fails", "Choose photo", () => photos.mockRejectedValue(new Error("boom")), "Couldn’t open that. Try again, or choose another one."],
+  ] as const)("refuses %s with a clear message", async (_what, button, arrange, message) => {
+    await plumberForm();
+    arrange();
+    await choose(button);
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Remove licence file" })).toBeNull();
+  });
+
+  it("accepts a file of exactly 10 MB, and goes by the extension when no type is given", async () => {
+    await plumberForm();
+    documents.mockResolvedValue(pickedFile({ size: 10 * 1024 * 1024, mimeType: undefined }));
+    await choose("Choose file");
+    expect(await screen.findByText("10.0 MB")).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["mandatory", "Add a photo or file of your licence."],
+    ["format", "Choose a JPG, PNG or PDF file."],
+    ["length", "Choose a file of 10 MB or smaller."],
+  ])("shows the server's %s complaint about the file in plain words, keeping the number and the file", async (kind, message) => {
+    await plumberForm();
+    documents.mockResolvedValue(pickedFile());
+    await choose("Choose file");
+    handyman.apply.mockRejectedValue(new ApiError(400, "invalid_request_licenceFile", `Invalid ${kind} - licenceFile`, "licenceFile", kind));
+    await submit();
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+    expect(screen.getByText("licence.pdf")).toBeOnTheScreen();
+    expect(number().props.value).toBe("  ABC-123  ");
+  });
+
+  it.each([
+    ["mandatory", "Enter your PUB licence number."],
+    ["length", "Use 64 characters or fewer."],
+    ["format", "Check your licence number."],
+  ])("shows the server's %s complaint about the number on its field", async (kind, message) => {
+    await plumberForm();
+    documents.mockResolvedValue(pickedFile());
+    await choose("Choose file");
+    handyman.apply.mockRejectedValue(new ApiError(400, "invalid_request_licenceNo", `Invalid ${kind} - licenceNo`, "licenceNo", kind));
+    await submit();
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+    expect(screen.queryByText(/Invalid/)).toBeNull();
+  });
+
+  it("keeps the number and the file when sending fails, so it can be sent again", async () => {
+    await plumberForm();
+    documents.mockResolvedValue(pickedFile());
+    await choose("Choose file");
+    handyman.apply.mockRejectedValueOnce(new ApiError(0, "timeout", "HandySG is taking too long to respond. Try again.")).mockResolvedValue(PENDING);
+    await submit();
+    expect(await screen.findByText("HandySG is taking too long to respond. Try again.")).toBeOnTheScreen();
+    expect(screen.getByText("licence.pdf")).toBeOnTheScreen();
+    await submit();
+    expect(await screen.findByText("Pending review")).toBeOnTheScreen();
+    expect(handyman.apply).toHaveBeenCalledTimes(2);
+  });
+
+  it("needs a new file when applying again", async () => {
+    await openForm(REJECTED);
+    await submit();
+    expect(screen.getByText("Add a photo or file of your licence.")).toBeOnTheScreen();
+    expect(handyman.apply).not.toHaveBeenCalled();
   });
 });
