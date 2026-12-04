@@ -442,6 +442,19 @@ describe("/handyman with applications", () => {
     expect(screen.getByRole("button", { name: "Back to my applications" })).toBeOnTheScreen();
   });
 
+  it("a 409 arriving after the page has gone reloads nothing", async () => {
+    await openForm();
+    let refuse: (e: Error) => void = () => {};
+    handyman.apply.mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)));
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    await fireEvent.press(screen.getByRole("button", { name: "Back to Profile" }));
+    expect(await screen.findByRole("link", { name: "Apply to be a handyman" })).toBeOnTheScreen();
+    const calls = handyman.applications.mock.calls.length;
+    await act(async () => refuse(new ApiError(409, "conflict", "You have already applied for this trade")));
+    expect(handyman.applications).toHaveBeenCalledTimes(calls);
+  });
+
   it("says the trade is already applied for when a timed-out upload is sent again", async () => {
     await openForm();
     documents.mockResolvedValue(pickedFile());

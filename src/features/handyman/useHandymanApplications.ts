@@ -73,26 +73,23 @@ export function useHandymanApplications(): HandymanApplicationsState & {
     if (!userId) return;
     const order = ++lastOrder;
     const controller = new AbortController();
+    // Something newer (a later answer, a save or a reload) has replaced what this request asked for.
+    const outdated = () => (cache.get(userId)?.order ?? 0) > order;
     handymanApi
       .applications(getAccessToken(), controller.signal)
       .then((applications) => {
+        // Not even to clear a failure: a failed reload must keep its "Try again".
+        if (outdated()) return;
         setFailure(undefined);
         write(userId, order, applications);
       })
       .catch((e) => {
-        if (!controller.signal.aborted) setFailure({ userId, message: authErrorMessage(e) });
+        if (!controller.signal.aborted && !outdated()) setFailure({ userId, message: authErrorMessage(e) });
       });
     return () => controller.abort();
   }, [userId, getAccessToken]);
 
   useFocusEffect(load);
-
-  const reload = useCallback(() => {
-    if (!userId) return;
-    setFailure(undefined);
-    write(userId, ++lastOrder, undefined);
-    load();
-  }, [userId, load]);
 
   /** Who this instance is showing now; nobody once it's gone. */
   const showing = useRef(userId);
@@ -103,14 +100,22 @@ export function useHandymanApplications(): HandymanApplicationsState & {
     };
   }, [userId]);
 
+  const reload = useCallback(() => {
+    // Never for a screen that has gone (a late 409, say): the access token may be another account's
+    // by now, and its applications would be cached as this one's.
+    if (!userId || showing.current !== userId) return;
+    setFailure(undefined);
+    write(userId, ++lastOrder, undefined);
+    load();
+  }, [userId, load]);
+
   const save = useCallback(
     (application: HandymanApplication) => {
       if (!userId) return;
       const known = cache.get(userId)?.applications;
       if (known) write(userId, ++lastOrder, [...known.filter((a) => a.trade !== application.trade), application]);
-      // One application isn't the whole list, so ask for it. Never for a screen that has gone: the
-      // access token may be another account's by now.
-      else if (showing.current === userId) reload();
+      // One application isn't the whole list, so ask for it.
+      else reload();
     },
     [userId, reload],
   );

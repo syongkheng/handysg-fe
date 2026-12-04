@@ -103,6 +103,40 @@ describe("useHandymanApplications", () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it("a reload arriving after its screen has gone asks for nothing and keeps what's cached", async () => {
+    load.mockResolvedValueOnce([PENDING]);
+    const page = await renderFor(session("user0001"));
+    await waitFor(() => expect(page.result.current.status).toBe("done"));
+    const { reload } = page.result.current;
+    await page.unmount();
+    // What another account's token would now be given.
+    load.mockResolvedValue([LOCKSMITH]);
+    await act(() => reload());
+    expect(load).toHaveBeenCalledTimes(1);
+    load.mockReturnValue(new Promise(() => {}));
+    const again = await renderFor(session("user0001"));
+    expect(again.result.current).toMatchObject({ status: "done", applications: [PENDING] });
+  });
+
+  it.each(["succeeds", "fails"])("keeps a failed reload's error when an older request then %s", async (outcome) => {
+    load.mockResolvedValueOnce([PENDING]);
+    await renderFor(session("user0001"));
+    let succeed: (a: HandymanApplication[]) => void = () => {};
+    let fail: (e: Error) => void = () => {};
+    load.mockReturnValueOnce(
+      new Promise((resolve, reject) => {
+        succeed = resolve;
+        fail = reject;
+      }),
+    );
+    const page = await renderFor(session("user0001"));
+    load.mockRejectedValueOnce(new ApiError(0, "network_error", "Can't reach HandySG."));
+    await act(async () => page.result.current.reload());
+    await waitFor(() => expect(page.result.current).toMatchObject({ status: "error", message: "Can't reach HandySG." }));
+    await act(async () => (outcome === "succeeds" ? succeed([PENDING]) : fail(new ApiError(0, "timeout", "Too slow."))));
+    expect(page.result.current).toMatchObject({ status: "error", message: "Can't reach HandySG." });
+  });
+
   it("a save arriving after its screen has gone asks for nothing", async () => {
     load.mockReturnValue(new Promise(() => {}));
     const page = await renderFor(session("user0001"));
