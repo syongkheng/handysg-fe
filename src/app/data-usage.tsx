@@ -12,15 +12,15 @@ import { space } from "@/theme";
 const SECTIONS: readonly { title: string; body: string }[] = [
   {
     title: "What we collect",
-    body: "Your account details, the service address you save, and the details and photos you add to a job. Technicians also upload their licence for approval.",
+    body: "Your account details, the service address you save, and the details and photos you add to a job. Handymen also upload their licence for approval.",
   },
   {
     title: "Who sees your address",
-    body: "Only the technician who accepts your job, and only after they accept. It is hidden from them again once the job is complete.",
+    body: "Only the handyman who accepts your job, and only after they accept. It is hidden from them again once the job is complete.",
   },
   {
-    title: "Contacting your technician",
-    body: "You talk through in-app chat. Phone numbers are never shared between customers and technicians.",
+    title: "Contacting your handyman",
+    body: "You talk through in-app chat. Phone numbers are never shared between customers and handymen.",
   },
   {
     title: "How we protect it",

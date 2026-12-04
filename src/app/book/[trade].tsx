@@ -239,7 +239,7 @@ function BookFlow({ trade }: { trade: Trade }) {
               {error}
             </AppText>
           ) : null}
-          <PrivacyNote>Only shared with the technician after they accept, and hidden again once the job is done.</PrivacyNote>
+          <PrivacyNote>Only shared with the handyman after they accept, and hidden again once the job is done.</PrivacyNote>
         </StepTransition>,
         continueBar,
       );
@@ -260,7 +260,7 @@ function BookFlow({ trade }: { trade: Trade }) {
             />
             <ReviewRow icon="pin" label="Where" value={address ? formatAddress(address) : ""} onChange={() => goTo("where")} last />
           </Card>
-          <PrivacyNote>Your address is only shared with the technician after they accept.</PrivacyNote>
+          <PrivacyNote>Your address is only shared with the handyman after they accept.</PrivacyNote>
           {serverError ? <Notice title="Couldn’t post your job">{serverError}</Notice> : null}
         </StepTransition>,
         <BookingBar feeCents={options.callOutFeeCents} tradeName={tradeLower} label={`Find ${trade.withArticle}`} onPress={submit} loading={busy} />,

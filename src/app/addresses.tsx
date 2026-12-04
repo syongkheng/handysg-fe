@@ -65,7 +65,7 @@ function Addresses() {
           Add the places you’d like help at, like home or your parents’ place. You pick one each time you book.
         </StepHeader>
         <Notice tone="info" title="Who sees your address">
-          Only the technician who accepts your job, and only until the job is done. It’s stored encrypted.
+          Only the handyman who accepts your job, and only until the job is done. It’s stored encrypted.
         </Notice>
         <Button label="Add an address" onPress={add} />
       </>

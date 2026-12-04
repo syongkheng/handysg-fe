@@ -86,7 +86,7 @@ export function jobWaitingFor(job: Pick<CustomerJob, "status" | "trade">): strin
   const trade = tradeName(job.trade).toLowerCase();
   switch (job.status) {
     case "OPEN":
-      return `Waiting for ${TRADES.find((t) => t.id === job.trade)?.withArticle ?? "a technician"} to accept`;
+      return `Waiting for ${TRADES.find((t) => t.id === job.trade)?.withArticle ?? "a handyman"} to accept`;
     case "ACCEPTED":
       return `Waiting for the ${trade}’s quote`;
     case "QUOTED":
@@ -136,7 +136,7 @@ export function formatAddress(a: SgAddress): string {
 export function jobStatusPill(status: JobStatus, trade: TradeId): { label: string; tone: PillTone } {
   switch (status) {
     case "OPEN":
-      return { label: `Finding ${TRADES.find((t) => t.id === trade)?.withArticle ?? "a technician"}`, tone: "info" };
+      return { label: `Finding ${TRADES.find((t) => t.id === trade)?.withArticle ?? "a handyman"}`, tone: "info" };
     case "ACCEPTED":
       return { label: "Accepted", tone: "info" };
     case "QUOTED":

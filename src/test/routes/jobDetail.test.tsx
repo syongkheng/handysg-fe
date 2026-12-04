@@ -156,7 +156,7 @@ describe("Job details", () => {
   it("a cancelled job says so instead of the timeline", async () => {
     jobs.get.mockResolvedValue(job({ status: "CANCELLED" }));
     await open();
-    expect(screen.getByText("This job was cancelled. No technician can accept it.")).toBeOnTheScreen();
+    expect(screen.getByText("This job was cancelled. No handyman can accept it.")).toBeOnTheScreen();
     expect(screen.queryByText("Posted · current")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
   });
@@ -234,7 +234,7 @@ describe("Job details", () => {
     });
 
     it("on a 409 (accepted meanwhile), closes the editor, shows why and reloads the job", async () => {
-      jobs.update.mockRejectedValue(new ApiError(409, "job_not_open", "A technician has already accepted this job."));
+      jobs.update.mockRejectedValue(new ApiError(409, "job_not_open", "A handyman has already accepted this job."));
       await open();
       jobs.get.mockResolvedValue(job({ status: "ACCEPTED" }));
       await press("Edit the problem");
@@ -242,7 +242,7 @@ describe("Job details", () => {
       await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
       await press("Save");
       expect(await screen.findByText("Couldn’t update the job")).toBeOnTheScreen();
-      expect(screen.getByText("A technician has already accepted this job.")).toBeOnTheScreen();
+      expect(screen.getByText("A handyman has already accepted this job.")).toBeOnTheScreen();
       await waitFor(() => expect(jobs.get).toHaveBeenCalledTimes(2));
       expect(await screen.findByText("Accepted · current")).toBeOnTheScreen();
       expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
@@ -342,7 +342,7 @@ describe("Job details", () => {
       await screen.findByRole("header", { name: "Cancel this job?" });
       await fireEvent.press(screen.getAllByRole("button", { name: "Cancel job" }).at(-1)!);
       expect(jobs.cancel).toHaveBeenCalledWith("Jb12abCD", "access-1");
-      expect(await screen.findByText("This job was cancelled. No technician can accept it.")).toBeOnTheScreen();
+      expect(await screen.findByText("This job was cancelled. No handyman can accept it.")).toBeOnTheScreen();
       // The status pill and the notice title.
       expect(screen.getAllByText("Cancelled")).toHaveLength(2);
       expect(screen.queryByRole("button", { name: "Cancel job" })).toBeNull();
@@ -350,13 +350,13 @@ describe("Job details", () => {
     });
 
     it("on a 409, shows why and reloads", async () => {
-      jobs.cancel.mockRejectedValue(new ApiError(409, "job_not_open", "A technician has already accepted this job."));
+      jobs.cancel.mockRejectedValue(new ApiError(409, "job_not_open", "A handyman has already accepted this job."));
       await open();
       jobs.get.mockResolvedValue(job({ status: "ACCEPTED" }));
       await press("Cancel job");
       await screen.findByRole("header", { name: "Cancel this job?" });
       await fireEvent.press(screen.getAllByRole("button", { name: "Cancel job" }).at(-1)!);
-      expect(await screen.findByText("A technician has already accepted this job.")).toBeOnTheScreen();
+      expect(await screen.findByText("A handyman has already accepted this job.")).toBeOnTheScreen();
       expect(await screen.findByText("Accepted · current")).toBeOnTheScreen();
       expect(screen.queryByRole("button", { name: "Cancel job" })).toBeNull();
     });

@@ -48,7 +48,7 @@ describe("jobsApi", () => {
   });
 
   it("update: a 409 (already accepted) comes back as an ApiError", async () => {
-    respond(409, { code: "job_not_open", message: "A technician has already accepted this job." });
+    respond(409, { code: "job_not_open", message: "A handyman has already accepted this job." });
     await expect(jobsApi.update("Jb12abCD", { addressId: "x" }, "tok")).rejects.toMatchObject({ httpStatus: 409, code: "job_not_open" });
   });
 
