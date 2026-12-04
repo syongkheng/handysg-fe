@@ -1,10 +1,9 @@
-import { View } from "react-native";
 import type { HandymanApplication } from "@/api/handyman";
 import { AppText, Button, Card, StatusPill } from "@/components";
 import { TRADES } from "@/features/home/trades";
 import { formatPostedAt, tradeName } from "@/features/jobs/jobFormat";
-import { space } from "@/theme";
 import { APPLICATION_STATUS } from "./applicationStatus";
+import { Detail } from "./Detail";
 
 /**
  * The user's application for one trade: its status in words, what they sent and, once rejected, why.
@@ -24,16 +23,5 @@ export function ApplicationView({ application: a, onReapply }: { application: Ha
       {/* Secondary: the page may hold several. */}
       {a.canReapply && onReapply ? <Button label="Apply again" accessibilityLabel={`Apply again as ${withArticle}`} variant="secondary" height="compact" onPress={onReapply} /> : null}
     </Card>
-  );
-}
-
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <View accessible accessibilityLabel={`${label}: ${value}`} style={{ gap: space[1] }}>
-      <AppText variant="xs" tone="textMuted">
-        {label}
-      </AppText>
-      <AppText>{value}</AppText>
-    </View>
   );
 }

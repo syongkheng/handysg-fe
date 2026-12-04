@@ -2,9 +2,10 @@
 // The user is signed in the real way: a saved refresh token is exchanged on launch (authApi.refresh is
 // mocked), which is also what happens on a cold start from a deep link.
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import { Linking } from "react-native";
 import { router } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
-import { adminApi, type AdminApplication } from "@/api/admin";
+import { adminApi, type AdminApplication, type AdminApplicationDetail, type LicenceDocument } from "@/api/admin";
 import { ApiError, CLIENT_ERROR } from "@/api/ApiError";
 import { authApi, type ApiUser } from "@/api/auth";
 import { tokenStore } from "@/auth/tokenStore";
@@ -34,6 +35,15 @@ const ROW: AdminApplication = {
   applicant: { id: "user0001", username: "tan_ah_kow" },
 };
 const row = (over: Partial<AdminApplication> = {}): AdminApplication => ({ ...ROW, ...over });
+const PDF: LicenceDocument = { url: "/files/tok1.sig", mime: "application/pdf", size: 340_000, expiresInSeconds: 300 };
+const PHOTO: LicenceDocument = { ...PDF, url: "/files/photo1.sig", mime: "image/jpeg" };
+const DETAIL: AdminApplicationDetail = {
+  ...ROW,
+  applicant: { ...ROW.applicant, email: "tan@example.test" },
+  profileStatus: "PENDING_REVIEW",
+  document: PDF,
+};
+const detail = (over: Partial<AdminApplicationDetail> = {}): AdminApplicationDetail => ({ ...DETAIL, ...over });
 const ROW_NAME = "tan_ah_kow. Plumber · Applied 3 Dec 2026, 9:02am. Pending review";
 
 async function signedIn(type: ApiUser["type"] = "ADMIN", id = "admin001") {
@@ -50,6 +60,7 @@ beforeEach(async () => {
   auth.logout.mockResolvedValue({ loggedOut: true });
   Object.values(admin).forEach((f) => f.mockReset());
   admin.applications.mockResolvedValue([ROW]);
+  admin.application.mockResolvedValue(DETAIL);
   await tokenStore.clear();
 });
 
@@ -76,6 +87,7 @@ describe("the Admin tab", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Admin" }));
     expect(screen).toHavePathname("/admin");
     expect(await screen.findByLabelText(ROW_NAME)).toBeOnTheScreen();
+    expect(admin.application).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole("button", { name: "Profile" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Log out" }));
     expect(screen.queryByRole("button", { name: "Admin" })).toBeNull();
@@ -189,5 +201,172 @@ describe("/admin", () => {
     expect(await screen.findByText("Log in to review handyman applications.")).toBeOnTheScreen();
     expect(screen.queryByText("tan_ah_kow")).toBeNull();
     expect(admin.applications).toHaveBeenCalledTimes(1);
+  });
+});
+
+const DETAIL_URL = "/admin/Ap12abCD";
+const fact = (label: string, value: string) => screen.getByLabelText(`${label}: ${value}`);
+
+describe("/admin/[id]", () => {
+  let openURL: jest.SpyInstance;
+  beforeEach(() => {
+    openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("opens once from a row, even when tapped twice, and goes back to the list", async () => {
+    await signedIn();
+    await open();
+    const first = await screen.findByLabelText(ROW_NAME);
+    // Two taps before the new page has taken over.
+    await act(async () => {
+      void fireEvent.press(first);
+      void fireEvent.press(first);
+    });
+    expect(screen).toHavePathname(DETAIL_URL);
+    expect(await screen.findByLabelText("Email: tan@example.test")).toBeOnTheScreen();
+    expect(admin.application).toHaveBeenCalledTimes(1);
+    expect(admin.application).toHaveBeenCalledWith("Ap12abCD", "access-1", expect.anything());
+    await fireEvent.press(screen.getByRole("button", { name: "Back to Admin" }));
+    expect(screen).toHavePathname("/admin");
+    await fireEvent.press(await screen.findByLabelText(ROW_NAME));
+    expect(screen).toHavePathname(DETAIL_URL);
+  });
+
+  it("goes back to the Admin tab when it was opened from a link", async () => {
+    await signedIn();
+    await open(DETAIL_URL);
+    await screen.findByLabelText("Email: tan@example.test");
+    await fireEvent.press(screen.getByRole("button", { name: "Back to Admin" }));
+    expect(screen).toHavePathname("/admin");
+    expect(await screen.findByLabelText(ROW_NAME)).toBeOnTheScreen();
+  });
+
+  it("shows everything about the application to an admin who opens it from a link", async () => {
+    await signedIn();
+    admin.application.mockResolvedValue(detail({ status: "REJECTED", rejectReason: "Too blurry", reviewedAt: "2026-12-04T10:00:00.000+08:00", profileStatus: "SUSPENDED" }));
+    await open(DETAIL_URL);
+    expect(await screen.findByLabelText("Username: tan_ah_kow")).toBeOnTheScreen();
+    expect(screen).toHavePathname(DETAIL_URL);
+    fact("Trade", "Plumber");
+    fact("Licence type", "PUB");
+    fact("Licence number", "PUB-123");
+    fact("Date applied", "3 Dec 2026, 9:02am");
+    fact("Date reviewed", "4 Dec 2026, 10:00am");
+    fact("Rejection reason", "Too blurry");
+    expect(screen.getByText("Rejected")).toBeOnTheScreen();
+    expect(screen.getByText("Profile suspended")).toBeOnTheScreen();
+    expect(screen.getByText("PDF · 332 KB")).toBeOnTheScreen();
+  });
+
+  it.each([
+    [undefined, "Log in to review handyman applications."],
+    ["CUSTOMER", "Only admin accounts can review applications."],
+    ["TECHNICIAN", "Only admin accounts can review applications."],
+  ] as const)("asks nothing of the API for %s", async (type, message) => {
+    if (type) await signedIn(type);
+    await open(DETAIL_URL);
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+    expect(admin.application).not.toHaveBeenCalled();
+  });
+
+  it.each(["/admin/short", "/admin/bad%20id!!", "/admin/waytoolongid"])("%s is not found, without a request", async (url) => {
+    await signedIn();
+    await open(url);
+    expect(await screen.findByText("Application not found")).toBeOnTheScreen();
+    expect(admin.application).not.toHaveBeenCalled();
+  });
+
+  it("says an application that doesn't exist is not found", async () => {
+    await signedIn();
+    admin.application.mockRejectedValue(new ApiError(404, "entity_not_found", "Application not found"));
+    await open(DETAIL_URL);
+    expect(await screen.findByText("Application not found")).toBeOnTheScreen();
+  });
+
+  it("explains refused access, with nothing to retry", async () => {
+    await signedIn();
+    admin.application.mockRejectedValue(new ApiError(403, "forbidden_access", "Forbidden"));
+    await open(DETAIL_URL);
+    expect(await screen.findByText("Your account doesn’t have admin access")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("offers to try again when storage is unavailable", async () => {
+    await signedIn();
+    admin.application.mockRejectedValueOnce(new ApiError(503, "storage_unavailable", "x"));
+    await open(DETAIL_URL);
+    expect(await screen.findByText("Licence files can’t be reached right now. Try again later.")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByLabelText("Email: tan@example.test")).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["LOCKSMITH", "NONE", "Locksmiths don’t need a licence file."],
+    ["PLUMBER", "PUB", "No licence file was attached."],
+  ] as const)("says why a %s application shows no file", async (trade, licenceType, message) => {
+    await signedIn();
+    admin.application.mockResolvedValue(detail({ trade, licenceType, hasDocument: false, document: null }));
+    await open(DETAIL_URL);
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+  });
+
+  it("opens a PDF straight away while its link is good", async () => {
+    await signedIn();
+    await open(DETAIL_URL);
+    await fireEvent.press(await screen.findByRole("button", { name: "Open PDF" }));
+    expect(openURL).toHaveBeenCalledWith("http://api.test/files/tok1.sig");
+    expect(admin.application).toHaveBeenCalledTimes(1);
+  });
+
+  it("gets a new link before opening a PDF whose link has run out", async () => {
+    await signedIn();
+    await open(DETAIL_URL);
+    const button = await screen.findByRole("button", { name: "Open PDF" });
+    const later = Date.now() + 301_000;
+    jest.spyOn(Date, "now").mockReturnValue(later);
+    admin.application.mockResolvedValue(detail({ document: { ...PDF, url: "/files/tok2.sig" } }));
+    await fireEvent.press(button);
+    expect(admin.application).toHaveBeenCalledTimes(2);
+    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(openURL).toHaveBeenCalledWith("http://api.test/files/tok2.sig");
+  });
+
+  it("says when the PDF can't be opened", async () => {
+    await signedIn();
+    openURL.mockRejectedValue(new Error("no browser"));
+    await open(DETAIL_URL);
+    await fireEvent.press(await screen.findByRole("button", { name: "Open PDF" }));
+    expect(await screen.findByText("Couldn’t open the PDF. Try again.")).toBeOnTheScreen();
+  });
+
+  it("gets one new link by itself when a photo fails, then leaves it to the admin", async () => {
+    await signedIn();
+    admin.application.mockResolvedValue(detail({ document: PHOTO }));
+    await open(DETAIL_URL);
+    const photo = () => screen.getByLabelText("Licence photo");
+    await screen.findByLabelText("Licence photo");
+    expect(photo().props.source).toEqual({ uri: "http://api.test/files/photo1.sig" });
+    admin.application.mockResolvedValue(detail({ document: { ...PHOTO, url: "/files/photo2.sig" } }));
+    await fireEvent(photo(), "error");
+    expect(admin.application).toHaveBeenCalledTimes(2);
+    expect(photo().props.source).toEqual({ uri: "http://api.test/files/photo2.sig" });
+    await fireEvent(photo(), "error");
+    expect(screen.getByText("Couldn’t load the photo")).toBeOnTheScreen();
+    expect(admin.application).toHaveBeenCalledTimes(2);
+    admin.application.mockResolvedValue(detail({ document: { ...PHOTO, url: "/files/photo3.sig" } }));
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(photo().props.source).toEqual({ uri: "http://api.test/files/photo3.sig" });
+  });
+
+  it("throws the detail away when the session ends, and shows the next account nothing", async () => {
+    await signedIn();
+    await open(DETAIL_URL);
+    await screen.findByLabelText("Email: tan@example.test");
+    await act(async () => router.navigate("/profile"));
+    await fireEvent.press(await screen.findByRole("button", { name: "Log out" }));
+    await act(async () => router.navigate("/admin/Ap12abCD"));
+    expect(await screen.findByText("Log in to review handyman applications.")).toBeOnTheScreen();
+    expect(screen.queryByText("tan@example.test")).toBeNull();
   });
 });

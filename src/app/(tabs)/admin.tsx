@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import { APPLICATION_LIST_LIMIT } from "@/api/admin";
 import type { LicenceStatus } from "@/api/handyman";
 import { AppText, Button, Screen } from "@/components";
@@ -25,6 +26,19 @@ export default function AdminScreen() {
 function Applications() {
   const [filter, setFilter] = useState<LicenceStatus>("PENDING");
   const list = useAdminApplications(filter);
+  const router = useRouter();
+  // One page per tap: a double tap would otherwise stack two (and record two views).
+  const opening = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      opening.current = false;
+    }, []),
+  );
+  function open(id: string) {
+    if (opening.current) return;
+    opening.current = true;
+    router.push({ pathname: "/admin/[id]", params: { id } });
+  }
   if (list.status === "refused") return <Notice title="Couldn’t load applications">{list.message}</Notice>;
   const label = STATUS_FILTERS.find((f) => f.value === filter)!.label.toLowerCase();
 
@@ -45,7 +59,7 @@ function Applications() {
         <>
           {list.applications.length === 0 ? <AppText tone="textMuted">{`No ${label} applications.`}</AppText> : null}
           {list.applications.map((a) => (
-            <ApplicationRow key={a.id} application={a} />
+            <ApplicationRow key={a.id} application={a} onPress={() => open(a.id)} />
           ))}
           {list.applications.length >= APPLICATION_LIST_LIMIT ? (
             <AppText variant="xs" tone="textMuted">

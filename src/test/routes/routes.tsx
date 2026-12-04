@@ -4,6 +4,7 @@ import NotFoundScreen from "@/app/+not-found";
 import TabsLayout from "@/app/(tabs)/_layout";
 import HomeScreen from "@/app/(tabs)/index";
 import AdminScreen from "@/app/(tabs)/admin";
+import AdminApplicationScreen from "@/app/admin/[id]";
 import JobsScreen from "@/app/(tabs)/jobs";
 import ProfileScreen from "@/app/(tabs)/profile";
 import WalletScreen from "@/app/(tabs)/wallet";
@@ -45,6 +46,7 @@ export const appRoutes = {
   addresses: AddressesScreen,
   handyman: HandymanScreen,
   "job/[id]": JobDetailScreen,
+  "admin/[id]": AdminApplicationScreen,
   diagnostics: DiagnosticsScreen,
   privacy: PrivacyScreen,
   "data-usage": DataUsageScreen,

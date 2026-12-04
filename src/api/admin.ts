@@ -1,3 +1,4 @@
+import { env } from "@/config/env";
 import { ApiError, CLIENT_ERROR } from "./ApiError";
 import { api } from "./client";
 import type { HandymanApplication, LicenceStatus } from "./handyman";
@@ -44,6 +45,11 @@ export const adminApi = {
   approve: (id: string, token: string | null) => api.post<AdminApplication>(`${path(id)}/approve`, undefined, { token }),
   reject: (id: string, reason: string, token: string | null) => api.post<AdminApplication>(`${path(id)}/reject`, { reason }, { token }),
 };
+
+/** Where a document's link points: it's usually a path on our API, but a full web address is used as is. */
+export function documentUrl(url: string): string {
+  return /^https?:\/\//i.test(url) ? url : `${env.apiUrl}${url.startsWith("/") ? url : `/${url}`}`;
+}
 
 /** The server has refused this person admin access, so whatever is on screen must go and nothing is retried. */
 export function isAccessRefused(e: unknown): boolean {

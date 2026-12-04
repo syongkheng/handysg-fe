@@ -1,4 +1,4 @@
-import { adminApi, adminErrorMessage, isAccessRefused, reasonError } from "./admin";
+import { adminApi, adminErrorMessage, documentUrl, isAccessRefused, reasonError } from "./admin";
 import { ApiError, CLIENT_ERROR } from "./ApiError";
 
 const fetchMock = jest.fn();
@@ -31,6 +31,17 @@ describe("adminApi", () => {
     ok({});
     await adminApi.application("../x?y", "t1");
     expect(fetchMock.mock.calls[0][0]).toBe("http://api.test/admin/handyman/applications/..%2Fx%3Fy");
+  });
+});
+
+describe("documentUrl", () => {
+  it.each([
+    ["/files/abc.def", "http://api.test/files/abc.def"],
+    ["files/abc.def", "http://api.test/files/abc.def"],
+    ["https://files.example/x?sig=1", "https://files.example/x?sig=1"],
+    ["javascript:alert(1)", "http://api.test/javascript:alert(1)"],
+  ])("turns %p into %p", (url, full) => {
+    expect(documentUrl(url)).toBe(full);
   });
 });
 

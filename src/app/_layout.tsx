@@ -67,6 +67,7 @@ function AppStack() {
         <Stack.Screen name="job/[id]" />
         <Stack.Screen name="addresses" />
         <Stack.Screen name="handyman" />
+        <Stack.Screen name="admin/[id]" />
       </Stack>
     </NavigationThemeProvider>
   );
