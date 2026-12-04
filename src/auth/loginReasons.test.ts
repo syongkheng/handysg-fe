@@ -1,7 +1,7 @@
 import { knownReason, LOGIN_REASONS } from "./loginReasons";
 
 describe("knownReason", () => {
-  it.each(["book a plumber", "book an electrician", "book a locksmith", "see your notifications", "save your service address", "see your jobs", "see your jobs, quotes and handyman updates", "continue"])(
+  it.each(["book a plumber", "book an electrician", "book a locksmith", "see your notifications", "save your service address", "see your jobs", "see your jobs, quotes and handyman updates", "apply to be a handyman", "continue"])(
     "accepts the app's own reason %p",
     (reason) => {
       expect(knownReason(reason)).toBe(reason);

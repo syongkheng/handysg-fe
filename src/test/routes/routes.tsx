@@ -17,6 +17,7 @@ import ExportScreen from "@/app/account/export";
 import DeleteAccountScreen from "@/app/account/delete";
 import BookScreen from "@/app/book/[trade]";
 import AddressesScreen from "@/app/addresses";
+import HandymanScreen from "@/app/handyman";
 import JobDetailScreen from "@/app/job/[id]";
 import PrivacyScreen from "@/app/privacy";
 import DataUsageScreen from "@/app/data-usage";
@@ -40,6 +41,7 @@ export const appRoutes = {
   "account/delete": DeleteAccountScreen,
   "book/[trade]": BookScreen,
   addresses: AddressesScreen,
+  handyman: HandymanScreen,
   "job/[id]": JobDetailScreen,
   diagnostics: DiagnosticsScreen,
   privacy: PrivacyScreen,
