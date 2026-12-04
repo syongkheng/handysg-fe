@@ -370,3 +370,143 @@ describe("/admin/[id]", () => {
     expect(screen.queryByText("tan@example.test")).toBeNull();
   });
 });
+
+describe("reviewing", () => {
+  const APPROVED: AdminApplication = row({ status: "APPROVED", reviewedAt: "2026-12-05T10:00:00.000+08:00" });
+  const REJECTED: AdminApplication = row({ status: "REJECTED", rejectReason: "Too blurry", reviewedAt: "2026-12-05T10:00:00.000+08:00" });
+  const button = (name: string) => screen.getByRole("button", { name });
+  const reasonField = () => screen.getByLabelText("Reason for rejection");
+
+  async function openDetail(over: Partial<AdminApplicationDetail> = {}) {
+    await signedIn();
+    admin.application.mockResolvedValue(detail(over));
+    await open(DETAIL_URL);
+    await screen.findByLabelText("Email: tan@example.test");
+  }
+  async function reject(reason: string) {
+    await fireEvent.changeText(reasonField(), reason);
+    await fireEvent.press(button("Reject application"));
+  }
+
+  it("approves after a confirmation and updates the page from the answer, without loading again", async () => {
+    await openDetail();
+    admin.approve.mockResolvedValue(APPROVED);
+    await fireEvent.press(button("Approve"));
+    expect(screen.getByText("tan_ah_kow will be approved as a plumber. This can’t be undone in the app.")).toBeOnTheScreen();
+    expect(admin.approve).not.toHaveBeenCalled();
+    await fireEvent.press(button("Yes, approve"));
+    expect(admin.approve).toHaveBeenCalledWith("Ap12abCD", "access-1");
+    expect(screen.getByText("Application approved")).toBeOnTheScreen();
+    expect(screen.getByText("Approved")).toBeOnTheScreen();
+    fact("Email", "tan@example.test");
+    fact("Date reviewed", "5 Dec 2026, 10:00am");
+    expect(button("Open PDF")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByLabelText("Reason for rejection")).toBeNull();
+    expect(admin.application).toHaveBeenCalledTimes(1);
+  });
+
+  it("a suspended profile can't be approved but can be rejected", async () => {
+    await openDetail({ profileStatus: "SUSPENDED" });
+    expect(button("Approve")).toBeDisabled();
+    expect(screen.getByText("You can’t approve this: the handyman profile is suspended.")).toBeOnTheScreen();
+    await reject("No");
+    expect(screen.getByText("tan_ah_kow will see that their plumber application was rejected, with your reason.")).toBeOnTheScreen();
+  });
+
+  it("can't approve a licensed trade without its file, but can approve a locksmith", async () => {
+    await openDetail({ hasDocument: false, document: null });
+    expect(button("Approve")).toBeDisabled();
+    expect(screen.getByText("You can’t approve this: there’s no licence file.")).toBeOnTheScreen();
+    await screen.unmount();
+    await tokenStore.clear();
+    await openDetail({ trade: "LOCKSMITH", licenceType: "NONE", licenceNo: null, hasDocument: false, document: null });
+    expect(button("Approve")).toBeEnabled();
+  });
+
+  it.each([
+    ["", "Enter a reason."],
+    ["   ", "Enter a reason."],
+    ["x".repeat(501), "Keep the reason to 500 characters or fewer."],
+  ])("checks the reason %# before asking to confirm", async (reason, message) => {
+    await openDetail();
+    expect(screen.getByText("The applicant will see this. 0/500")).toBeOnTheScreen();
+    await reject(reason);
+    expect(screen.getByText(message)).toBeOnTheScreen();
+    expect(screen.queryByText("Reject this application?")).toBeNull();
+    expect(admin.reject).not.toHaveBeenCalled();
+  });
+
+  it("rejects with the trimmed reason after a confirmation", async () => {
+    await openDetail();
+    admin.reject.mockResolvedValue(REJECTED);
+    await reject("  Too blurry ");
+    expect(screen.getByText("The applicant will see this. 10/500")).toBeOnTheScreen();
+    expect(screen.getByText("tan_ah_kow will see that their plumber application was rejected, with your reason. They can apply again.")).toBeOnTheScreen();
+    await fireEvent.press(button("Yes, reject"));
+    expect(admin.reject).toHaveBeenCalledWith("Ap12abCD", "Too blurry", "access-1");
+    expect(screen.getByText("Application rejected")).toBeOnTheScreen();
+    fact("Rejection reason", "Too blurry");
+    fact("Email", "tan@example.test");
+    expect(admin.application).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends one decision however fast it's tapped", async () => {
+    await openDetail();
+    admin.approve.mockImplementation(() => new Promise(() => {}));
+    await fireEvent.press(button("Approve"));
+    const confirm = button("Yes, approve");
+    await act(async () => {
+      void fireEvent.press(confirm);
+      void fireEvent.press(confirm);
+    });
+    expect(admin.approve).toHaveBeenCalledTimes(1);
+    expect(button("Approve")).toBeDisabled();
+    expect(button("Reject application")).toBeDisabled();
+  });
+
+  it("when someone else decided first, says so and shows it as it is now", async () => {
+    await openDetail();
+    admin.approve.mockRejectedValue(new ApiError(409, "conflict", "This application is no longer pending"));
+    admin.application.mockResolvedValue(detail({ ...REJECTED, applicant: DETAIL.applicant }));
+    await fireEvent.press(button("Approve"));
+    await fireEvent.press(button("Yes, approve"));
+    expect(screen.getByText("This application is no longer pending")).toBeOnTheScreen();
+    fact("Rejection reason", "Too blurry");
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(admin.application).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the reason after a timeout", async () => {
+    await openDetail();
+    admin.reject.mockRejectedValue(new ApiError(0, CLIENT_ERROR.timeout, "slow"));
+    await reject("Too blurry");
+    await fireEvent.press(button("Yes, reject"));
+    expect(screen.getByText("HandySG didn’t answer in time, so your decision may not have been saved. Try again.")).toBeOnTheScreen();
+    expect(reasonField().props.value).toBe("Too blurry");
+    expect(button("Reject application")).toBeEnabled();
+  });
+
+  it("words the server's complaint about the reason", async () => {
+    await openDetail();
+    admin.reject.mockRejectedValue(new ApiError(400, "invalid_request_reason", "Invalid request", "reason", "length"));
+    await reject("Too blurry");
+    await fireEvent.press(button("Yes, reject"));
+    expect(screen.getByText("Keep the reason to 500 characters or fewer.")).toBeOnTheScreen();
+    expect(screen.queryByText("Invalid request")).toBeNull();
+  });
+
+  it.each([
+    [new ApiError(404, "entity_not_found", "Application not found"), "Application not found"],
+    [new ApiError(403, "forbidden_access", "Forbidden"), "Your account doesn’t have admin access"],
+    [new ApiError(403, "account_suspended", "This account has been suspended. Please contact support."), "This account has been suspended. Please contact support."],
+  ])("drops the application when deciding answers %p", async (error, message) => {
+    await openDetail();
+    admin.approve.mockRejectedValue(error);
+    await fireEvent.press(button("Approve"));
+    await fireEvent.press(button("Yes, approve"));
+    expect(screen.getByText(message)).toBeOnTheScreen();
+    expect(screen.queryByText("tan@example.test")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+});

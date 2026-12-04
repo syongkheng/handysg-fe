@@ -2,12 +2,18 @@ import { Modal, Pressable, View } from "react-native";
 import { AppText, Button, Icon } from "@/components";
 import { radius, size, space, useTheme } from "@/theme";
 
+const TONES = {
+  danger: { chip: "dangerSubtle", icon: "danger", glyph: "alert" },
+  warning: { chip: "warningSubtle", icon: "warning", glyph: "alert" },
+  primary: { chip: "primarySubtle", icon: "link", glyph: "checkCircle" },
+} as const;
+
 /**
- * A blocking confirmation for a risky action. `tone` "danger" (default) for destructive actions that
- * can't be undone (red); "warning" for risky ones that can be recovered from (amber).
- * Scrim, a card with an alert icon, what will
- * happen, and Cancel / a red confirm button. Drawn by us (not Alert.alert) so it looks the same
- * on iOS, Android and web. Tapping the scrim cancels.
+ * A blocking confirmation. `tone` "danger" (default) for destructive actions that can't be undone
+ * (red); "warning" for risky ones that can be recovered from (amber); "primary" (blue, with a tick)
+ * for an ordinary but final step that deserves a second look (approving an application).
+ * Scrim, a card with an icon, what will happen, and the confirm button over Cancel. Drawn by us
+ * (not Alert.alert) so it looks the same on iOS, Android and web. Tapping the scrim cancels.
  */
 export function DangerDialog({
   visible,
@@ -25,11 +31,12 @@ export function DangerDialog({
   confirmLabel: string;
   /** The safe choice's label; "Cancel" by default ("Keep job" when the action itself is a cancel). */
   cancelLabel?: string;
-  tone?: "danger" | "warning";
+  tone?: keyof typeof TONES;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
   const { color } = useTheme();
+  const t = TONES[tone];
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable
@@ -48,12 +55,12 @@ export function DangerDialog({
               width: size.tapTarget,
               height: size.tapTarget,
               borderRadius: radius.full,
-              backgroundColor: tone === "warning" ? color.warningSubtle : color.dangerSubtle,
+              backgroundColor: color[t.chip],
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <Icon name="alert" size={size.iconLg} color={tone === "warning" ? color.warning : color.danger} />
+            <Icon name={t.glyph} size={size.iconLg} color={color[t.icon]} />
           </View>
           <View style={{ gap: space[2] }}>
             <AppText variant="xl" weight={600} accessibilityRole="header">

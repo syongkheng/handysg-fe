@@ -2,6 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { AppBar, AppText, Button, Card, Screen, StatusPill } from "@/components";
 import { AdminOnly } from "@/features/admin/AdminOnly";
 import { LicenceDocumentView } from "@/features/admin/LicenceDocumentView";
+import { ReviewActions } from "@/features/admin/ReviewActions";
 import { useAdminApplication } from "@/features/admin/useAdminApplication";
 import { Notice } from "@/features/auth/Notice";
 import { APPLICATION_STATUS } from "@/features/handyman/applicationStatus";
@@ -27,7 +28,7 @@ function NotFound() {
 }
 
 function Application({ id }: { id: string }) {
-  const { loaded, failure, load, retry } = useAdminApplication(id);
+  const { loaded, failure, load, retry, decided, fail } = useAdminApplication(id);
 
   if (failure?.kind === "notFound") return <NotFound />;
   if (failure?.kind === "refused") return <Notice title="Couldn’t load the application">{failure.message}</Notice>;
@@ -73,6 +74,7 @@ function Application({ id }: { id: string }) {
           <AppText tone="textMuted">{a.licenceType === "NONE" ? "Locksmiths don’t need a licence file." : "No licence file was attached."}</AppText>
         )}
       </Card>
+      <ReviewActions application={a} decided={decided} reload={() => load()} fail={fail} />
     </>
   );
 }
