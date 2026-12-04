@@ -20,6 +20,8 @@ export class ApiError extends Error {
     message: string,
     /** The request field the error is about, when the backend names one (validation errors). */
     public readonly fieldName?: string,
+    /** What is wrong with that field ("mandatory", "format", "length", "range"), when the backend says. */
+    public readonly typeOfError?: string,
   ) {
     super(message);
     this.name = "ApiError";
