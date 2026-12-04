@@ -58,6 +58,23 @@ describe("App routes", () => {
     expect(screen).toHavePathname("/profile");
   });
 
+  it("says in the Data Usage Guide only what is true today, including what applicants give", async () => {
+    await renderRouter(appRoutes, { initialUrl: "/data-usage" });
+    expect(
+      await screen.findByText(
+        "Your username, email and password, the addresses you save, and the details you add to a job. If you apply to be a handyman, we also collect your trade and, for plumbers and electricians, your licence number and a copy of your licence.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Handymen can’t accept jobs in the app yet, so none of them can see your address.")).toBeOnTheScreen();
+    expect(
+      screen.getByText("Your addresses are encrypted. Your password is stored only as a one-way hash. Licence documents are kept in private storage and opened only through short-lived links."),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Where it is kept" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Your choices" })).toBeOnTheScreen();
+    expect(screen.queryByRole("header", { name: "Contacting your handyman" })).toBeNull();
+    expect(screen.queryByText(/chat|photos|phone/i)).toBeNull();
+  });
+
   it("opens the Language page from Profile with English selected", async () => {
     await renderRouter(appRoutes, { initialUrl: "/profile" });
     await fireEvent.press(await screen.findByRole("link", { name: "Language, English" }));

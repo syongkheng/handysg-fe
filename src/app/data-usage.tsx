@@ -5,26 +5,22 @@ import { space } from "@/theme";
 
 /**
  * Data Usage Guide, opened from Profile: a plain-language summary of how HandySG handles
- * personal data. It only states rules the app already follows (CLAUDE.md, PDPA rules for code).
+ * personal data. It states only what is true today (nothing about features that aren't built).
  * It is not a legal document; the privacy policy holds the full terms. Never add retention
  * periods or other promises here until they are decided.
  */
 const SECTIONS: readonly { title: string; body: string }[] = [
   {
     title: "What we collect",
-    body: "Your account details, the service address you save, and the details and photos you add to a job. Handymen also upload their licence for approval.",
+    body: "Your username, email and password, the addresses you save, and the details you add to a job. If you apply to be a handyman, we also collect your trade and, for plumbers and electricians, your licence number and a copy of your licence.",
   },
   {
     title: "Who sees your address",
-    body: "Only the handyman who accepts your job, and only after they accept. It is hidden from them again once the job is complete.",
-  },
-  {
-    title: "Contacting your handyman",
-    body: "You talk through in-app chat. Phone numbers are never shared between customers and handymen.",
+    body: "Handymen can’t accept jobs in the app yet, so none of them can see your address.",
   },
   {
     title: "How we protect it",
-    body: "Your address and phone number are encrypted. Licence documents and job photos are kept in private storage and only opened through short-lived links.",
+    body: "Your addresses are encrypted. Your password is stored only as a one-way hash. Licence documents are kept in private storage and opened only through short-lived links.",
   },
   {
     title: "Where it is kept",
