@@ -12,8 +12,8 @@ import { StepHeader } from "@/features/auth/StepHeader";
 import { space } from "@/theme";
 
 /**
- * Export my data (PDPA access request). The user picks a format; the file is built on the server
- * and emailed to their verified address, so this page only starts it.
+ * Export my data (PDPA access request). The user picks a format; the export is built on the server
+ * and emailed to their verified address (over several emails if large), so this page only starts it.
  */
 export default function ExportScreen() {
   const router = useRouter();
@@ -39,13 +39,13 @@ export default function ExportScreen() {
     <Screen header={<AppBar title="Export my data" parent="Profile" fallbackHref="/profile" />} gap={space[6]}>
       <SignedInOnly>
         <StepHeader icon="mail" title="Get a copy of your data">
-          Everything HandySG stores about your account, as a file sent to your email.
+          Everything HandySG stores about your account, as files sent to your email.
         </StepHeader>
 
         {done ? (
           <>
             <Notice tone="success" title="Export requested">
-              {`We’re preparing your file and will email it to ${done.sentTo}. It can take a while, so check back later (and your spam folder).`}
+              {`We’re preparing your export and will email it to ${done.sentTo}. A large one may arrive as several emails. It can take a while, so check back later (and your spam folder).`}
             </Notice>
             <Button label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace("/profile"))} />
           </>
@@ -67,7 +67,7 @@ export default function ExportScreen() {
             </View>
 
             <Notice tone="info" title="This can take a while">
-              We’ll email the file to your verified email address when it’s ready. If you’ve requested one recently, you’ll need to wait a while before asking for another.
+              We’ll email it to your verified email address when it’s ready. A large export may arrive as several emails. If you’ve requested one recently, you’ll need to wait a while before asking for another.
             </Notice>
 
             {error ? <Notice title="Couldn’t start the export">{error}</Notice> : null}
