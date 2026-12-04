@@ -1,23 +1,23 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { handymanApi, type HandymanApplication } from "@/api/handyman";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
 import { authErrorMessage } from "@/features/auth/authErrors";
 
-export type HandymanApplicationState =
+export type HandymanApplicationsState =
   | { status: "loading" }
-  | { status: "done"; application: HandymanApplication | null }
+  | { status: "done"; applications: HandymanApplication[] }
   | { status: "error"; message: string };
 
 /**
- * The last known application of each user, shared by every screen that shows it, so Profile is up to
- * date the moment the application page closes. Keyed by user, so one account never sees another's.
+ * The last known applications of each user, shared by every screen that shows them, so Profile is up
+ * to date the moment the application page closes. Keyed by user, so one account never sees another's.
  * `order` is when the request behind the value started: a slow, older answer never replaces a newer one.
  */
 interface Entry {
   order: number;
   /** Undefined after reload() has thrown the value away. */
-  application: HandymanApplication | null | undefined;
+  applications: HandymanApplication[] | undefined;
 }
 const cache = new Map<string, Entry>();
 const listeners = new Set<() => void>();
@@ -27,9 +27,9 @@ function emit() {
   listeners.forEach((l) => l());
 }
 
-function write(userId: string, order: number, application: Entry["application"]) {
+function write(userId: string, order: number, applications: Entry["applications"]) {
   if ((cache.get(userId)?.order ?? 0) > order) return;
-  cache.set(userId, { order, application });
+  cache.set(userId, { order, applications });
   emit();
 }
 
@@ -48,14 +48,14 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * The signed-in customer's handyman application. Refreshes whenever the screen comes into focus;
+ * The signed-in customer's handyman applications, one per trade. Refreshes whenever the screen comes into focus;
  * meanwhile (and if that refresh fails) the last known answer stays, so nothing on screen, such as a
  * half-filled form, is thrown away. Guests and other account types make no request and stay "loading".
  */
-export function useHandymanApplication(): HandymanApplicationState & {
+export function useHandymanApplications(): HandymanApplicationsState & {
   /** Throws away the last known answer and asks again ("Try again", or when it's known to be wrong). */
   reload: () => void;
-  /** Records an application the server has just returned. */
+  /** Records an application the server has just returned, in place of that trade's earlier one. */
   save: (application: HandymanApplication) => void;
 } {
   const session = useSession();
@@ -74,10 +74,10 @@ export function useHandymanApplication(): HandymanApplicationState & {
     const order = ++lastOrder;
     const controller = new AbortController();
     handymanApi
-      .application(getAccessToken(), controller.signal)
-      .then((application) => {
+      .applications(getAccessToken(), controller.signal)
+      .then((applications) => {
         setFailure(undefined);
-        write(userId, order, application);
+        write(userId, order, applications);
       })
       .catch((e) => {
         if (!controller.signal.aborted) setFailure({ userId, message: authErrorMessage(e) });
@@ -94,14 +94,28 @@ export function useHandymanApplication(): HandymanApplicationState & {
     load();
   }, [userId, load]);
 
+  /** Who this instance is showing now; nobody once it's gone. */
+  const showing = useRef(userId);
+  useEffect(() => {
+    showing.current = userId;
+    return () => {
+      showing.current = undefined;
+    };
+  }, [userId]);
+
   const save = useCallback(
     (application: HandymanApplication) => {
-      if (userId) write(userId, ++lastOrder, application);
+      if (!userId) return;
+      const known = cache.get(userId)?.applications;
+      if (known) write(userId, ++lastOrder, [...known.filter((a) => a.trade !== application.trade), application]);
+      // One application isn't the whole list, so ask for it. Never for a screen that has gone: the
+      // access token may be another account's by now.
+      else if (showing.current === userId) reload();
     },
-    [userId],
+    [userId, reload],
   );
 
-  if (entry && entry.application !== undefined) return { status: "done", application: entry.application, reload, save };
+  if (entry?.applications) return { status: "done", applications: entry.applications, reload, save };
   if (failure && failure.userId === userId) return { status: "error", message: failure.message, reload, save };
   return { status: "loading", reload, save };
 }

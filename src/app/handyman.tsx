@@ -5,18 +5,19 @@ import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { Notice } from "@/features/auth/Notice";
 import { ApplicationView } from "@/features/handyman/ApplicationView";
 import { ApplyForm } from "@/features/handyman/ApplyForm";
-import { useHandymanApplication } from "@/features/handyman/useHandymanApplication";
-import type { TradeId } from "@/features/home/trades";
+import { openTrades } from "@/features/handyman/applyRules";
+import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
+import { TRADES, type TradeId } from "@/features/home/trades";
 import { space } from "@/theme";
 
 /**
- * Apply to be a handyman, or see how that application is going. Opened from Profile. Only customer
+ * Apply to be a handyman, one trade at a time, and see how each application is going. Opened from Profile. Only customer
  * accounts can apply; a guest (deep link) is asked to log in.
  */
 export default function HandymanScreen() {
   const session = useSession();
   // Keyed by account, so nothing typed or shown carries over to another one.
-  if (session.status === "signedIn" && session.user.type === "CUSTOMER") return <CustomerApplication key={session.user.publicId} />;
+  if (session.status === "signedIn" && session.user.type === "CUSTOMER") return <CustomerApplications key={session.user.publicId} />;
   return (
     <Screen header={<HandymanBar title="Apply to be a handyman" />} gap={space[6]}>
       <SignedInOnly reason="apply to be a handyman">
@@ -32,56 +33,65 @@ function HandymanBar({ title }: { title: string }) {
   return <AppBar title={title} parent="Profile" fallbackHref="/profile" />;
 }
 
-function CustomerApplication() {
-  const state = useHandymanApplication();
-  const application = state.status === "done" ? state.application : undefined;
-  const [reapplying, setReapplying] = useState(false);
+function CustomerApplications() {
+  const state = useHandymanApplications();
+  const applications = state.status === "done" ? state.applications : undefined;
+  /** Set while the form is open; `trade` is the one "Apply again" was pressed for. */
+  const [form, setForm] = useState<{ trade?: TradeId }>();
   /** The last submission the server refused with a 409. */
   const [conflict, setConflict] = useState<{ trade: TradeId; message: string }>();
-  const applyingAgain = reapplying && !!application?.canReapply;
-  const showForm = application === null || applyingAgain;
+  // With nothing applied for, the page is the form. Opened as state, so a refresh that finds an
+  // application doesn't close it and lose what was entered.
+  if (applications?.length === 0 && !form) setForm({});
+  const held = applications?.some((a) => a.trade === conflict?.trade && (a.status === "PENDING" || a.status === "APPROVED"));
+
+  function openForm(trade?: TradeId) {
+    setConflict(undefined);
+    setForm({ trade });
+  }
 
   return (
-    <Screen header={<HandymanBar title={showForm ? "Apply to be a handyman" : "Handyman application"} />} gap={space[6]}>
+    <Screen header={<HandymanBar title={applications && form ? "Apply to be a handyman" : "Handyman applications"} />} gap={space[6]}>
       {/* Worded once the reloaded answer says whether that trade is in fact held. */}
-      {conflict && state.status === "done" ? (
-        application?.trade === conflict.trade && (application.status === "PENDING" || application.status === "APPROVED") ? (
+      {conflict && applications ? (
+        held ? (
           <Notice tone="info" title="You’ve already applied for this trade" />
         ) : (
           <Notice title="Couldn’t send your application">{conflict.message}</Notice>
         )
       ) : null}
-      {state.status === "loading" ? <AppText tone="textMuted">Loading your application…</AppText> : null}
+      {state.status === "loading" ? <AppText tone="textMuted">Loading your applications…</AppText> : null}
       {state.status === "error" ? (
         <>
-          <Notice title="Couldn’t load your application">{state.message}</Notice>
+          <Notice title="Couldn’t load your applications">{state.message}</Notice>
           <Button label="Try again" variant="secondary" onPress={state.reload} />
         </>
       ) : null}
-      {showForm ? (
+      {applications && form ? (
         <ApplyForm
-          initial={applyingAgain ? application : undefined}
+          applications={applications}
+          initialTrade={form.trade}
+          onBack={applications.length > 0 ? () => setForm(undefined) : undefined}
           onApplied={(sent) => {
             state.save(sent);
-            setReapplying(false);
+            setForm(undefined);
             setConflict(undefined);
           }}
           onConflict={(trade, message) => {
             // Something we didn't know about: show what the server has instead of the form.
             setConflict({ trade, message });
-            setReapplying(false);
+            setForm(undefined);
             state.reload();
           }}
         />
       ) : null}
-      {application && !applyingAgain ? (
-        <ApplicationView
-          application={application}
-          onReapply={() => {
-            setConflict(undefined);
-            setReapplying(true);
-          }}
-        />
+      {applications && !form ? (
+        <>
+          {TRADES.flatMap((t) => applications.filter((a) => a.trade === t.id)).map((a) => (
+            <ApplicationView key={a.trade} application={a} onReapply={() => openForm(a.trade)} />
+          ))}
+          {openTrades(applications).length > 0 ? <Button label="Apply for another trade" onPress={() => openForm()} /> : null}
+        </>
       ) : null}
     </Screen>
   );

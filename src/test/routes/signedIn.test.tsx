@@ -29,8 +29,8 @@ jest.mock("@/api/auth", () => {
   const actual = jest.requireActual("@/api/auth");
   return { ...actual, authApi: { ...actual.authApi, listAddresses: jest.fn().mockResolvedValue([]) } };
 });
-// Profile loads the handyman application.
-jest.mock("@/api/handyman", () => ({ handymanApi: { application: jest.fn().mockResolvedValue(null), apply: jest.fn() } }));
+// Profile loads the handyman applications.
+jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn().mockResolvedValue([]), apply: jest.fn() } }));
 const getConnectivityMock = getConnectivity as jest.MockedFunction<typeof getConnectivity>;
 
 const SIGNED_IN: Session = { status: "signedIn", user: { publicId: "aZ3kP9qL", username: "tan_ah_kow", type: "CUSTOMER" } };

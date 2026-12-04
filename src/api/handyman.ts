@@ -5,7 +5,7 @@ export type LicenceStatus = "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
 /** PUB for plumbers, EMA for electricians; locksmiths need none. */
 export type LicenceType = "PUB" | "EMA" | "NONE";
 
-/** The signed-in user's latest handyman application (backend/src/handyman). */
+/** The signed-in user's application for one trade (backend/src/handyman). */
 export interface HandymanApplication {
   id: string;
   trade: TradeId;
@@ -41,8 +41,8 @@ function applyBody(input: ApplyInput): FormData | { trade: "LOCKSMITH" } {
 
 /** Applying to be a handyman. Every call needs the access token. */
 export const handymanApi = {
-  /** Null if the user has never applied. */
-  application: (token: string | null, signal?: AbortSignal) => api.get<HandymanApplication | null>("/handyman/application", { token, signal }),
-  /** Customer accounts only. 409 while an application is pending or approved. */
+  /** One per trade applied for; empty if the user has never applied. */
+  applications: (token: string | null, signal?: AbortSignal) => api.get<HandymanApplication[]>("/handyman/applications", { token, signal }),
+  /** One trade. Customer accounts only. 409 while that trade is pending or approved, or if suspended. */
   apply: (input: ApplyInput, token: string | null) => api.post<HandymanApplication>("/handyman/application", applyBody(input), { token }),
 };

@@ -28,11 +28,11 @@ afterAll(() => {
 const licenceFile = { name: "licence.pdf", type: "application/pdf" } as unknown as Blob;
 
 describe("handymanApi", () => {
-  it("loads the signed-in user's application, which may be null", async () => {
-    respond(200, { code: 200, status: "Ok", data: null });
-    await expect(handymanApi.application("token-1")).resolves.toBeNull();
+  it("loads the signed-in user's applications, which may be none", async () => {
+    respond(200, { code: 200, status: "Ok", data: [] });
+    await expect(handymanApi.applications("token-1")).resolves.toEqual([]);
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("http://api.test/handyman/application");
+    expect(url).toBe("http://api.test/handyman/applications");
     expect(init.method).toBe("GET");
     expect(init.headers).toMatchObject({ Authorization: "Bearer token-1" });
   });

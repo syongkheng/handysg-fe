@@ -1,11 +1,16 @@
 import { ApiError } from "@/api/ApiError";
-import type { LicenceType } from "@/api/handyman";
+import type { HandymanApplication, LicenceType } from "@/api/handyman";
 import { authErrorMessage } from "@/features/auth/authErrors";
-import type { TradeId } from "@/features/home/trades";
+import { TRADES, type Trade, type TradeId } from "@/features/home/trades";
 import { FILE_MESSAGES } from "./licenceFile";
 
 /** Which licence each trade needs (the backend's LICENCE_TYPE_BY_TRADE). Locksmiths have none. */
 export const LICENCE_BY_TRADE: Record<TradeId, LicenceType> = { PLUMBER: "PUB", ELECTRICIAN: "EMA", LOCKSMITH: "NONE" };
+
+/** The trades that can be applied for now: never applied for, or the server says they may apply again. */
+export function openTrades(applications: readonly HandymanApplication[]): Trade[] {
+  return TRADES.filter((t) => applications.find((a) => a.trade === t.id)?.canReapply ?? true);
+}
 
 /** The backend's LICENCE_NO_MAX_LENGTH. */
 export const LICENCE_NO_MAX = 64;

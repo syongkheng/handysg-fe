@@ -3,13 +3,13 @@ import { View } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { handymanApi, type ApplyInput, type HandymanApplication } from "@/api/handyman";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { AppText, Button, TextField } from "@/components";
+import { AppText, Button, TextField, TextLink } from "@/components";
 import { OptionCard } from "@/features/account/OptionCard";
 import { Notice } from "@/features/auth/Notice";
 import { StepHeader } from "@/features/auth/StepHeader";
 import { TRADES, type TradeId } from "@/features/home/trades";
 import { space } from "@/theme";
-import { applyErrors, checkApplication, LICENCE_BY_TRADE, type ApplyErrors } from "./applyRules";
+import { applyErrors, checkApplication, LICENCE_BY_TRADE, openTrades, type ApplyErrors } from "./applyRules";
 import type { LicenceFile } from "./licenceFile";
 import { LicenceFileField } from "./LicenceFileField";
 
@@ -20,29 +20,39 @@ interface Draft {
 }
 
 /**
- * The application form: one trade and, for plumbers and electricians, their licence number and a
+ * The application form: one of the trades still open to them and, for plumbers and electricians, their licence number and a
  * copy of the licence. Each trade keeps its own number and file. What was typed and picked stays on
  * any error, so it can be fixed or sent again.
  */
 export function ApplyForm({
-  initial,
+  applications,
+  initialTrade,
+  onBack,
   onApplied,
   onConflict,
 }: {
-  /** Filled in when applying again. */
-  initial?: Pick<HandymanApplication, "trade" | "licenceNo">;
+  /** What they've applied for already. */
+  applications: readonly HandymanApplication[];
+  /** Picked to begin with, when applying again. */
+  initialTrade?: TradeId;
+  /** Leaves the form for the list of applications, if there is one to go back to. */
+  onBack?: () => void;
   onApplied: (application: HandymanApplication) => void;
   /** The server says they can't apply for `trade` (409): already applied, or the profile is suspended. */
   onConflict: (trade: TradeId, message: string) => void;
 }) {
   const { getAccessToken } = useSessionActions();
-  const [trade, setTrade] = useState<TradeId | undefined>(initial?.trade);
+  const [trade, setTrade] = useState<TradeId | undefined>(initialTrade);
   const [drafts, setDrafts] = useState<Partial<Record<TradeId, Draft>>>({});
   const [errors, setErrors] = useState<ApplyErrors>({});
   const [busy, setBusy] = useState(false);
   const licence = trade ? LICENCE_BY_TRADE[trade] : undefined;
-  /** Only the number of the application being redone is filled in; a file never is: a new one each time. */
-  const draftOf = (t: TradeId | undefined, from = drafts): Draft => (t && from[t]) || { licenceNo: (t && t === initial?.trade && initial.licenceNo) || "" };
+  // The picked trade stays on offer even if a refresh closes it: the server then says why.
+  const open = openTrades(applications);
+  const offered = TRADES.filter((t) => t.id === trade || open.includes(t));
+  /** Only a rejected or expired application's own number is filled in; a file never is: a new one each time. */
+  const draftOf = (t: TradeId | undefined, from = drafts): Draft =>
+    (t && from[t]) || { licenceNo: applications.find((a) => a.trade === t && (a.status === "REJECTED" || a.status === "EXPIRED"))?.licenceNo ?? "" };
   const { licenceNo, file } = draftOf(trade);
   const edit = (t: TradeId, changes: Partial<Draft>) => setDrafts((current) => ({ ...current, [t]: { ...draftOf(t, current), ...changes } }));
 
@@ -77,7 +87,7 @@ export function ApplyForm({
 
       <View style={{ gap: space[2] }}>
         <View accessibilityRole="radiogroup" accessibilityLabel="Trade" style={{ gap: space[3] }}>
-          {TRADES.map((t) => (
+          {offered.map((t) => (
             <OptionCard
               key={t.id}
               title={t.name}
@@ -127,6 +137,11 @@ export function ApplyForm({
       {errors.form ? <Notice title="Couldn’t send your application">{errors.form}</Notice> : null}
       {/* Not awaited by the press: the button's loading state covers the request. */}
       <Button label="Submit application" onPress={() => void submit()} loading={busy} />
+      {onBack ? (
+        <View style={{ alignItems: "center" }}>
+          <TextLink label="Back to my applications" onPress={onBack} disabled={busy} />
+        </View>
+      ) : null}
     </>
   );
 }
