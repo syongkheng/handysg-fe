@@ -3,6 +3,7 @@ import RootLayout from "@/app/_layout";
 import NotFoundScreen from "@/app/+not-found";
 import TabsLayout from "@/app/(tabs)/_layout";
 import HomeScreen from "@/app/(tabs)/index";
+import AdminScreen from "@/app/(tabs)/admin";
 import JobsScreen from "@/app/(tabs)/jobs";
 import ProfileScreen from "@/app/(tabs)/profile";
 import WalletScreen from "@/app/(tabs)/wallet";
@@ -31,6 +32,7 @@ export const appRoutes = {
   "(tabs)/jobs": JobsScreen,
   "(tabs)/wallet": WalletScreen,
   "(tabs)/profile": ProfileScreen,
+  "(tabs)/admin": AdminScreen,
   "(auth)/_layout": AuthLayout,
   "(auth)/login": LoginScreen,
   "(auth)/register/index": RegisterPasswordStep,

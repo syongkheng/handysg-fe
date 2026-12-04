@@ -16,6 +16,7 @@ export const LOGIN_REASONS: readonly string[] = [
   "manage your addresses",
   "book a job",
   "apply to be a handyman",
+  "review handyman applications",
   // After the session expired (SessionProvider): "Log in to continue".
   "continue",
 ];
