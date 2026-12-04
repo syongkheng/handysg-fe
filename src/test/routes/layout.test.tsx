@@ -4,6 +4,8 @@ import { renderRouter } from "expo-router/testing-library";
 import { getConnectivity } from "@/api/connectivity";
 import { appRoutes } from "./routes";
 
+// Profile loads the handyman application.
+jest.mock("@/api/handyman", () => ({ handymanApi: { application: jest.fn(() => Promise.resolve(null)), apply: jest.fn() } }));
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
 const getConnectivityMock = getConnectivity as jest.MockedFunction<typeof getConnectivity>;
 

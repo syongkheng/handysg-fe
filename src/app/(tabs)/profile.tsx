@@ -3,6 +3,7 @@ import { useSession, useSessionActions } from "@/auth/SessionProvider";
 import { AppText, Button, Screen } from "@/components";
 import { useAddresses } from "@/features/address/useAddresses";
 import { GuestTab } from "@/features/auth/GuestTab";
+import { HandymanProfileRow } from "@/features/handyman/HandymanProfileRow";
 import { AppearancePicker } from "@/features/settings/AppearancePicker";
 import { AppVersion } from "@/features/settings/AppVersion";
 import { CURRENT_LANGUAGE } from "@/features/settings/languages";
@@ -38,6 +39,7 @@ export default function ProfileScreen() {
     // The version is pinned to the bottom of the screen (7 quick taps open the hidden Diagnostics page).
     return (
       <GuestTab title="Profile" reason="manage your account and addresses" footer={<AppVersion />}>
+        <HandymanProfileRow />
         <Settings />
       </GuestTab>
     );
@@ -49,6 +51,7 @@ export default function ProfileScreen() {
         Profile
       </AppText>
       <AppText tone="textMuted">{session.user.username}</AppText>
+      <HandymanProfileRow />
       <Settings />
       <SettingsGroup title="Addresses">
         <LinkRow label="Your addresses" value={addressCount} href="/addresses" />

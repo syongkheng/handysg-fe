@@ -442,3 +442,74 @@ describe("/handyman licence file", () => {
     expect(handyman.apply).not.toHaveBeenCalled();
   });
 });
+
+const openProfile = () => renderRouter(appRoutes, { initialUrl: "/profile" });
+
+describe("Profile's handyman row", () => {
+  it("invites a guest, sends them to log in, and makes no request", async () => {
+    await openProfile();
+    await fireEvent.press(await screen.findByRole("link", { name: "Apply to be a handyman" }));
+    expect(screen).toHavePathname("/login");
+    expect(await screen.findByRole("header", { name: "Log in to apply to be a handyman" })).toBeOnTheScreen();
+    expect(handyman.application).not.toHaveBeenCalled();
+  });
+
+  it.each(["TECHNICIAN", "ADMIN"] as const)("isn't shown to a %s account", async (type) => {
+    await signedIn(type);
+    await openProfile();
+    expect(await screen.findByText("tan_ah_kow")).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: /handyman/i })).toBeNull();
+    expect(handyman.application).not.toHaveBeenCalled();
+  });
+
+  it("invites a customer who hasn't applied, and shows the new status after they do", async () => {
+    await signedIn();
+    handyman.application.mockResolvedValue(null);
+    handyman.apply.mockResolvedValue(LOCKSMITH);
+    await openProfile();
+    await fireEvent.press(await screen.findByRole("link", { name: "Apply to be a handyman" }));
+    expect(screen).toHavePathname("/handyman");
+    await fireEvent.press(await screen.findByRole("radio", { name: /^Locksmith\./ }));
+    // From here the server would answer with the application, but Profile mustn't have to wait for it.
+    handyman.application.mockReturnValue(new Promise(() => {}));
+    await submit();
+    expect(await screen.findByText("Pending review")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Back to Profile" }));
+    expect(screen).toHavePathname("/profile");
+    expect(await screen.findByRole("link", { name: "Handyman application, Pending review" })).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: "Apply to be a handyman" })).toBeNull();
+  });
+
+  it.each([
+    ["PENDING", "Pending review"],
+    ["APPROVED", "Approved"],
+    ["REJECTED", "Rejected"],
+    ["EXPIRED", "Expired"],
+  ] as const)("shows %s in words and opens the application", async (status, label) => {
+    await signedIn();
+    handyman.application.mockResolvedValue(application({ status }));
+    await openProfile();
+    await fireEvent.press(await screen.findByRole("link", { name: `Handyman application, ${label}` }));
+    expect(screen).toHavePathname("/handyman");
+    expect(screen.queryByRole("link", { name: "Apply to be a handyman" })).toBeNull();
+  });
+
+  it("is neutral while loading", async () => {
+    await signedIn();
+    handyman.application.mockReturnValue(new Promise(() => {}));
+    await openProfile();
+    expect(await screen.findByRole("link", { name: "Handyman application" })).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: "Apply to be a handyman" })).toBeNull();
+  });
+
+  it("says it couldn't load, without inviting, and leaves the rest of Profile working", async () => {
+    await signedIn();
+    handyman.application.mockRejectedValue(new ApiError(0, "network_error", "offline"));
+    await openProfile();
+    expect(await screen.findByRole("link", { name: "Handyman application, Couldn’t load" })).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: "Apply to be a handyman" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Log out" })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("link", { name: "Export my data" }));
+    expect(screen).toHavePathname("/account/export");
+  });
+});

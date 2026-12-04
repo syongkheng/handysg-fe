@@ -9,6 +9,8 @@ import { tokenStore } from "@/auth/tokenStore";
 import { challenge, tokens } from "@/test/authApiMock";
 import { appRoutes } from "./routes";
 
+// Profile loads the handyman application.
+jest.mock("@/api/handyman", () => ({ handymanApi: { application: jest.fn(() => Promise.resolve(null)), apply: jest.fn() } }));
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
 jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMockFactory());
 const api = authApi as jest.Mocked<typeof authApi>;
