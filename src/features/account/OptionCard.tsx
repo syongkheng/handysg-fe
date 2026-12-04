@@ -6,7 +6,8 @@ import { radius, size, space, useTheme } from "@/theme";
 /**
  * Design system "Option card": title text-base/600 over a hint text-xs muted; selected = 2px primary
  * border on primary-subtle. Used as a radio inside a radiogroup. `trailing` goes on the right, e.g. an
- * edit pencil (its own button, separate from selecting the card).
+ * edit pencil (its own button, separate from selecting the card). `disabled` blocks choosing it,
+ * e.g. while the form it belongs to is being sent.
  */
 export function OptionCard({
   title,
@@ -14,18 +15,21 @@ export function OptionCard({
   selected,
   onPress,
   trailing,
+  disabled = false,
 }: {
   title: string;
   hint: string;
   selected: boolean;
   onPress: () => void;
   trailing?: ReactNode;
+  disabled?: boolean;
 }) {
   const { color } = useTheme();
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      accessibilityState={{ checked: selected, disabled }}
+      disabled={disabled}
       accessibilityLabel={`${title}. ${hint}`}
       onPress={onPress}
       style={{

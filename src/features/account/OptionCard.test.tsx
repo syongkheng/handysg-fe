@@ -14,6 +14,15 @@ describe("OptionCard", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("can't be chosen while disabled, and says so", async () => {
+    const onPress = jest.fn();
+    await renderWithTheme(<OptionCard title="Stored" hint="h" selected={false} onPress={onPress} disabled />);
+    const radio = screen.getByRole("radio", { name: "Stored. h" });
+    expect(radio).toBeDisabled();
+    await fireEvent.press(radio);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
   it("shows the selected state: checked, 2px primary border on primary-subtle", async () => {
     await renderWithTheme(<OptionCard title="Readable" hint="h" selected onPress={jest.fn()} />);
     const radio = screen.getByRole("radio", { name: "Readable. h" });

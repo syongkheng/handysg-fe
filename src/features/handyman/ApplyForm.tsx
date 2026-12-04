@@ -13,9 +13,16 @@ import { applyErrors, checkApplication, LICENCE_BY_TRADE, type ApplyErrors } fro
 import type { LicenceFile } from "./licenceFile";
 import { LicenceFileField } from "./LicenceFileField";
 
+/** What has been typed and picked for one trade. A licence only belongs to the trade it was entered for. */
+interface Draft {
+  licenceNo: string;
+  file?: LicenceFile;
+}
+
 /**
  * The application form: one trade and, for plumbers and electricians, their licence number and a
- * copy of the licence. What was typed and picked stays on any error, so it can be fixed or sent again.
+ * copy of the licence. Each trade keeps its own number and file. What was typed and picked stays on
+ * any error, so it can be fixed or sent again.
  */
 export function ApplyForm({
   initial,
@@ -23,19 +30,21 @@ export function ApplyForm({
   onConflict,
 }: {
   /** Filled in when applying again. */
-  initial?: { trade: TradeId; licenceNo: string | null };
+  initial?: Pick<HandymanApplication, "trade" | "licenceNo">;
   onApplied: (application: HandymanApplication) => void;
-  /** The server says they can't apply (409): already applied, or the profile is suspended. */
-  onConflict: (message: string) => void;
+  /** The server says they can't apply for `trade` (409): already applied, or the profile is suspended. */
+  onConflict: (trade: TradeId, message: string) => void;
 }) {
   const { getAccessToken } = useSessionActions();
   const [trade, setTrade] = useState<TradeId | undefined>(initial?.trade);
-  const [licenceNo, setLicenceNo] = useState(initial?.licenceNo ?? "");
-  // A new file every time: applying again never reuses the old one.
-  const [file, setFile] = useState<LicenceFile>();
+  const [drafts, setDrafts] = useState<Partial<Record<TradeId, Draft>>>({});
   const [errors, setErrors] = useState<ApplyErrors>({});
   const [busy, setBusy] = useState(false);
   const licence = trade ? LICENCE_BY_TRADE[trade] : undefined;
+  /** Only the number of the application being redone is filled in; a file never is: a new one each time. */
+  const draftOf = (t: TradeId | undefined, from = drafts): Draft => (t && from[t]) || { licenceNo: (t && t === initial?.trade && initial.licenceNo) || "" };
+  const { licenceNo, file } = draftOf(trade);
+  const edit = (t: TradeId, changes: Partial<Draft>) => setDrafts((current) => ({ ...current, [t]: { ...draftOf(t, current), ...changes } }));
 
   function chooseTrade(next: TradeId) {
     setTrade(next);
@@ -53,7 +62,7 @@ export function ApplyForm({
     try {
       onApplied(await handymanApi.apply(input, getAccessToken()));
     } catch (e) {
-      if (e instanceof ApiError && e.httpStatus === 409) onConflict(e.message);
+      if (e instanceof ApiError && e.httpStatus === 409) onConflict(trade, e.message);
       else setErrors(applyErrors(e, trade));
     } finally {
       setBusy(false);
@@ -75,6 +84,7 @@ export function ApplyForm({
               hint={LICENCE_BY_TRADE[t.id] === "NONE" ? "No licence needed" : `${LICENCE_BY_TRADE[t.id]} licence needed`}
               selected={trade === t.id}
               onPress={() => chooseTrade(t.id)}
+              disabled={busy}
             />
           ))}
         </View>
@@ -85,13 +95,13 @@ export function ApplyForm({
         ) : null}
       </View>
 
-      {licence && licence !== "NONE" ? (
+      {trade && licence && licence !== "NONE" ? (
         <>
           <TextField
             label={`${licence} licence number`}
             value={licenceNo}
             onChangeText={(value) => {
-              setLicenceNo(value);
+              edit(trade, { licenceNo: value });
               setErrors((current) => ({ ...current, licenceNo: undefined }));
             }}
             // No maxLength: a pasted number that's too long is reported, never silently cut.
@@ -101,9 +111,10 @@ export function ApplyForm({
             error={errors.licenceNo}
           />
           <LicenceFileField
+            key={trade}
             file={file}
             onChange={(next) => {
-              setFile(next);
+              edit(trade, { file: next });
               setErrors((current) => ({ ...current, licenceFile: undefined }));
             }}
             onError={(message) => setErrors((current) => ({ ...current, licenceFile: message }))}

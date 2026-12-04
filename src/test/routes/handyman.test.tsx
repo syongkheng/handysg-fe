@@ -263,15 +263,31 @@ describe("/handyman application form", () => {
     expect(screen.queryByText(/Invalid format/)).toBeNull();
   });
 
-  it("shows the existing application after a 409", async () => {
+  it("says the trade is already applied for when a 409 turns out to mean that, after showing nothing while reloading", async () => {
     await openForm();
-    handyman.apply.mockRejectedValue(new ApiError(409, "conflict", "You have already applied to be a handyman"));
-    handyman.application.mockResolvedValue(PENDING);
+    handyman.apply.mockRejectedValue(new ApiError(409, "conflict", "You have already applied for this trade"));
+    let answer: (a: HandymanApplication) => void = () => {};
+    handyman.application.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     await fireEvent.press(trade("Locksmith"));
     await submit();
-    expect(await screen.findByText("Pending review")).toBeOnTheScreen();
-    expect(screen.getByText("You have already applied to be a handyman")).toBeOnTheScreen();
+    expect(await screen.findByText("Loading your application…")).toBeOnTheScreen();
+    expect(screen.queryByText("You’ve already applied for this trade")).toBeNull();
+    expect(screen.queryByText("Couldn’t send your application")).toBeNull();
+    await act(async () => answer(LOCKSMITH));
+    expect(await screen.findByText("You’ve already applied for this trade")).toBeOnTheScreen();
+    expect(screen.getByText("Pending review")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Submit application" })).toBeNull();
+  });
+
+  it("shows the server's reason for a 409 when that trade isn't held", async () => {
+    await openForm(REJECTED);
+    handyman.apply.mockRejectedValue(new ApiError(409, "conflict", "Your handyman profile is suspended"));
+    handyman.application.mockResolvedValue({ ...REJECTED, canReapply: false });
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    expect(await screen.findByText("Your handyman profile is suspended")).toBeOnTheScreen();
+    expect(screen.getByText("Couldn’t send your application")).toBeOnTheScreen();
+    expect(screen.queryByText("You’ve already applied for this trade")).toBeNull();
   });
 
   it("shows the load error, not the form, if the application can't be loaded after a 409", async () => {
@@ -298,6 +314,37 @@ describe("/handyman application form", () => {
     await open();
     expect(await screen.findByText("Rejected")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Apply again" })).toBeNull();
+  });
+
+  it("can't change trade while sending", async () => {
+    await openForm();
+    handyman.apply.mockReturnValue(new Promise(() => {}));
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    for (const name of ["Plumber", "Electrician", "Locksmith"] as const) expect(trade(name)).toBeDisabled();
+    await fireEvent.press(trade("Plumber"));
+    expect(trade("Locksmith")).toBeChecked();
+  });
+
+  it("keeps a number and file per trade, filling in only the redone trade's number and never a file", async () => {
+    await openForm(REJECTED);
+    documents.mockResolvedValue(pickedFile());
+    await choose("Choose file");
+    expect(await screen.findByText("licence.pdf")).toBeOnTheScreen();
+
+    await fireEvent.press(trade("Electrician"));
+    expect(screen.getByLabelText("EMA licence number").props.value).toBe("");
+    expect(screen.queryByText("licence.pdf")).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText("EMA licence number"), "E-1");
+    await submit();
+    expect(screen.getByText("Add a photo or file of your licence.")).toBeOnTheScreen();
+    expect(handyman.apply).not.toHaveBeenCalled();
+
+    await fireEvent.press(trade("Plumber"));
+    expect(screen.getByLabelText("PUB licence number").props.value).toBe("ABC-123");
+    expect(screen.getByText("licence.pdf")).toBeOnTheScreen();
+    await fireEvent.press(trade("Electrician"));
+    expect(screen.getByLabelText("EMA licence number").props.value).toBe("E-1");
   });
 
   it("applies again for another trade", async () => {
