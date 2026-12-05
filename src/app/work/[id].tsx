@@ -9,6 +9,7 @@ import { DangerDialog } from "@/features/account/DangerDialog";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { ReportEntry } from "@/features/report/ReportEntry";
 import { Notice } from "@/features/auth/Notice";
+import { RatingSection } from "@/features/jobs/RatingSection";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { AssignedJob } from "@/features/work/AssignedJob";
@@ -119,6 +120,16 @@ function WorkJob({ id }: { id: string }) {
     }
   }
 
+  /** An action sent from part of the page, which says itself why it failed. */
+  async function act(send: (token: string | null) => Promise<HandymanJob>) {
+    try {
+      apply(await send(getAccessToken()));
+    } catch (e) {
+      if (e instanceof ApiError && (e.httpStatus === 409 || e.httpStatus === 404)) void refresh();
+      throw e;
+    }
+  }
+
   const accept = () => run("accept", async () => apply(await handymanJobsApi.accept(id, getAccessToken())));
   const pass = () =>
     run("pass", async () => {
@@ -223,17 +234,14 @@ function WorkJob({ id }: { id: string }) {
             job={job}
             onClose={() => setQuoting(false)}
             onSend={async (input) => {
-              try {
-                apply(await handymanJobsApi.quote(id, input, getAccessToken()));
-                setQuoting(false);
-              } catch (e) {
-                if (e instanceof ApiError && (e.httpStatus === 409 || e.httpStatus === 404)) void refresh();
-                throw e;
-              }
+              await act((token) => handymanJobsApi.quote(id, input, token));
+              setQuoting(false);
             }}
           />
         ) : null}
-        <AssignedJob job={job} />
+        <AssignedJob job={job}>
+          <RatingSection who="the customer" myRating={job.myRating} canRate={job.actions.includes("RATE")} onRate={(stars) => act((token) => handymanJobsApi.rate(id, stars, token))} />
+        </AssignedJob>
         {!quoting && canQuote && !quoteFirst ? <Button label={job.quote ? "Revise quote" : "Send a quote"} variant="secondary" onPress={startQuote} disabled={!!busy} /> : null}
         {!quoting && job.actions.includes("CUSTOMER_NOT_HOME") ? (
           <Button label="Customer not home" variant="warning" onPress={() => setConfirming("CUSTOMER_NOT_HOME")} disabled={!!busy} loading={busy === "CUSTOMER_NOT_HOME"} />

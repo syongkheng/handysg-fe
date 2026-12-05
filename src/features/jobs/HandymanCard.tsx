@@ -3,6 +3,7 @@ import type { JobHandyman } from "@/api/jobs";
 import { AppText, Card, Icon } from "@/components";
 import { radius, size, space, useTheme } from "@/theme";
 import { handymanName, tradeName } from "./jobFormat";
+import { RatingLine } from "./RatingLine";
 
 /** "Samuel Tan" → "ST". */
 export function initials(name: string): string {
@@ -41,6 +42,7 @@ export function HandymanCard({ handyman }: { handyman: JobHandyman }) {
         <AppText variant="md" weight={600}>
           {name}
         </AppText>
+        {handyman.rating ? <RatingLine rating={handyman.rating} who={trade} /> : null}
         {licensed ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[1] }}>
             <Icon name="shield" size={size.iconSm} color={color.success} />

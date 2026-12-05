@@ -1,6 +1,6 @@
 import { api } from "./client";
 import type { SgAddress } from "./auth";
-import type { Cancellation, JobEvent, JobStatus, JobUrgency, Quote, TimeSlot, VisitStatus } from "./jobs";
+import type { Cancellation, JobEvent, JobStatus, JobUrgency, Quote, Rating, TimeSlot, VisitStatus } from "./jobs";
 import type { TradeId } from "@/features/home/trades";
 
 /** An open job a handyman could take: no address, no customer, contact details hidden in the text. */
@@ -18,7 +18,7 @@ export interface AvailableJob {
   openSince: string;
 }
 
-export type HandymanAction = "ACCEPT" | "PASS" | "SEND_QUOTE" | "ON_THE_WAY" | "ARRIVED" | "START" | "DONE" | "RELEASE" | "CUSTOMER_NOT_HOME";
+export type HandymanAction = "ACCEPT" | "PASS" | "SEND_QUOTE" | "ON_THE_WAY" | "ARRIVED" | "START" | "DONE" | "RELEASE" | "CUSTOMER_NOT_HOME" | "RATE";
 
 /** A job as the handyman sees it: one they hold, or a preview of an open one. */
 export interface HandymanJob extends AvailableJob {
@@ -29,7 +29,7 @@ export interface HandymanJob extends AvailableJob {
   statusChangedAt: string;
   acceptedAt: string | null;
   /** Both only while the job is mine and unfinished. */
-  customer: { username: string | null } | null;
+  customer: { username: string | null; rating: Rating } | null;
   address: SgAddress | null;
   quote: Quote | null;
   approvedQuote: Quote | null;
@@ -43,6 +43,8 @@ export interface HandymanJob extends AvailableJob {
   canMessage: boolean;
   /** I have a problem report on this job that HandySG hasn't resolved. */
   reportOpen: boolean;
+  /** The stars I gave the customer on this job. */
+  myRating: number | null;
 }
 
 /** A job still on me, or one staff closed: all a suspended handyman can see. Never an address, description or customer. */
@@ -94,6 +96,8 @@ export const handymanJobsApi = {
   arrived: (id: string, token: string | null) => api.post<HandymanJob>(path(id, "arrived"), undefined, { token }),
   start: (id: string, token: string | null) => api.post<HandymanJob>(path(id, "start"), undefined, { token }),
   done: (id: string, token: string | null) => api.post<HandymanJob>(path(id, "done"), undefined, { token }),
+  /** Once, on a completed job; it can't be changed. 409 "already_rated" or "rating_closed". */
+  rate: (id: string, stars: number, token: string | null) => api.post<HandymanJob>(path(id, "rating"), { stars }, { token }),
   /** Gives the job up before work starts. "CUSTOMER_NOT_HOME" (once arrived) cancels it instead of reopening it. */
   release: (id: string, reasonCode: ReleaseReason, note: string | undefined, token: string | null) =>
     api.post<{ released: true }>(path(id, "release"), { reasonCode, ...(note ? { note } : {}) }, { token }),

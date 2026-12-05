@@ -19,6 +19,7 @@ import { ReleasedNotice } from "@/features/jobs/ReleasedNotice";
 import { HandymanCard } from "@/features/jobs/HandymanCard";
 import { cancellationMessage, formatAddress, formatFee, formatPostedAt, handymanName, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, tradeName, whenLabel } from "@/features/jobs/jobFormat";
 import { QuoteSection, type QuoteAnswer } from "@/features/jobs/QuoteSection";
+import { RatingSection } from "@/features/jobs/RatingSection";
 import { StaffCloseNote } from "@/features/jobs/StaffCloseNote";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { Timeline } from "@/features/jobs/Timeline";
@@ -275,6 +276,8 @@ function JobDetail() {
           onSendBack={(note) => act((token) => jobsApi.notDone(job.id, note, token))}
         />
       ) : null}
+
+      <RatingSection who={`your ${trade}`} myRating={job.myRating} canRate={job.actions.includes("RATE")} onRate={(stars) => act((token) => jobsApi.rate(job.id, stars, token))} />
 
       <QuoteSection job={job} onAnswer={answerQuote} />
 

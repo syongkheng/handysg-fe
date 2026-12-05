@@ -57,6 +57,13 @@ export interface Cancellation {
   reasonCode: string | null;
 }
 
+/** How someone has been rated: never any single rating. */
+export interface Rating {
+  /** To one decimal; null while there are none. */
+  average: number | null;
+  count: number;
+}
+
 /** The handyman who accepted, as the customer sees them. */
 export interface JobHandyman {
   /** Null once their account is deleted. */
@@ -70,11 +77,13 @@ export interface JobHandyman {
   /** HandySG staff matched the full name to the licence. Always false for locksmiths. */
   nameChecked: boolean;
   jobsCompleted: number;
+  /** As rated by customers. */
+  rating: Rating;
   /** False when an unfinished job's handyman can no longer act on it (suspended, account gone, licence lapsed). */
   available: boolean;
 }
 
-export type CustomerAction = "EDIT" | "CANCEL" | "APPROVE_QUOTE" | "DECLINE_QUOTE" | "CONFIRM_DONE" | "NOT_DONE";
+export type CustomerAction = "EDIT" | "CANCEL" | "APPROVE_QUOTE" | "DECLINE_QUOTE" | "CONFIRM_DONE" | "NOT_DONE" | "RATE";
 
 export type CancelReason = "CHANGED_PLANS" | "FOUND_SOMEONE_ELSE" | "HANDYMAN_LATE" | "QUOTE_NOT_RIGHT" | "OTHER";
 
@@ -148,6 +157,8 @@ export interface CustomerJob {
   canMessage: boolean;
   /** I have a problem report on this job that HandySG hasn't resolved. */
   reportOpen: boolean;
+  /** The stars I gave the other side on this job. */
+  myRating: number | null;
 }
 
 const jobPath = (id: string, action: string) => `/jobs/${encodeURIComponent(id)}/${action}`;
@@ -166,5 +177,7 @@ export const jobsApi = {
   declineQuote: (id: string, quoteId: string, token: string | null) => api.post<CustomerJob>(jobPath(id, "quote/decline"), { quoteId }, { token }),
   confirmDone: (id: string, token: string | null) => api.post<CustomerJob>(jobPath(id, "confirm-done"), undefined, { token }),
   notDone: (id: string, note: string, token: string | null) => api.post<CustomerJob>(jobPath(id, "not-done"), { note }, { token }),
+  /** Once, on a completed job; it can't be changed. 409 "already_rated" or "rating_closed". */
+  rate: (id: string, stars: number, token: string | null) => api.post<CustomerJob>(jobPath(id, "rating"), { stars }, { token }),
   get: (id: string, token: string | null, signal?: AbortSignal) => api.get<CustomerJob>(`/jobs/${encodeURIComponent(id)}`, { token, signal }),
 };

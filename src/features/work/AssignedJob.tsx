@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { View } from "react-native";
 import type { HandymanJob } from "@/api/handymanJobs";
 import { AppText, Card, Section, StatusPill } from "@/components";
@@ -13,8 +14,11 @@ import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { space } from "@/theme";
 import { AddressCard } from "./AddressCard";
 
-/** A job the handyman holds, or held: where it's got to, where to go and what was agreed. */
-export function AssignedJob({ job }: { job: HandymanJob }) {
+/**
+ * A job the handyman holds, or held: where it's got to, where to go and what was agreed. `children`
+ * is what's asked of them right now, shown just under where it's got to.
+ */
+export function AssignedJob({ job, children }: { job: HandymanJob; children?: ReactNode }) {
   const pill = jobStatusPill(job, "HANDYMAN");
   const open = useOpenOnce();
   const finished = isFinished(job.status);
@@ -47,6 +51,7 @@ export function AssignedJob({ job }: { job: HandymanJob }) {
         </Card>
       )}
 
+      {children}
       {job.approvalLapsed ? (
         <Notice tone="warning" title="Your approval for this trade has lapsed">
           You can’t quote, travel or start work on it. You can still finish up with what’s offered on this page.
@@ -70,7 +75,7 @@ export function AssignedJob({ job }: { job: HandymanJob }) {
 
       <Section title="Address">
         {job.address ? (
-          <AddressCard address={job.address} customer={job.customer?.username ?? null} />
+          <AddressCard address={job.address} customer={job.customer} />
         ) : (
           <Card>
             <AppText tone="textMuted">

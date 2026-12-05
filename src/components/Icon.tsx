@@ -35,6 +35,8 @@ const glyphs = {
     </>
   ),
   plus: <Path d="M12 5v14M5 12h14" />,
+  /** Ratings */
+  star: <Path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z" />,
   /** Edit (pencil) */
   edit: <Path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z" />,
   home: <Path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
@@ -156,15 +158,17 @@ export interface IconProps {
   /** Pixels. Defaults to icon-lg (24). */
   size?: number;
   color: ColorValue;
+  /** Fills the shape with the same colour (a chosen star). */
+  filled?: boolean;
 }
 
-export function Icon({ name, size = sizeTokens.iconLg, color }: IconProps) {
+export function Icon({ name, size = sizeTokens.iconLg, color, filled = false }: IconProps) {
   return (
     <Svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? color : "none"}
       stroke={color}
       strokeWidth={2}
       strokeLinecap="round"

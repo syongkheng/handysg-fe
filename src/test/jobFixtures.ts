@@ -25,6 +25,7 @@ export const handyman = (over: Partial<JobHandyman> = {}): JobHandyman => ({
   licenceNo: "PUB-12345",
   nameChecked: true,
   jobsCompleted: 3,
+  rating: { average: null, count: 0 },
   available: true,
   ...over,
 });
@@ -53,6 +54,7 @@ export const customerJob = (over: Partial<CustomerJob> = {}): CustomerJob => ({
   unreadMessages: 0,
   canMessage: false,
   reportOpen: false,
+  myRating: null,
   ...over,
 });
 
@@ -79,7 +81,7 @@ export const handymanJob = (over: Partial<HandymanJob> = {}): HandymanJob => ({
   etaMinutes: null,
   statusChangedAt: AT,
   acceptedAt: AT,
-  customer: { username: "tan_ah_kow" },
+  customer: { username: "tan_ah_kow", rating: { average: null, count: 0 } },
   address: { postalCode: "560406", line1: "406 ANG MO KIO AVENUE 10", line2: "AMK Court", floor: "05", unit: "123" },
   quote: null,
   approvedQuote: null,
@@ -90,5 +92,6 @@ export const handymanJob = (over: Partial<HandymanJob> = {}): HandymanJob => ({
   unreadMessages: 0,
   canMessage: true,
   reportOpen: false,
+  myRating: null,
   ...over,
 });
