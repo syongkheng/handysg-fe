@@ -4,6 +4,7 @@ import {
   dayChip,
   dayLabel,
   formatAddress,
+  formatDate,
   formatFee,
   formatPostedAt,
   formatWhen,
@@ -271,5 +272,16 @@ describe("jobStageLabel", () => {
     ["CANCELLED", "Stopped at step 1 · Posted"],
   ])("%s → %s", (status, expected) => {
     expect(jobStageLabel(status)).toBe(expected);
+  });
+});
+
+describe("formatDate", () => {
+  it("keeps the date as written in Singapore time, even just after midnight there", () => {
+    expect(formatDate("2026-12-05T00:30:00.000+08:00")).toBe("5 Dec 2026");
+    expect(formatDate("2026-12-31T23:59:59.999+08:00")).toBe("31 Dec 2026");
+  });
+
+  it("returns anything else as it is", () => {
+    expect(formatDate("soon")).toBe("soon");
   });
 });

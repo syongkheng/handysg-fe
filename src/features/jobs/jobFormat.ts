@@ -34,6 +34,14 @@ export function dayLabel(date: string, now: Date = new Date()): string {
   return `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
 
+/** "2026-11-22T11:48:07.749+08:00" (Singapore time from the API) → "22 Nov 2026", whatever the device's time zone. */
+export function formatDate(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return iso;
+  const [, y, mo, d] = m;
+  return `${Number(d)} ${MONTHS[Number(mo) - 1]} ${y}`;
+}
+
 /** "2026-11-22T11:48:07.749+08:00" (Singapore time from the API) → "22 Nov 2026, 11:48am". */
 export function formatPostedAt(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);

@@ -7,6 +7,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { ApiError } from "@/api/ApiError";
+import RootLayout, { unstable_settings } from "@/app/_layout";
 import { authApi, type ApiUser } from "@/api/auth";
 import { handymanApi, type HandymanApplication } from "@/api/handyman";
 import { tokenStore } from "@/auth/tokenStore";
@@ -709,7 +710,6 @@ describe("Profile's handyman row", () => {
 
   it.each([
     ["PENDING", "Pending review"],
-    ["APPROVED", "Approved"],
     ["REJECTED", "Rejected"],
     ["EXPIRED", "Expired"],
   ] as const)("shows %s in words and opens the applications", async (status, label) => {
@@ -721,18 +721,18 @@ describe("Profile's handyman row", () => {
     expect(screen.queryByRole("link", { name: "Apply to be a handyman" })).toBeNull();
   });
 
-  it("has a row per trade applied for, in the usual order", async () => {
+  it("has a row per trade that isn't approved, in the usual order", async () => {
     await signedIn();
-    handyman.applications.mockResolvedValue([LOCKSMITH, ELECTRICIAN, REJECTED]);
+    handyman.applications.mockResolvedValue([LOCKSMITH, application({ ...ELECTRICIAN, status: "PENDING" }), REJECTED]);
     await openProfile();
     await screen.findByRole("link", { name: "Plumber application, Rejected" });
     expect(screen.getAllByRole("link", { name: / application, / }).map((n) => n.props.accessibilityLabel)).toEqual([
       "Plumber application, Rejected",
-      "Electrician application, Approved",
+      "Electrician application, Pending review",
       "Locksmith application, Pending review",
     ]);
     expect(screen.queryByRole("link", { name: "Apply to be a handyman" })).toBeNull();
-    await fireEvent.press(screen.getByRole("link", { name: "Electrician application, Approved" }));
+    await fireEvent.press(screen.getByRole("link", { name: "Electrician application, Pending review" }));
     expect(screen).toHavePathname("/handyman");
   });
 
@@ -753,5 +753,192 @@ describe("Profile's handyman row", () => {
     expect(screen.getByRole("button", { name: "Log out" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("link", { name: "Export my data" }));
     expect(screen).toHavePathname("/account/export");
+  });
+});
+
+const approved = (over: Partial<HandymanApplication> = {}) => application({ status: "APPROVED", reviewedAt: "2026-12-05T00:30:00.000+08:00", ...over });
+const APPROVED_PLUMBER = approved();
+const APPROVED_ELECTRICIAN = approved({ ...ELECTRICIAN, reviewedAt: "2026-12-04T23:30:00.000+08:00" });
+const APPROVED_LOCKSMITH = approved({ ...LOCKSMITH, status: "APPROVED", reviewedAt: "2026-12-05T10:00:00.000+08:00" });
+const OFFLINE = new ApiError(0, "network_error", "Can't reach HandySG. Check your connection and try again.");
+const card = (name: string) => screen.getByRole("button", { name: `${name}, Approved` });
+const cards = () => screen.queryAllByRole("button", { name: /, Approved$/ });
+const refocus = async () => {
+  await act(async () => router.push("/privacy"));
+  await act(async () => router.back());
+};
+
+describe("Profile's approved trade cards", () => {
+  async function profileWith(...applications: HandymanApplication[]) {
+    await signedIn();
+    handyman.applications.mockResolvedValue(applications);
+    await openProfile();
+    await screen.findByText("tan_ah_kow");
+  }
+
+  it("shows a card per approved trade in the usual order, and keeps the rest as rows", async () => {
+    await profileWith(APPROVED_LOCKSMITH, REJECTED, APPROVED_ELECTRICIAN);
+    await screen.findByRole("link", { name: "Plumber application, Rejected" });
+    expect(cards().map((n) => n.props.accessibilityLabel)).toEqual(["Electrician, Approved", "Locksmith, Approved"]);
+    expect(screen.queryByRole("link", { name: /(Electrician|Locksmith) application/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Apply for another trade" })).toBeNull();
+    expect(screen.queryByText(/Licensed/)).toBeNull();
+  });
+
+  it.each(["PENDING", "REJECTED", "EXPIRED"] as const)("gives a %s application no card", async (status) => {
+    await profileWith(application({ status }));
+    await screen.findByRole("link", { name: /^Plumber application, / });
+    expect(cards()).toHaveLength(0);
+  });
+
+  it("offers one row to apply for another trade when everything applied for is approved", async () => {
+    await profileWith(APPROVED_PLUMBER, APPROVED_ELECTRICIAN);
+    await fireEvent.press(await screen.findByRole("link", { name: "Apply for another trade" }));
+    expect(screen).toHavePathname("/handyman");
+  });
+
+  it("has no handyman group once all three are approved", async () => {
+    await profileWith(APPROVED_PLUMBER, APPROVED_ELECTRICIAN, APPROVED_LOCKSMITH);
+    await screen.findByRole("button", { name: "Plumber, Approved" });
+    expect(cards()).toHaveLength(3);
+    expect(screen.queryByRole("header", { name: "Handyman" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /handyman|application|another trade/i })).toBeNull();
+  });
+
+  it.each([
+    ["Plumber", "/handyman/plumber"],
+    ["Electrician", "/handyman/electrician"],
+    ["Locksmith", "/handyman/locksmith"],
+  ])("opens the %s details and comes back to Profile", async (name, path) => {
+    await profileWith(APPROVED_PLUMBER, APPROVED_ELECTRICIAN, APPROVED_LOCKSMITH);
+    await fireEvent.press(await screen.findByRole("button", { name: `${name}, Approved` }));
+    expect(screen).toHavePathname(path);
+    expect(await screen.findByRole("header", { name })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Back to Profile" }));
+    expect(screen).toHavePathname("/profile");
+    expect(card(name)).toBeOnTheScreen();
+  });
+
+  it("keeps the last known cards when a refresh fails", async () => {
+    await profileWith(APPROVED_PLUMBER);
+    await screen.findByRole("button", { name: "Plumber, Approved" });
+    handyman.applications.mockRejectedValue(OFFLINE);
+    const calls = handyman.applications.mock.calls.length;
+    await refocus();
+    expect(handyman.applications.mock.calls.length).toBeGreaterThan(calls);
+    expect(card("Plumber")).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: /Couldn’t load/ })).toBeNull();
+  });
+});
+
+describe("/handyman/[trade]", () => {
+  const openTrade = (trade: string) => renderRouter(appRoutes, { initialUrl: `/handyman/${trade}` });
+  async function openWith(trade: string, ...applications: HandymanApplication[]) {
+    await signedIn();
+    handyman.applications.mockResolvedValue(applications);
+    await openTrade(trade);
+  }
+
+  it.each([
+    ["plumber", APPROVED_PLUMBER, "Date approved: 5 Dec 2026", "PUB licence number: ABC-123"],
+    ["electrician", APPROVED_ELECTRICIAN, "Date approved: 4 Dec 2026", "EMA licence number: E-9"],
+  ])("shows the %s approval date and licence number", async (trade, a, date, licence) => {
+    await openWith(trade, a);
+    expect(await screen.findByLabelText(date)).toBeOnTheScreen();
+    expect(screen.getByLabelText(licence)).toBeOnTheScreen();
+    expect(screen.getByText("Approved")).toBeOnTheScreen();
+    expect(screen.queryByText("No licence needed")).toBeNull();
+    expect(screen.queryByText(/expir/i)).toBeNull();
+    expect(handyman.applications).toHaveBeenCalledWith("access-1", expect.anything());
+  });
+
+  it("shows a locksmith's date and that no licence is needed, never calling them licensed", async () => {
+    await openWith("locksmith", APPROVED_LOCKSMITH);
+    expect(await screen.findByText("No licence needed")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Date approved: 5 Dec 2026")).toBeOnTheScreen();
+    expect(screen.queryByText(/licence number/)).toBeNull();
+    expect(screen.queryByText(/Licensed/)).toBeNull();
+  });
+
+  it("leaves the date out when there is none", async () => {
+    await openWith("plumber", approved({ reviewedAt: null }));
+    expect(await screen.findByLabelText("PUB licence number: ABC-123")).toBeOnTheScreen();
+    expect(screen.queryByText("Date approved")).toBeNull();
+  });
+
+  it("shows a long licence number in full", async () => {
+    const long = "A".repeat(64);
+    await openWith("plumber", approved({ licenceNo: long }));
+    expect((await screen.findByText(long)).props.numberOfLines).toBeUndefined();
+  });
+
+  it("shows loading until the answer arrives", async () => {
+    await signedIn();
+    handyman.applications.mockReturnValue(new Promise(() => {}));
+    await openTrade("plumber");
+    expect(await screen.findByText("Loading your approval…")).toBeOnTheScreen();
+    expect(screen.queryByText("Approval not found")).toBeNull();
+  });
+
+  it("shows a load failure with Try again, then the approval", async () => {
+    await signedIn();
+    handyman.applications.mockRejectedValue(OFFLINE);
+    await openTrade("plumber");
+    expect(await screen.findByText("Couldn’t load your approval")).toBeOnTheScreen();
+    expect(screen.getByText("Can't reach HandySG. Check your connection and try again.")).toBeOnTheScreen();
+    handyman.applications.mockResolvedValue([APPROVED_PLUMBER]);
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByLabelText("PUB licence number: ABC-123")).toBeOnTheScreen();
+    expect(screen.queryByText("Couldn’t load your approval")).toBeNull();
+  });
+
+  it.each([
+    ["a trade never applied for", "electrician", [APPROVED_PLUMBER]],
+    ["a pending trade", "plumber", [PENDING]],
+    ["a rejected trade", "plumber", [REJECTED]],
+    ["an expired trade", "plumber", [application({ status: "EXPIRED" })]],
+    ["an unknown trade", "painter", [APPROVED_PLUMBER]],
+    ["a malformed address", "%3Cscript%3E", [APPROVED_PLUMBER]],
+  ])("says not found for %s", async (_what, trade, applications) => {
+    await openWith(trade, ...applications);
+    expect(await screen.findByText("Approval not found")).toBeOnTheScreen();
+    expect(screen.queryByText(/licence number/)).toBeNull();
+    expect(screen.queryByText(/script|painter/)).toBeNull();
+  });
+
+  it("goes to Profile from its back button when opened from a link", async () => {
+    // With the app's anchor, a link puts Home underneath.
+    await signedIn();
+    handyman.applications.mockResolvedValue([APPROVED_PLUMBER]);
+    await renderRouter({ ...appRoutes, _layout: { default: RootLayout, unstable_settings } }, { initialUrl: "/handyman/plumber" });
+    expect(await screen.findByLabelText("PUB licence number: ABC-123")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Back to Profile" }));
+    expect(screen).toHavePathname("/profile");
+  });
+
+  it("asks a guest to log in with its reason, without calling the API", async () => {
+    await openTrade("plumber");
+    expect(await screen.findByText("Log in to see your handyman approval.")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
+    expect(await screen.findByRole("header", { name: "Log in to see your handyman approval" })).toBeOnTheScreen();
+    expect(handyman.applications).not.toHaveBeenCalled();
+  });
+
+  it.each(["TECHNICIAN", "ADMIN"] as const)("tells a %s account it is for customers, without calling the API", async (type) => {
+    await signedIn(type);
+    await openTrade("plumber");
+    expect(await screen.findByText("Only customer accounts can be approved as a handyman.")).toBeOnTheScreen();
+    expect(handyman.applications).not.toHaveBeenCalled();
+  });
+
+  it("shows nothing of the previous account after another one logs in", async () => {
+    await openWith("plumber", APPROVED_PLUMBER);
+    await screen.findByLabelText("PUB licence number: ABC-123");
+    handyman.applications.mockReturnValue(new Promise(() => {}));
+    await screen.unmount();
+    auth.refresh.mockResolvedValue(tokens({ user: { ...tokens().user, id: "other001" } }));
+    await openTrade("plumber");
+    expect(await screen.findByText("Loading your approval…")).toBeOnTheScreen();
+    expect(screen.queryByText("ABC-123")).toBeNull();
   });
 });
