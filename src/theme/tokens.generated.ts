@@ -143,7 +143,8 @@ export const size = {
   "iconXs": 12,
   "iconSm": 16,
   "iconMd": 20,
-  "iconLg": 24
+  "iconLg": 24,
+  "avatarSize": 52
 } as const;
 
 export const shadow = {

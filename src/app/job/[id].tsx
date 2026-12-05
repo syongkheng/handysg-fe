@@ -3,27 +3,31 @@ import { useCallback, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { authApi, type SavedAddress } from "@/api/auth";
-import { jobsApi, type CustomerJob, type JobOptions, type UpdateJobInput } from "@/api/jobs";
+import { jobsApi, type JobOptions, type UpdateJobInput } from "@/api/jobs";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { AppBar, AppText, Button, Card, Icon, Screen, StatusPill, TextField } from "@/components";
+import { AppBar, AppText, Button, Card, Icon, Screen, Section, StatusPill, TextField } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { AddressPicker } from "@/features/jobs/AddressPicker";
-import { formatAddress, formatFee, formatPostedAt, jobStatusPill, jobStepIndex, jobWaitingFor, tradeName, whenLabel } from "@/features/jobs/jobFormat";
+import { lastEvent } from "@/features/jobs/events";
+import { HandymanCard } from "@/features/jobs/HandymanCard";
+import { cancellationMessage, formatAddress, formatFee, formatPostedAt, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, tradeName, whenLabel } from "@/features/jobs/jobFormat";
+import { QuoteSection, type QuoteAnswer } from "@/features/jobs/QuoteSection";
+import { StaleNote } from "@/features/jobs/StaleNote";
 import { Timeline } from "@/features/jobs/Timeline";
+import { useLiveData } from "@/features/jobs/useLiveData";
 import { WhenPicker, type WhenValue } from "@/features/jobs/WhenPicker";
 import { size, space, useTheme } from "@/theme";
 
-type State = { status: "loading" } | { status: "done"; job: CustomerJob } | { status: "error"; message: string; notFound: boolean };
 type EditField = "description" | "when" | "address";
 
 /**
- * One of the customer's jobs: status, what and when, where, and the fee (wireframe A-Job, before a
- * technician accepts). While the job is open (no technician yet), the problem, when and address
- * each have a pencil to edit just that field, and the job can be cancelled. The server refuses
- * both once a technician has accepted.
+ * One of the customer's jobs (wireframe A-Job): where it has got to, who accepted, the quote to
+ * answer, and what, when and where. While the job is open (no handyman yet), the problem, when and
+ * address each have a pencil to edit just that field. What can be done comes from the job's
+ * `actions`; the server checks every one.
  */
 export default function JobDetailScreen() {
   return (
@@ -38,8 +42,7 @@ export default function JobDetailScreen() {
 function JobDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { getAccessToken } = useSessionActions();
-  const [state, setState] = useState<State>({ status: "loading" });
-  const [reloadKey, setReloadKey] = useState(0);
+  const { state, refresh, reload, apply } = useLiveData(useCallback((signal: AbortSignal) => jobsApi.get(id ?? "", getAccessToken(), signal), [id, getAccessToken]));
 
   // Editing: one field at a time. Options (slots, lengths) and saved addresses load on the first edit.
   const [editing, setEditing] = useState<EditField>();
@@ -54,45 +57,55 @@ function JobDetail() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
-  // Reload on focus (status may have changed; a new address may have been added for the picker).
+  /** The editor was open when the job stopped being editable. */
+  const [editClosed, setEditClosed] = useState(false);
+
+  // Reloaded on focus: a new address may have been added for the picker.
   useFocusEffect(
     useCallback(() => {
-      const controller = new AbortController();
-      const token = getAccessToken();
-      jobsApi
-        .get(id ?? "", token, controller.signal)
-        .then((job) => setState({ status: "done", job }))
-        .catch((e) => {
-          if (controller.signal.aborted) return;
-          const notFound = e instanceof ApiError && (e.httpStatus === 404 || e.httpStatus === 400);
-          setState({ status: "error", message: authErrorMessage(e), notFound });
-        });
+      let live = true;
       authApi
-        .listAddresses(token)
-        .then((a) => !controller.signal.aborted && setAddresses(a))
+        .listAddresses(getAccessToken())
+        .then((a) => live && setAddresses(a))
+        // The address editor keeps showing "Loading…"; the next visit asks again.
         .catch(() => {});
-      return () => controller.abort();
-    }, [id, getAccessToken, reloadKey]), // eslint-disable-line react-hooks/exhaustive-deps
+      return () => {
+        live = false;
+      };
+    }, [getAccessToken]),
   );
+
+  // Adjusted while rendering, so an editor for a job that can't be edited is never shown.
+  if (editing && state.status === "done" && !state.data.actions.includes("EDIT")) {
+    setEditing(undefined);
+    setEditClosed(true);
+  }
 
   if (state.status === "loading") return <AppText tone="textMuted">Loading the job…</AppText>;
   if (state.status === "error") {
-    return state.notFound ? (
+    const notFound = state.error instanceof ApiError && (state.error.httpStatus === 404 || state.error.httpStatus === 400);
+    return notFound ? (
       <Notice title="Job not found">This job doesn’t exist, or it isn’t yours.</Notice>
     ) : (
-      <Notice title="Couldn’t load the job">{state.message}</Notice>
+      <>
+        <Notice title="Couldn’t load the job">{authErrorMessage(state.error)}</Notice>
+        <Button label="Try again" variant="secondary" onPress={reload} />
+      </>
     );
   }
 
-  const { job } = state;
+  const job = state.data;
   const pill = jobStatusPill(job);
-  const editable = job.status === "OPEN";
+  const editable = job.actions.includes("EDIT");
+  const finished = isFinished(job.status);
+  const released = job.status === "OPEN" && lastEvent(job.events, "RELEASED", "ACCEPTED")?.type === "RELEASED";
   const trade = tradeName(job.trade).toLowerCase();
 
   function startEdit(field: EditField) {
     setEditing(field);
     setTried(false);
     setError(undefined);
+    setEditClosed(false);
     setDescription(job.description);
     setWhen({ urgency: job.urgency, date: job.scheduledDate ?? undefined, timeSlot: job.timeSlot ?? undefined });
     setAddressId(undefined);
@@ -130,14 +143,14 @@ function JobDetail() {
     setError(undefined);
     try {
       const updated = await jobsApi.update(job.id, changes, getAccessToken());
-      setState({ status: "done", job: updated });
+      apply(updated);
       setEditing(undefined);
     } catch (e) {
       setError(authErrorMessage(e));
       // Accepted (or cancelled) meanwhile: reload, so the pencils disappear and the status is current.
       if (e instanceof ApiError && e.httpStatus === 409) {
         setEditing(undefined);
-        setReloadKey((k) => k + 1);
+        void refresh();
       }
     } finally {
       setSaving(false);
@@ -148,14 +161,25 @@ function JobDetail() {
     setConfirmCancel(false);
     setCancelling(true);
     setError(undefined);
+    // Closed on purpose, so it needs no "the job changed" notice.
+    setEditing(undefined);
     try {
-      setState({ status: "done", job: await jobsApi.cancel(job.id, getAccessToken()) });
-      setEditing(undefined);
+      apply(await jobsApi.cancel(job.id, getAccessToken()));
     } catch (e) {
       setError(authErrorMessage(e));
-      if (e instanceof ApiError && e.httpStatus === 409) setReloadKey((k) => k + 1);
+      if (e instanceof ApiError && e.httpStatus === 409) void refresh();
     } finally {
       setCancelling(false);
+    }
+  }
+
+  async function answerQuote(answer: QuoteAnswer, quoteId: string) {
+    try {
+      const token = getAccessToken();
+      apply(answer === "approve" ? await jobsApi.approveQuote(job.id, quoteId, token) : await jobsApi.declineQuote(job.id, quoteId, token));
+    } catch (e) {
+      if (e instanceof ApiError && e.httpStatus === 409) void refresh();
+      throw e;
     }
   }
 
@@ -187,9 +211,21 @@ function JobDetail() {
         <AppText tone="textMuted">{`Posted ${formatPostedAt(job.createdAt)}`}</AppText>
       </View>
 
+      {state.stale ? <StaleNote onRetry={refresh} /> : null}
+      {editClosed ? (
+        <Notice tone="info" title="The job changed">
+          Editing was closed, as this job can’t be edited now.
+        </Notice>
+      ) : null}
+      {released ? (
+        <Notice tone="info" title="Your handyman had to give up this job">
+          {`It’s open again for another ${trade}.`}
+        </Notice>
+      ) : null}
+
       {job.status === "CANCELLED" ? (
-        <Notice tone="info" title="Cancelled">
-          This job was cancelled. No handyman can accept it.
+        <Notice tone="info" title={pill.label}>
+          {cancellationMessage(job)}
         </Notice>
       ) : (
         <Card>
@@ -203,6 +239,14 @@ function JobDetail() {
       )}
 
       {error && !editing ? <Notice title="Couldn’t update the job">{error}</Notice> : null}
+
+      <QuoteSection job={job} onAnswer={answerQuote} />
+
+      {job.handyman ? (
+        <Section title="Your handyman">
+          <HandymanCard handyman={job.handyman} />
+        </Section>
+      ) : null}
 
       <EditableSection title="The problem" canEdit={editable && !editing} onEdit={() => startEdit("description")}>
         {editing === "description" ? (
@@ -270,27 +314,29 @@ function JobDetail() {
               <AppText tone="textMuted">{`Singapore ${job.address.postalCode}`}</AppText>
             </View>
             <AppText variant="xs" tone="textMuted">
-              Only the handyman who accepts this job sees the address, and only until the job is done.
+              {finished || job.status === "DONE" ? "Handymen can’t see this address now." : "Only the handyman who accepts this job sees the address, and only until the job is done."}
             </AppText>
           </Card>
         )}
       </EditableSection>
 
-      <EditableSection title="Cost" canEdit={false}>
-        <Card>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
-            <AppText>Deposit / call-out fee</AppText>
-            <AppText weight={600}>{formatFee(job.callOutFeeCents)}</AppText>
-          </View>
-          <AppText variant="xs" tone="textMuted">
-            The repair cost is quoted by the handyman. You approve it before any work starts.
-          </AppText>
-        </Card>
-      </EditableSection>
+      {job.quote || job.approvedQuote ? null : (
+        <EditableSection title="Cost" canEdit={false}>
+          <Card>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
+              <AppText>Deposit / call-out fee</AppText>
+              <AppText weight={600}>{formatFee(job.callOutFeeCents)}</AppText>
+            </View>
+            <AppText variant="xs" tone="textMuted">
+              The repair cost is quoted by the handyman. You approve it before any work starts.
+            </AppText>
+          </Card>
+        </EditableSection>
+      )}
 
-      {editable && !editing ? <Button label="Cancel job" variant="warning" onPress={() => setConfirmCancel(true)} loading={cancelling} /> : null}
+      {job.actions.includes("CANCEL") && !editing ? <Button label="Cancel job" variant="warning" onPress={() => setConfirmCancel(true)} loading={cancelling} /> : null}
       <DangerDialog
-        visible={confirmCancel}
+        visible={confirmCancel && job.actions.includes("CANCEL")}
         title="Cancel this job?"
         message={`${tradeName(job.trade)}s will no longer see it. You can post a new job any time.`}
         confirmLabel="Cancel job"

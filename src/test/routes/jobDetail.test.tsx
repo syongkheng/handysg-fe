@@ -142,9 +142,9 @@ describe("Job details", () => {
   });
 
   it("a cancelled job says so instead of the timeline", async () => {
-    jobs.get.mockResolvedValue(job({ status: "CANCELLED" }));
+    jobs.get.mockResolvedValue(job({ status: "CANCELLED", cancellation: { by: "CUSTOMER", reasonCode: null } }));
     await open();
-    expect(screen.getByText("This job was cancelled. No handyman can accept it.")).toBeOnTheScreen();
+    expect(screen.getByText("You cancelled this job.")).toBeOnTheScreen();
     expect(screen.queryByText("Posted · current")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
   });
@@ -324,13 +324,13 @@ describe("Job details", () => {
     });
 
     it("'Cancel job' in the dialog cancels it with the token and shows it cancelled", async () => {
-      jobs.cancel.mockResolvedValue(job({ status: "CANCELLED" }));
+      jobs.cancel.mockResolvedValue(job({ status: "CANCELLED", cancellation: { by: "CUSTOMER", reasonCode: null } }));
       await open();
       await press("Cancel job");
       await screen.findByRole("header", { name: "Cancel this job?" });
       await fireEvent.press(screen.getAllByRole("button", { name: "Cancel job" }).at(-1)!);
       expect(jobs.cancel).toHaveBeenCalledWith("Jb12abCD", "access-1");
-      expect(await screen.findByText("This job was cancelled. No handyman can accept it.")).toBeOnTheScreen();
+      expect(await screen.findByText("You cancelled this job.")).toBeOnTheScreen();
       // The status pill and the notice title.
       expect(screen.getAllByText("Cancelled")).toHaveLength(2);
       expect(screen.queryByRole("button", { name: "Cancel job" })).toBeNull();
