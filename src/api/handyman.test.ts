@@ -37,26 +37,27 @@ describe("handymanApi", () => {
     expect(init.headers).toMatchObject({ Authorization: "Bearer token-1" });
   });
 
-  it("applies as a locksmith with JSON and the trade only", async () => {
+  it("applies as a locksmith with JSON: the trade and name only", async () => {
     respond(201, { data: { id: "aZ3kP9qL" } });
-    await handymanApi.apply({ trade: "LOCKSMITH" }, "token-1");
+    await handymanApi.apply({ trade: "LOCKSMITH", realName: "Tan Ah Kow" }, "token-1");
     const [, init] = fetchMock.mock.calls[0];
     expect(init.method).toBe("POST");
-    expect(init.body).toBe(JSON.stringify({ trade: "LOCKSMITH" }));
+    expect(init.body).toBe(JSON.stringify({ trade: "LOCKSMITH", realName: "Tan Ah Kow" }));
     expect(init.headers["Content-Type"]).toBe("application/json");
   });
 
-  it("applies as a plumber with multipart: the three fields, the file object itself, and no Content-Type of our own", async () => {
+  it("applies as a plumber with multipart: the four fields, the file object itself, and no Content-Type of our own", async () => {
     respond(201, { data: { id: "aZ3kP9qL" } });
-    await handymanApi.apply({ trade: "PLUMBER", licenceNo: "ABC-123", licenceFile }, "token-1");
+    await handymanApi.apply({ trade: "PLUMBER", realName: "Tan Ah Kow", licenceNo: "ABC-123", licenceFile }, "token-1");
     const [, init] = fetchMock.mock.calls[0];
     expect(init.body).toBeInstanceOf(FakeFormData);
     expect(append.mock.calls).toEqual([
       ["trade", "PLUMBER"],
+      ["realName", "Tan Ah Kow"],
       ["licenceNo", "ABC-123"],
       ["licenceFile", licenceFile],
     ]);
-    expect(append.mock.calls[2][1]).toBe(licenceFile);
+    expect(append.mock.calls[3][1]).toBe(licenceFile);
     expect(init.headers).toEqual({ Accept: "application/json", Authorization: "Bearer token-1" });
   });
 
@@ -67,7 +68,7 @@ describe("handymanApi", () => {
         (_url, init: RequestInit) => new Promise((_resolve, reject) => init.signal?.addEventListener("abort", () => reject(new Error("aborted")))),
       );
       let error: ApiError | undefined;
-      const done = handymanApi.apply({ trade: "ELECTRICIAN", licenceNo: "ABC", licenceFile }, "token-1").catch((e) => {
+      const done = handymanApi.apply({ trade: "ELECTRICIAN", realName: "Tan Ah Kow", licenceNo: "ABC", licenceFile }, "token-1").catch((e) => {
         error = e;
       });
       await jest.advanceTimersByTimeAsync(UPLOAD_TIMEOUT_MS - 1);
@@ -83,7 +84,7 @@ describe("handymanApi", () => {
 
   it("keeps the field and the kind of problem from a validation error", async () => {
     respond(400, { data: { code: "invalid_request_licenceFile", message: "Invalid length - licenceFile", fieldName: "licenceFile", typeOfError: "length" } });
-    await expect(handymanApi.apply({ trade: "PLUMBER", licenceNo: "A", licenceFile }, "t")).rejects.toMatchObject({
+    await expect(handymanApi.apply({ trade: "PLUMBER", realName: "Tan Ah Kow", licenceNo: "A", licenceFile }, "t")).rejects.toMatchObject({
       httpStatus: 400,
       code: "invalid_request_licenceFile",
       fieldName: "licenceFile",

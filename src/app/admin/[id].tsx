@@ -60,6 +60,7 @@ function Application({ id, revealEnd }: { id: string; revealEnd: () => void }) {
       {a.profileStatus === "SUSPENDED" ? <Notice title="Profile suspended">This person’s handyman profile is suspended.</Notice> : null}
       <Card>
         <StatusPill label={status.label} tone={status.tone} icon={status.icon} />
+        <Detail label="Full name" value={a.realName ?? "Not given"} />
         <Detail label="Username" value={a.applicant.username} />
         <Detail label="Email" value={a.applicant.email} />
         <Detail label="Trade" value={tradeName(a.trade)} />

@@ -22,6 +22,7 @@ const PENDING: HandymanApplication = {
   id: "aZ3kP9qL",
   trade: "PLUMBER",
   licenceType: "PUB",
+  realName: "Tan Ah Kow",
   licenceNo: "ABC-123",
   status: "PENDING",
   createdAt: "2026-12-03T09:02:03.004+08:00",

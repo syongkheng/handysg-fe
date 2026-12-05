@@ -28,24 +28,48 @@ export function openTrades(applications: readonly HandymanApplication[]): Trade[
 /** The backend's LICENCE_NO_MAX_LENGTH. */
 export const LICENCE_NO_MAX = 64;
 
+/** The backend's REAL_NAME_MIN_LENGTH and REAL_NAME_MAX_LENGTH, in characters. */
+export const REAL_NAME_MIN = 2;
+export const REAL_NAME_MAX = 100;
+/**
+ * Control characters, line breaks and text-direction overrides, which the backend refuses in a name.
+ * Spelt out as ranges: not every JavaScript engine the app runs on knows \p{…}.
+ */
+const NOT_IN_A_NAME = /[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u2028-\u202E\u2066-\u2069]/;
+
 /** What's wrong with the form: under a field, or `form` for the notice above the button. */
 export interface ApplyErrors {
   trade?: string;
+  realName?: string;
   licenceNo?: string;
   licenceFile?: string;
   form?: string;
 }
 
 const CHOOSE_TRADE = "Choose a trade.";
+const ENTER_NAME = "Enter your full name.";
+const NAME_LENGTH = `Use ${REAL_NAME_MIN} to ${REAL_NAME_MAX} characters.`;
+const NAME_CHARACTERS = "That name has characters that can’t be used. Type it again.";
+
+function nameProblem(realName: string): string | undefined {
+  const name = realName.trim();
+  if (!name) return ENTER_NAME;
+  if (NOT_IN_A_NAME.test(name)) return NAME_CHARACTERS;
+  const length = [...name].length;
+  return length < REAL_NAME_MIN || length > REAL_NAME_MAX ? NAME_LENGTH : undefined;
+}
+
 const enterNumber = (licence: LicenceType) => `Enter your ${licence} licence number.`;
 const NUMBER_TOO_LONG = `Use ${LICENCE_NO_MAX} characters or fewer.`;
 
 /** Checks the form before anything is sent. An empty result means it can go. */
-export function checkApplication(trade: TradeId | undefined, licenceNo: string, hasFile: boolean): ApplyErrors {
+export function checkApplication(trade: TradeId | undefined, realName: string, licenceNo: string, hasFile: boolean): ApplyErrors {
   if (!trade) return { trade: CHOOSE_TRADE };
   const licence = LICENCE_BY_TRADE[trade];
-  if (licence === "NONE") return {};
   const errors: ApplyErrors = {};
+  const name = nameProblem(realName);
+  if (name) errors.realName = name;
+  if (licence === "NONE") return errors;
   const number = licenceNo.trim();
   if (!number) errors.licenceNo = enterNumber(licence);
   else if (number.length > LICENCE_NO_MAX) errors.licenceNo = NUMBER_TOO_LONG;
@@ -61,6 +85,10 @@ export function applyErrors(e: unknown, trade: TradeId): ApplyErrors {
   if (!(e instanceof ApiError)) return { form: authErrorMessage(e) };
   const licence = LICENCE_BY_TRADE[trade];
   if (e.fieldName === "trade") return { trade: CHOOSE_TRADE };
+  if (e.fieldName === "realName") {
+    if (e.typeOfError === "mandatory") return { realName: ENTER_NAME };
+    return { realName: e.typeOfError === "length" ? NAME_LENGTH : NAME_CHARACTERS };
+  }
   if (e.fieldName === "licenceNo" && licence !== "NONE") {
     if (e.typeOfError === "mandatory") return { licenceNo: enterNumber(licence) };
     if (e.typeOfError === "length") return { licenceNo: NUMBER_TOO_LONG };

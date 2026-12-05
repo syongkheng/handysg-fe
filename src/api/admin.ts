@@ -9,7 +9,7 @@ export const APPLICATION_LIST_LIMIT = 50;
 export const REJECT_REASON_MAX_LENGTH = 500;
 
 /** An application as an admin lists it, and as approve and reject answer (backend/src/admin). */
-export interface AdminApplication extends Omit<HandymanApplication, "canReapply"> {
+export interface AdminApplication extends Omit<HandymanApplication, "canReapply" | "realName"> {
   applicant: { id: string; username: string };
 }
 
@@ -27,9 +27,14 @@ export interface LicenceDocument {
 /** One application opened for review. */
 export interface AdminApplicationDetail extends AdminApplication {
   applicant: { id: string; username: string; email: string };
+  /** The applicant's full name: only here, never in the list. Null on older applications. */
+  realName: string | null;
   profileStatus: ProfileStatus | null;
   document: LicenceDocument | null;
 }
+
+/** What to send an applicant whose application has no full name: it can't be approved. */
+export const NO_NAME_REASON = "Please apply again with your full name";
 
 const path = (id: string) => `/admin/handyman/applications/${encodeURIComponent(id)}`;
 
@@ -42,7 +47,9 @@ export const adminApi = {
   applications: (status: LicenceStatus, token: string | null, signal?: AbortSignal) =>
     api.get<AdminApplication[]>(`/admin/handyman/applications?status=${status}`, { token, signal }),
   application: (id: string, token: string | null, signal?: AbortSignal) => api.get<AdminApplicationDetail>(path(id), { token, signal }),
-  approve: (id: string, token: string | null) => api.post<AdminApplication>(`${path(id)}/approve`, undefined, { token }),
+  /** A plumber or electrician is only approved with `nameMatchesLicence`: the admin's word that they checked. */
+  approve: (id: string, token: string | null, nameMatchesLicence = false) =>
+    api.post<AdminApplication>(`${path(id)}/approve`, nameMatchesLicence ? { nameMatchesLicence } : undefined, { token }),
   reject: (id: string, reason: string, token: string | null) => api.post<AdminApplication>(`${path(id)}/reject`, { reason }, { token }),
 };
 
