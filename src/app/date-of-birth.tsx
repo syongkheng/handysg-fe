@@ -95,9 +95,11 @@ function DateOfBirthForm() {
 
   return (
     <>
-      <StepHeader icon="calendar" title="Oops, we’re missing your date of birth">
-        HandySG is for people aged 18 and over, so we need it once before you carry on. We store it encrypted.
-      </StepHeader>
+      <StepHeader
+        icon="calendar"
+        title="Oops, we’re missing your date of birth"
+        lines={["HandySG is for people aged 18 and over, so we need it once before you carry on.", "Don’t worry, we keep it encrypted."]}
+      />
       <DateOfBirthField
         value={value}
         onChange={(v) => {

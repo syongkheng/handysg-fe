@@ -58,6 +58,9 @@ describe("Sign-up step 1: date of birth", () => {
     await startSignUp();
     expect(screen.getByText("Step 1 of 5")).toBeOnTheScreen();
     expect(screen.getByText("new_user")).toBeOnTheScreen();
+    // Two sentences, each on its own line.
+    expect(screen.getByText("HandySG is for people aged 18 and over.")).toBeOnTheScreen();
+    expect(screen.getByText("Don’t worry, we keep it encrypted.")).toBeOnTheScreen();
   });
 
   it.each([

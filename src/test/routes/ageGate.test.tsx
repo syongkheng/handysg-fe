@@ -78,6 +78,13 @@ describe("An account without a date of birth", () => {
     }
   });
 
+  it("says why in two separate lines", async () => {
+    await openSignedIn("REQUIRED");
+    await asked();
+    expect(screen.getByText("HandySG is for people aged 18 and over, so we need it once before you carry on.")).toBeOnTheScreen();
+    expect(screen.getByText("Don’t worry, we keep it encrypted.")).toBeOnTheScreen();
+  });
+
   it("names both documents once, as separate links above Continue", async () => {
     await openSignedIn("REQUIRED");
     await asked();
