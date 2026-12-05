@@ -10,7 +10,7 @@ const REASONS: Record<string, string> = {
 
 /**
  * The job is open again because its handyman left: they gave it up (with their reason and note), or
- * the system released it when their account was deleted or locked.
+ * the system released it when their account was deleted or stopped being available.
  */
 export function ReleasedNotice({ event, trade }: { event: JobEvent; trade: string }) {
   const bySystem = event.by === "SYSTEM";

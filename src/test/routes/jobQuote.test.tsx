@@ -99,7 +99,7 @@ describe("who accepted", () => {
     expect(screen.getByText("Their note: “Van broke down”")).toBeOnTheScreen();
   });
 
-  it.each(["HANDYMAN_ACCOUNT_DELETED", "HANDYMAN_ACCOUNT_LOCKED"])("doesn't say they gave up when the system released it (%s)", async (reasonCode) => {
+  it.each(["HANDYMAN_ACCOUNT_DELETED", "ACCOUNT_UNAVAILABLE"])("doesn't say they gave up when the system released it (%s)", async (reasonCode) => {
     const at = "2026-11-22T11:48:00+08:00";
     await open(customerJob({ events: [{ type: "RELEASED", by: "SYSTEM", reasonCode, note: null, at }] }));
     expect(screen.getByText("Your handyman is no longer available")).toBeOnTheScreen();
