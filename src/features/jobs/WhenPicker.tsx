@@ -45,7 +45,7 @@ export function WhenPicker({
     <View style={{ gap: space[3] }}>
       <View accessibilityRole="radiogroup" accessibilityLabel="When" style={{ flexDirection: "row", gap: space[3] }}>
         <View style={{ flex: 1 }}>
-          <OptionCard title="Urgent · now" hint="24h standby rate" selected={value.urgency === "URGENT"} onPress={() => onChange({ urgency: "URGENT" })} />
+          <OptionCard title="Urgent · now" hint="As soon as possible" selected={value.urgency === "URGENT"} onPress={() => onChange({ urgency: "URGENT" })} />
         </View>
         <View style={{ flex: 1 }}>
           <OptionCard
@@ -126,7 +126,7 @@ export function WhenPicker({
         </Frame>
       ) : (
         <AppText variant="xs" tone="textMuted">
-          {`We’ll send it to every nearby ${tradeName} now. The 24h standby rate is part of their quote.`}
+          {`Any approved ${tradeName} can accept it right away. Urgent work may cost more: that’s part of their quote.`}
         </AppText>
       )}
     </View>

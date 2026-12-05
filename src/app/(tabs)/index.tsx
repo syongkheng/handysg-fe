@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 import { useSession } from "@/auth/SessionProvider";
@@ -7,7 +6,6 @@ import { AppText, Screen, Section, TextLink } from "@/components";
 import { IconButton } from "@/components/IconButton";
 import { SignInPrompt } from "@/features/auth/SignInPrompt";
 import { AddressChip } from "@/features/home/AddressChip";
-import { LAUNCH_PROMO, PromoBanner } from "@/features/home/PromoBanner";
 import { TradeTiles } from "@/features/home/TradeTiles";
 import { useAddresses } from "@/features/address/useAddresses";
 import { formatAddress } from "@/features/jobs/jobFormat";
@@ -25,15 +23,11 @@ export default function HomeScreen() {
   const requireAuth = useRequireAuth();
   const router = useRouter();
   const signedIn = session.status === "signedIn";
-  const [promoClosed, setPromoClosed] = useState(false);
   const addresses = useAddresses();
   const defaultAddress = addresses.status === "done" ? (addresses.addresses.find((a) => a.isDefault) ?? addresses.addresses[0]) : undefined;
 
   return (
     <Screen edges={["top", "left", "right"]} gap={space[6]}>
-      {/* Announcements go first, above everything else. Closing one hides it until the app restarts. */}
-      {LAUNCH_PROMO && !promoClosed && <PromoBanner promo={LAUNCH_PROMO} onDismiss={() => setPromoClosed(true)} />}
-
       {/* Booking: the question, where, then what. */}
       <View style={{ gap: space[4] }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] }}>

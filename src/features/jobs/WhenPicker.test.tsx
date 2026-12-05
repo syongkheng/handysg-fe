@@ -23,10 +23,10 @@ const render = (value: WhenValue, extra: Partial<Parameters<typeof WhenPicker>[0
 };
 
 describe("WhenPicker", () => {
-  it("urgent: shows the standby note and no day or time rows", async () => {
+  it("urgent: shows the urgent note and no day or time rows", async () => {
     await render({ urgency: "URGENT" });
     expect(screen.getByRole("radio", { name: /^Urgent · now/ })).toBeChecked();
-    expect(screen.getByText("We’ll send it to every nearby plumber now. The 24h standby rate is part of their quote.")).toBeOnTheScreen();
+    expect(screen.getByText("Any approved plumber can accept it right away. Urgent work may cost more: that’s part of their quote.")).toBeOnTheScreen();
     expect(screen.queryByText("Day")).toBeNull();
   });
 

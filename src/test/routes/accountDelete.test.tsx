@@ -9,7 +9,10 @@ import { accountApi } from "@/api/account";
 import { ApiError } from "@/api/ApiError";
 import { authApi } from "@/api/auth";
 import { getConnectivity } from "@/api/connectivity";
+import { handymanJobsApi } from "@/api/handymanJobs";
+import { jobsApi } from "@/api/jobs";
 import { tokenStore } from "@/auth/tokenStore";
+import { customerJob, handymanJob } from "@/test/jobFixtures";
 import { challenge, tokens } from "@/test/authApiMock";
 import { color } from "@/theme/tokens.generated";
 import { appRoutes } from "./routes";
@@ -21,6 +24,10 @@ jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMo
 jest.mock("@/api/account", () => ({
   accountApi: { requestExport: jest.fn(), startDeletion: jest.fn(), confirmDeletion: jest.fn() },
 }));
+jest.mock("@/api/jobs", () => ({ ...jest.requireActual("@/api/jobs"), jobsApi: { list: jest.fn() } }));
+jest.mock("@/api/handymanJobs", () => ({ ...jest.requireActual("@/api/handymanJobs"), handymanJobsApi: { list: jest.fn() } }));
+const jobList = jobsApi.list as jest.Mock;
+const workList = handymanJobsApi.list as jest.Mock;
 const auth = authApi as jest.Mocked<typeof authApi>;
 const account = accountApi as jest.Mocked<typeof accountApi>;
 
@@ -56,6 +63,8 @@ beforeEach(async () => {
   Object.values(auth).forEach((f) => f.mockReset());
   auth.listAddresses.mockResolvedValue([]); // Profile loads saved addresses
   Object.values(account).forEach((f) => f.mockReset());
+  jobList.mockResolvedValue([]);
+  workList.mockRejectedValue(new ApiError(403, "forbidden", "Not an approved handyman."));
   auth.logout.mockResolvedValue({ loggedOut: true });
   (getConnectivity as jest.Mock).mockResolvedValue({ status: "ok", color: "绿", timestamp: "t" });
   await tokenStore.clear();
@@ -196,5 +205,35 @@ describe("Delete account", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Back to Home" }));
     expect(screen).toHavePathname("/");
     expect(await screen.findByText("Hi there")).toBeOnTheScreen();
+  });
+});
+
+describe("warning about jobs under way", () => {
+  const general = /Any unfinished job you posted is cancelled/;
+
+  it("says nothing when there are none", async () => {
+    await signedIn();
+    jobList.mockResolvedValue([customerJob({ status: "COMPLETED" })]);
+    await renderRouter(appRoutes, { initialUrl: "/account/delete" });
+    expect(await screen.findByText("What gets deleted")).toBeOnTheScreen();
+    expect(screen.queryByText("Your unfinished jobs")).toBeNull();
+    expect(jobList).toHaveBeenCalledWith("access-1", expect.anything());
+  });
+
+  it("counts what would be cancelled or handed back", async () => {
+    await signedIn();
+    jobList.mockResolvedValue([customerJob(), customerJob({ id: "Jb2", status: "DONE" })]);
+    workList.mockResolvedValue([handymanJob(), handymanJob({ id: "Jb3", status: "CANCELLED" })]);
+    await renderRouter(appRoutes, { initialUrl: "/account/delete" });
+    expect(await screen.findByText("You have 2 unfinished jobs that you posted. Deleting your account cancels them.")).toBeOnTheScreen();
+    expect(screen.getByText(/You have 1 unfinished job that you accepted/)).toBeOnTheScreen();
+  });
+
+  it("warns in general terms when it can't tell", async () => {
+    await signedIn();
+    jobList.mockRejectedValue(new ApiError(0, "network_error", "Offline."));
+    await renderRouter(appRoutes, { initialUrl: "/account/delete" });
+    expect(await screen.findByText(general)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Delete my account" })).toBeOnTheScreen();
   });
 });

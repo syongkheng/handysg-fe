@@ -13,7 +13,7 @@ describe("Home (guest)", () => {
     getConnectivityMock.mockResolvedValue({ status: "ok", color: "绿", timestamp: "t" });
   });
 
-  it("shows the greeting, address chip, the promo on top, the three trades and a log-in prompt for jobs", async () => {
+  it("shows the greeting, address chip, no promo, the three trades and a log-in prompt for jobs", async () => {
     await renderRouter(appRoutes, { initialUrl: "/" });
     expect(await screen.findByRole("header", { name: "What needs fixing?" })).toBeOnTheScreen();
     expect(screen.getByText("Hi there")).toBeOnTheScreen();
@@ -23,7 +23,7 @@ describe("Home (guest)", () => {
     }
     expect(screen.queryByText("Coming soon")).toBeNull();
     expect(screen.queryByText("Cleaner")).toBeNull();
-    expect(screen.getByText("[PROMO] off your first job")).toBeOnTheScreen();
+    expect(screen.queryByText(/promo/i)).toBeNull();
     expect(screen.getByText(/Log in to see your jobs, quotes/)).toBeOnTheScreen();
     // The dev-only API card moved to Profile.
     expect(getConnectivityMock).not.toHaveBeenCalled();
@@ -49,13 +49,5 @@ describe("Home (guest)", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Close" }));
     expect(await screen.findByRole("header", { name: "What needs fixing?" })).toBeOnTheScreen();
     expect(screen).toHavePathname("/");
-  });
-
-  it("closes the promo banner with its X", async () => {
-    await renderRouter(appRoutes, { initialUrl: "/" });
-    expect(await screen.findByText("[PROMO] off your first job")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "Close launch promo" }));
-    expect(screen.queryByText("[PROMO] off your first job")).toBeNull();
-    expect(screen.getByRole("header", { name: "What needs fixing?" })).toBeOnTheScreen();
   });
 });

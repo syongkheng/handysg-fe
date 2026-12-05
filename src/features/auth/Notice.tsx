@@ -5,11 +5,12 @@ import { radius, size, space, useTheme } from "@/theme";
 
 const TONES = {
   danger: { bg: "dangerSubtle", icon: "danger", glyph: "alert" },
+  warning: { bg: "warningSubtle", icon: "warning", glyph: "alert" },
   info: { bg: "primarySubtle", icon: "link", glyph: "alert" },
   success: { bg: "successSubtle", icon: "success", glyph: "checkCircle" },
 } as const;
 
-/** A small inline notice (radius-sm): "danger" for errors from the server, "info" for neutral hints, "success" to confirm a step. */
+/** A small inline notice (radius-sm): "danger" for errors from the server, "warning" for something to think about first, "info" for neutral hints, "success" to confirm a step. */
 export function Notice({ tone = "danger", title, children }: { tone?: keyof typeof TONES; title?: string; children?: ReactNode }) {
   const { color } = useTheme();
   const danger = tone === "danger";

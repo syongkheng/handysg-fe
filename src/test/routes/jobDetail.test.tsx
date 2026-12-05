@@ -154,11 +154,11 @@ describe("Job details", () => {
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
   });
 
-  it("an urgent job explains the standby rate", async () => {
+  it("an urgent job says it may cost more", async () => {
     jobs.get.mockResolvedValue(job({ urgency: "URGENT", scheduledDate: null, timeSlot: null }));
     await open();
     expect(screen.getByText("Urgent · now")).toBeOnTheScreen();
-    expect(screen.getByText(/The 24h standby rate is part of their quote/)).toBeOnTheScreen();
+    expect(screen.getByText(/Urgent work may cost more/)).toBeOnTheScreen();
   });
 
   it.each([404, 400])("says 'Job not found' on a %i", async (status) => {

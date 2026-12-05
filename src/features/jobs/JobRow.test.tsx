@@ -199,9 +199,9 @@ describe("BookingBar", () => {
   it("shows the fee, the quote line and the button, and reports presses", async () => {
     const onPress = jest.fn();
     await renderWithTheme(<BookingBar feeCents={3050} tradeName="plumber" label="Find a plumber" onPress={onPress} loading={false} />);
-    expect(screen.getByText("Deposit / call-out fee")).toBeOnTheScreen();
+    expect(screen.getByText("Call-out fee")).toBeOnTheScreen();
     expect(screen.getByText("S$30.50")).toBeOnTheScreen();
-    expect(screen.getByText("Repair cost is quoted by the plumber. You approve it before any work starts.")).toBeOnTheScreen();
+    expect(screen.getByText("Repair cost is quoted by the plumber. You approve it before any work starts. You pay them directly, not in the app.")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Find a plumber" }));
     expect(onPress).toHaveBeenCalledTimes(1);
   });

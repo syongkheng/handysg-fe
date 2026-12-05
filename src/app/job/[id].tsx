@@ -313,7 +313,7 @@ function JobDetail() {
             <AppText weight={600}>{whenLabel(job)}</AppText>
             {job.urgency === "URGENT" ? (
               <AppText variant="xs" tone="textMuted">
-                Urgent jobs go to nearby handymen on standby. The 24h standby rate is part of their quote.
+                Urgent work may cost more. That’s part of the handyman’s quote.
               </AppText>
             ) : null}
           </Card>
@@ -345,11 +345,11 @@ function JobDetail() {
         <EditableSection title="Cost" canEdit={false}>
           <Card>
             <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
-              <AppText>Deposit / call-out fee</AppText>
+              <AppText>Call-out fee</AppText>
               <AppText weight={600}>{formatFee(job.callOutFeeCents)}</AppText>
             </View>
             <AppText variant="xs" tone="textMuted">
-              The repair cost is quoted by the handyman. You approve it before any work starts.
+              The repair cost is quoted by the handyman. You approve it before any work starts. HandySG doesn’t take payment in the app yet: pay the handyman directly after the job is done.
             </AppText>
           </Card>
         </EditableSection>

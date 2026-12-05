@@ -100,7 +100,7 @@ describe("answering the quote", () => {
     expect(screen.queryByRole("radio", { checked: true })).toBeNull();
     expect(screen.queryByRole("button", { name: "Approve quote" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Decline quote" })).toBeNull();
-    expect(screen.queryByText("Deposit / call-out fee")).toBeNull();
+    expect(screen.queryByText("The repair cost is quoted by the handyman.", { exact: false })).toBeNull();
   });
 
   it("approve: choose, submit, then confirm with the total read back", async () => {

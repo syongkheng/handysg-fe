@@ -288,7 +288,7 @@ describe("Book a job: review and post", () => {
     expect(await screen.findByText("Urgent · now")).toBeOnTheScreen();
     await press("Find a plumber");
     expect(jobs.post).toHaveBeenCalledWith({ trade: "PLUMBER", description: "The kitchen tap drips.", urgency: "URGENT", addressId: "AdHome01" }, "access-1");
-    expect(await screen.findByText("Nearby plumbers on standby can now accept it.")).toBeOnTheScreen();
+    expect(await screen.findByText("Licensed plumbers can now accept it.")).toBeOnTheScreen();
   });
 
   it("'View job' opens the posted job", async () => {
