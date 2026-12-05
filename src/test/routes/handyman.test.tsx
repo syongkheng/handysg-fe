@@ -821,7 +821,7 @@ describe("Profile's approved trade badges", () => {
     expect(badge(name)).toBeOnTheScreen();
   });
 
-  it("draws a small success pill naming the trade inside a 44px button, with a focus ring on the pill", async () => {
+  it("draws a small green pill naming the trade inside a 44px button, with a focus ring on the pill", async () => {
     await profileWith(APPROVED_PLUMBER);
     const button = await screen.findByRole("button", { name: "Plumber, approved" });
     expect(StyleSheet.flatten(button.props.style)).toMatchObject({ minHeight: size.tapTarget, minWidth: size.tapTarget });
@@ -829,7 +829,7 @@ describe("Profile's approved trade badges", () => {
     expect(screen.getByText("Plumber")).toBeOnTheScreen();
     expect(screen.queryByText("Approved")).toBeNull();
     const pill = () => StyleSheet.flatten(screen.getByText("Plumber").parent!.props.style);
-    expect(pill().backgroundColor).toBe(color.light.successSubtle);
+    expect(pill().backgroundColor).toBe(color.light.badgeApprovedBg);
     expect(pill().outlineWidth).toBeUndefined();
     await fireEvent(button, "focus");
     expect(pill()).toMatchObject({ outlineWidth: 3, outlineColor: color.light.focusRing });

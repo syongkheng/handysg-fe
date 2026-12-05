@@ -6,7 +6,7 @@ import { size, useTheme } from "@/theme";
 import { APPLICATION_STATUS } from "./applicationStatus";
 
 /**
- * Design system "Approved trade badge": a success pill naming a trade the user is approved for,
+ * Design system "Approved trade badge": a green pill (the same in light and dark) naming a trade the user is approved for,
  * which opens its details. It looks small, but the button around it is a real 44px box (not
  * hitSlop, which the web ignores and which would let neighbours' targets overlap).
  */
@@ -34,7 +34,7 @@ export function ApprovedTradeBadge({ trade, onPress }: { trade: Trade; onPress: 
     >
       <StatusPill
         label={trade.name}
-        tone={status.tone}
+        tone="approved"
         icon={status.icon}
         style={focused ? { outlineStyle: "solid", outlineWidth: 3, outlineColor: color.focusRing, outlineOffset: 0 } : undefined}
       />

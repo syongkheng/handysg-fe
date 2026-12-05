@@ -30,6 +30,8 @@ export const color = {
     "catElectricianBg": "#FFF3E0",
     "catLocksmith": "#2D7A3A",
     "catLocksmithBg": "#EEF7EE",
+    "badgeApproved": "#5CCB8F",
+    "badgeApprovedBg": "#10291C",
     "scrim": "rgba(16, 32, 58, 0.48)",
     "focusRing": "rgba(31, 95, 214, 0.4)"
   },
@@ -61,6 +63,8 @@ export const color = {
     "catElectricianBg": "#33230E",
     "catLocksmith": "#5CCB8F",
     "catLocksmithBg": "#10291C",
+    "badgeApproved": "#5CCB8F",
+    "badgeApprovedBg": "#10291C",
     "scrim": "rgba(0, 0, 0, 0.6)",
     "focusRing": "rgba(126, 166, 244, 0.5)"
   }

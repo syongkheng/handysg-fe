@@ -3,7 +3,7 @@ import { radius, size, space, useTheme, type ThemeColors } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon, type IconName } from "./Icon";
 
-export type PillTone = "success" | "warning" | "danger" | "info" | "neutral";
+export type PillTone = "success" | "warning" | "danger" | "info" | "neutral" | "approved";
 
 const toneTokens: Record<PillTone, { bg: keyof ThemeColors; fg: keyof ThemeColors }> = {
   success: { bg: "successSubtle", fg: "successText" },
@@ -11,6 +11,8 @@ const toneTokens: Record<PillTone, { bg: keyof ThemeColors; fg: keyof ThemeColor
   danger: { bg: "dangerSubtle", fg: "danger" },
   info: { bg: "primarySubtle", fg: "link" },
   neutral: { bg: "surfaceMuted", fg: "textMuted" },
+  // The Profile approved-trade badge: the same colours in both themes.
+  approved: { bg: "badgeApprovedBg", fg: "badgeApproved" },
 };
 
 /** Short status noun on a tinted pill. Always has words, so colour is never the only signal. */
