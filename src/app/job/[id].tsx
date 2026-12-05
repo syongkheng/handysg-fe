@@ -1,12 +1,11 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { authApi, type SavedAddress } from "@/api/auth";
 import { jobsApi, type CancelReason, type CustomerJob, type JobOptions, type UpdateJobInput } from "@/api/jobs";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
-import { AppBar, AppText, Button, Card, Icon, Screen, Section, StatusPill, TextField } from "@/components";
+import { AppBar, AppText, Button, Card, EditPencil, Screen, Section, StatusPill, TextField } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { MessagesRow } from "@/features/chat/MessagesRow";
 import { authErrorMessage } from "@/features/auth/authErrors";
@@ -26,8 +25,9 @@ import { Timeline } from "@/features/jobs/Timeline";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { VisitBanner } from "@/features/jobs/VisitBanner";
 import { WhenPicker, type WhenValue } from "@/features/jobs/WhenPicker";
+import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
-import { size, space, useTheme } from "@/theme";
+import { space } from "@/theme";
 
 type EditField = "description" | "when" | "address";
 
@@ -384,12 +384,9 @@ function JobDetail() {
 
 /**
  * A titled section (like Section). With `canEdit`, a small pencil sits at the right end of the title row, about
- * the size of the heading text, and opens just this field for editing. The pencil is drawn small
- * but its touch area is padded out to 44px.
+ * the size of the heading text, and opens just this field for editing.
  */
 function EditableSection({ title, canEdit, onEdit, children }: { title: string; canEdit: boolean; onEdit?: () => void; children: ReactNode }) {
-  const { color } = useTheme();
-  const pad = (size.tapTarget - size.iconSm) / 2; // 44px touch area around a 16px icon
   return (
     <View style={{ gap: space[3] }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
@@ -397,15 +394,7 @@ function EditableSection({ title, canEdit, onEdit, children }: { title: string; 
           {title}
         </AppText>
         {canEdit && onEdit ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Edit ${title.replace(/^The /, "the ").toLowerCase()}`}
-            onPress={onEdit}
-            hitSlop={pad}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-          >
-            <Icon name="edit" size={size.iconSm} color={color.link} />
-          </Pressable>
+          <EditPencil label={`Edit ${title.replace(/^The /, "the ").toLowerCase()}`} onPress={onEdit} />
         ) : null}
       </View>
       {children}

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { authApi, type SavedAddress } from "@/api/auth";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { AppBar, AppText, Button, Icon, Screen, StatusPill } from "@/components";
+import { AppBar, AppText, Button, EditPencil, Icon, Screen, StatusPill } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { useAddresses } from "@/features/address/useAddresses";
 import { authErrorMessage } from "@/features/auth/authErrors";
@@ -144,16 +144,7 @@ function AddressCard({ address: a, busy, onPress, onEdit }: { address: SavedAddr
         ) : null}
         <AppText variant="sm" tone="textMuted">{`Singapore ${a.postalCode}`}</AppText>
       </View>
-      {/* A 16px pencil, its touch area padded out to 44px (design system "Edit pencil"). */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Edit ${a.label}`}
-        onPress={onEdit}
-        hitSlop={(size.tapTarget - size.iconSm) / 2}
-        style={({ pressed }) => ({ paddingTop: space[1], opacity: pressed ? 0.6 : 1 })}
-      >
-        <Icon name="edit" size={size.iconSm} color={color.link} />
-      </Pressable>
+      <EditPencil label={`Edit ${a.label}`} onPress={onEdit} dropped={space[1]} />
     </Pressable>
   );
 }
