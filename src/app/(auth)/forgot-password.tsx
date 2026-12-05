@@ -8,12 +8,10 @@ import { authErrorMessage } from "@/features/auth/authErrors";
 import { NewPasswordFields, newPasswordReady } from "@/features/auth/NewPasswordFields";
 import { Notice } from "@/features/auth/Notice";
 import { OtpInput, OTP_LENGTH } from "@/features/auth/OtpInput";
+import { RESEND_COOLDOWN_SECONDS, resetRequests } from "@/features/auth/resetRequests";
 import { USERNAME_PATTERN } from "@/features/auth/passwordRules";
 import { StepHeader } from "@/features/auth/StepHeader";
 import { space } from "@/theme";
-
-/** The server sends at most one code a minute for an account. */
-const RESEND_COOLDOWN_SECONDS = 60;
 
 /**
  * Forgotten password, from the log-in screen: ask for a code by username, then type the code and a
@@ -34,6 +32,8 @@ export default function ForgotPasswordScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ field?: "username" | "code" | "password"; message: string }>();
   const [resent, setResent] = useState(false);
+  /** Back within a minute of asking: no new code was requested. */
+  const [earlier, setEarlier] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const inFlight = useRef(false);
 
@@ -62,8 +62,17 @@ export default function ForgotPasswordScreen() {
       const name = username.trim();
       if (!name) return setError({ field: "username", message: "Please enter your username." });
       setResent(false);
+      const recent = resetRequests.recent(name);
+      setEarlier(!!recent);
+      if (recent) {
+        setChallengeId(recent.challengeId);
+        setCooldown(recent.secondsLeft);
+        return;
+      }
       try {
-        setChallengeId((await authApi.forgotPassword(name)).challengeId);
+        const { challengeId: id } = await authApi.forgotPassword(name);
+        resetRequests.remember(name, id);
+        setChallengeId(id);
         setCode("");
         setCooldown(RESEND_COOLDOWN_SECONDS);
         setResent(again);
@@ -79,6 +88,7 @@ export default function ForgotPasswordScreen() {
       if (!challengeId || !ready) return;
       try {
         await authApi.resetPassword(challengeId, code, password);
+        resetRequests.forget(username.trim());
         setPassword("");
         setConfirm("");
         setDone(true);
@@ -138,7 +148,9 @@ export default function ForgotPasswordScreen() {
   return (
     <Screen header={header} gap={space[6]} keyboardInsets>
       <StepHeader icon="mail" title="Set a new password">
-        If that account can be reset, we’ve emailed a code to its address. It expires in 10 minutes.
+        {earlier
+          ? "You asked less than a minute ago, so we haven’t sent another. If a code was emailed then, use that one."
+          : "If that account can be reset, we’ve emailed a code to its address. It expires in 10 minutes."}
       </StepHeader>
 
       <View style={{ gap: space[3] }}>

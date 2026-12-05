@@ -5,6 +5,7 @@ import { accountApi } from "@/api/account";
 import { ApiError } from "@/api/ApiError";
 import { authApi } from "@/api/auth";
 import { getConnectivity } from "@/api/connectivity";
+import { resetRequests } from "@/features/auth/resetRequests";
 import { tokenStore } from "@/auth/tokenStore";
 import { tokens } from "@/test/authApiMock";
 import { appRoutes } from "./routes";
@@ -21,6 +22,7 @@ const press = (name: string) => fireEvent.press(screen.getByRole("button", { nam
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  resetRequests.clear();
   Object.values(api).forEach((f) => f.mockReset());
   api.listAddresses.mockResolvedValue([]);
   change.mockReset();
@@ -71,6 +73,23 @@ describe("forgotten password", () => {
     expect(await screen.findByText(/^That code is wrong or has expired/)).toBeOnTheScreen();
     expect(screen.getByLabelText("New password").props.value).toBe("Abcdef1!");
     expect(screen.getByLabelText("6-digit code").props.value).toBe("");
+  });
+
+  it("keeps the first code's id when asked again within a minute, after leaving the page", async () => {
+    api.resetPassword.mockResolvedValue({ reset: true });
+    await open();
+    await press("Email me a code");
+    await screen.findByLabelText("6-digit code");
+    await press("Back to Log in");
+    api.forgotPassword.mockResolvedValue({ challengeId: "ch_dummy", expiresInSeconds: 600 });
+    await fireEvent.press(await screen.findByRole("button", { name: "Forgot password?" }));
+    await press("Email me a code");
+    expect(await screen.findByText(/^You asked less than a minute ago/)).toBeOnTheScreen();
+    expect(screen.getByText(/^You can send a new code in/)).toBeOnTheScreen();
+    expect(api.forgotPassword).toHaveBeenCalledTimes(1);
+    await fill();
+    await press("Set new password");
+    expect(api.resetPassword).toHaveBeenCalledWith("ch_reset1", "123456", "Abcdef1!");
   });
 
   it("says so when codes are asked for too often", async () => {
