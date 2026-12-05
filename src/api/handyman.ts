@@ -17,6 +17,8 @@ export interface HandymanApplication {
   /** ISO 8601, Singapore time. */
   createdAt: string;
   hasDocument: boolean;
+  /** The licence's last valid day, "YYYY-MM-DD" in Singapore. Null for locksmiths, unreviewed ones and old approvals, which don't expire. */
+  expiresOn: string | null;
   /** The reviewer's reason. Null unless status is REJECTED. */
   rejectReason: string | null;
   /** ISO 8601, Singapore time. Null until reviewed. */

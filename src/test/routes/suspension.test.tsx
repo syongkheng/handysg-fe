@@ -36,6 +36,7 @@ const DETAIL: AdminApplicationDetail = {
   createdAt: "2026-11-20T10:00:00+08:00",
   hasDocument: false,
   rejectReason: null,
+  expiresOn: null,
   reviewedAt: "2026-11-21T10:00:00+08:00",
   applicant: { id: "Us000001", username: "sam", email: "s@example.com" },
   profileStatus: "APPROVED",

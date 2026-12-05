@@ -10,7 +10,7 @@ import { useAdminApplication } from "@/features/admin/useAdminApplication";
 import { Notice } from "@/features/auth/Notice";
 import { APPLICATION_STATUS } from "@/features/handyman/applicationStatus";
 import { Detail } from "@/features/handyman/Detail";
-import { formatPostedAt, tradeName } from "@/features/jobs/jobFormat";
+import { formatDate, formatPostedAt, tradeName } from "@/features/jobs/jobFormat";
 import { space } from "@/theme";
 
 /** The API's public ids: anything else in the address can't be an application, so nothing is asked for. */
@@ -68,6 +68,7 @@ function Application({ id, revealEnd }: { id: string; revealEnd: () => void }) {
         {a.licenceNo ? <Detail label="Licence number" value={a.licenceNo} /> : null}
         <Detail label="Date applied" value={formatPostedAt(a.createdAt)} />
         {a.reviewedAt ? <Detail label="Date reviewed" value={formatPostedAt(a.reviewedAt)} /> : null}
+        {a.expiresOn ? <Detail label={a.status === "EXPIRED" ? "Licence was valid until" : "Licence valid until"} value={formatDate(a.expiresOn)} /> : null}
         {a.rejectReason ? <Detail label="Rejection reason" value={a.rejectReason} /> : null}
       </Card>
       <Card>

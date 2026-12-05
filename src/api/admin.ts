@@ -64,9 +64,12 @@ export const adminApi = {
   applications: (status: LicenceStatus, token: string | null, signal?: AbortSignal) =>
     api.get<AdminApplication[]>(`/admin/handyman/applications?status=${status}`, { token, signal }),
   application: (id: string, token: string | null, signal?: AbortSignal) => api.get<AdminApplicationDetail>(path(id), { token, signal }),
-  /** A plumber or electrician is only approved with `nameMatchesLicence`: the admin's word that they checked. */
-  approve: (id: string, token: string | null, nameMatchesLicence = false) =>
-    api.post<AdminApplication>(`${path(id)}/approve`, nameMatchesLicence ? { nameMatchesLicence } : undefined, { token }),
+  /**
+   * A plumber or electrician is only approved with `nameMatchesLicence` (the admin's word that they checked)
+   * and `expiresOn`, the licence's last valid day ("YYYY-MM-DD"). A locksmith takes neither.
+   */
+  approve: (id: string, token: string | null, nameMatchesLicence = false, expiresOn?: string) =>
+    api.post<AdminApplication>(`${path(id)}/approve`, nameMatchesLicence || expiresOn ? { nameMatchesLicence, ...(expiresOn ? { expiresOn } : {}) } : undefined, { token }),
   reject: (id: string, reason: string, token: string | null) => api.post<AdminApplication>(`${path(id)}/reject`, { reason }, { token }),
   /** `userId` is an application's `applicant.id`. The handyman sees the reason. */
   suspend: (userId: string, reason: string, token: string | null) => api.post<SuspensionResult>(`/admin/handymen/${encodeURIComponent(userId)}/suspend`, { reason }, { token }),

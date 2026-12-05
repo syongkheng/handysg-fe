@@ -28,6 +28,7 @@ const PENDING: HandymanApplication = {
   createdAt: "2026-12-03T09:02:03.004+08:00",
   hasDocument: true,
   rejectReason: null,
+  expiresOn: null,
   reviewedAt: null,
   canReapply: false,
   suspended: false,

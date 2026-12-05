@@ -6,6 +6,7 @@ import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { Notice } from "@/features/auth/Notice";
 import { APPLICATION_STATUS, SUSPENDED_STATUS } from "@/features/handyman/applicationStatus";
 import { Detail } from "@/features/handyman/Detail";
+import { ExpiryDetail } from "@/features/handyman/ExpiryDetail";
 import { TradeIconChip } from "@/features/handyman/TradeIconChip";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
 import { TRADES, type Trade } from "@/features/home/trades";
@@ -46,6 +47,7 @@ function NotFound() {
 }
 
 function Approval({ trade }: { trade: Trade }) {
+  const router = useRouter();
   const state = useHandymanApplications();
   if (state.status === "loading") return <AppText tone="textMuted">Loading your approval…</AppText>;
   if (state.status === "error") {
@@ -57,26 +59,31 @@ function Approval({ trade }: { trade: Trade }) {
     );
   }
 
-  const a = state.applications.find((x) => x.trade === trade.id && x.status === "APPROVED");
+  // An approval whose licence has run out is still shown, saying so.
+  const a = state.applications.find((x) => x.trade === trade.id && (x.status === "APPROVED" || x.status === "EXPIRED"));
   if (!a) return <NotFound />;
-  const status = a.suspended ? SUSPENDED_STATUS : APPLICATION_STATUS.APPROVED;
+  const status = a.suspended ? SUSPENDED_STATUS : APPLICATION_STATUS[a.status];
   return (
-    <Card>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
-        <TradeIconChip trade={trade} />
-        <View style={{ flex: 1, gap: space[1] }}>
-          <AppText variant="md" weight={600} accessibilityRole="header">
-            {trade.name}
-          </AppText>
-          <StatusPill label={status.label} tone={status.tone} icon={status.icon} />
+    <>
+      <Card>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+          <TradeIconChip trade={trade} />
+          <View style={{ flex: 1, gap: space[1] }}>
+            <AppText variant="md" weight={600} accessibilityRole="header">
+              {trade.name}
+            </AppText>
+            <StatusPill label={status.label} tone={status.tone} icon={status.icon} />
+          </View>
         </View>
-      </View>
-      {a.reviewedAt ? <Detail label="Date approved" value={formatDate(a.reviewedAt)} /> : null}
-      {a.licenceType === "NONE" ? (
-        <AppText tone="textMuted">No licence needed</AppText>
-      ) : a.licenceNo ? (
-        <Detail label={`${a.licenceType} licence number`} value={a.licenceNo} />
-      ) : null}
-    </Card>
+        {a.reviewedAt ? <Detail label="Date approved" value={formatDate(a.reviewedAt)} /> : null}
+        {a.licenceType === "NONE" ? (
+          <AppText tone="textMuted">No licence needed</AppText>
+        ) : a.licenceNo ? (
+          <Detail label={`${a.licenceType} licence number`} value={a.licenceNo} />
+        ) : null}
+        <ExpiryDetail application={a} />
+      </Card>
+      {a.status === "EXPIRED" && a.canReapply ? <Button label="Apply again" onPress={() => router.push("/handyman")} /> : null}
+    </>
   );
 }
