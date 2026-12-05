@@ -14,6 +14,9 @@ import { space } from "@/theme";
 
 type Decision = "approve" | "reject";
 
+// The confirm button appears about where the panel's button was: long enough to outlast a double tap.
+export const CONFIRM_ARM_MS = 500;
+
 const TIMED_OUT = "HandySG didn’t answer in time, so your decision may not have been saved. Try again.";
 
 /** Why the server would refuse to approve this one, in words, or undefined if it wouldn't. */
@@ -191,6 +194,7 @@ export function ReviewActions({
       <DangerDialog
         visible={confirming === "approve"}
         tone="primary"
+        armDelayMs={CONFIRM_ARM_MS}
         title="Approve this application?"
         message={`${a.applicant.username} will be approved as ${asTrade}. This can’t be undone in the app.`}
         confirmLabel="Yes, approve"
@@ -200,6 +204,7 @@ export function ReviewActions({
       <DangerDialog
         visible={confirming === "reject"}
         tone="warning"
+        armDelayMs={CONFIRM_ARM_MS}
         title="Reject this application?"
         message={`${a.applicant.username} will see that their ${trade} application was rejected, with your reason.${a.profileStatus === "SUSPENDED" ? "" : " They can apply again."}`}
         confirmLabel="Yes, reject"

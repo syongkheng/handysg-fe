@@ -9,6 +9,7 @@ import { adminApi, type AdminApplication, type AdminApplicationDetail, type Lice
 import { ApiError, CLIENT_ERROR } from "@/api/ApiError";
 import { authApi, type ApiUser } from "@/api/auth";
 import { tokenStore } from "@/auth/tokenStore";
+import { CONFIRM_ARM_MS } from "@/features/admin/ReviewActions";
 import { tokens } from "@/test/authApiMock";
 import { appRoutes } from "./routes";
 
@@ -386,6 +387,13 @@ describe("reviewing", () => {
     await open(DETAIL_URL);
     await screen.findByLabelText("Email: tan@example.test");
   }
+  // renderRouter runs on fake timers.
+  const arm = () => act(async () => void jest.advanceTimersByTime(CONFIRM_ARM_MS));
+  /** Presses a dialog's confirm button once it will listen. */
+  async function confirm(name: "Yes, approve" | "Yes, reject") {
+    await arm();
+    await fireEvent.press(button(name));
+  }
   async function askToApprove() {
     await fireEvent.press(approveCard());
     await fireEvent.press(button("Approve application"));
@@ -402,7 +410,7 @@ describe("reviewing", () => {
     await askToApprove();
     expect(screen.getByText("tan_ah_kow will be approved as a plumber. This can’t be undone in the app.")).toBeOnTheScreen();
     expect(admin.approve).not.toHaveBeenCalled();
-    await fireEvent.press(button("Yes, approve"));
+    await confirm("Yes, approve");
     expect(admin.approve).toHaveBeenCalledWith("Ap12abCD", "access-1");
     expect(screen.getByText("Application approved")).toBeOnTheScreen();
     expect(screen.getByText("Approved")).toBeOnTheScreen();
@@ -432,6 +440,27 @@ describe("reviewing", () => {
     await tokenStore.clear();
     await openDetail({ trade: "LOCKSMITH", licenceType: "NONE", licenceNo: null, hasDocument: false, document: null });
     expect(screen.getByRole("radio", { name: "Approve. Their profile will show they’re approved as a locksmith" })).toBeEnabled();
+  });
+
+  it.each([
+    ["approve", "Yes, approve"],
+    ["reject", "Yes, reject"],
+  ] as const)("the second tap of a double tap can't %s, on any opening", async (decision, name) => {
+    await openDetail();
+    admin[decision].mockImplementation(() => new Promise(() => {}));
+    const ask = () => (decision === "approve" ? askToApprove() : reject("Too blurry"));
+    await ask();
+    await fireEvent.press(button(name));
+    expect(button(name)).toBeDisabled();
+    await arm();
+    expect(button(name)).toBeEnabled();
+    // Cancel needs no wait, and the next opening waits again.
+    await fireEvent.press(button("Cancel"));
+    await fireEvent.press(button(decision === "approve" ? "Approve application" : "Reject application"));
+    await fireEvent.press(button(name));
+    expect(admin[decision]).not.toHaveBeenCalled();
+    await confirm(name);
+    expect(admin[decision]).toHaveBeenCalledTimes(1);
   });
 
   it("offers the two decisions with neither chosen", async () => {
@@ -569,7 +598,7 @@ describe("reviewing", () => {
     await reject("  Too blurry ");
     expect(screen.getByText("The applicant will see this. 10/500")).toBeOnTheScreen();
     expect(screen.getByText("tan_ah_kow will see that their plumber application was rejected, with your reason. They can apply again.")).toBeOnTheScreen();
-    await fireEvent.press(button("Yes, reject"));
+    await confirm("Yes, reject");
     expect(admin.reject).toHaveBeenCalledWith("Ap12abCD", "Too blurry", "access-1");
     expect(screen.getByText("Application rejected")).toBeOnTheScreen();
     fact("Rejection reason", "Too blurry");
@@ -581,10 +610,11 @@ describe("reviewing", () => {
     await openDetail();
     admin.approve.mockImplementation(() => new Promise(() => {}));
     await askToApprove();
-    const confirm = button("Yes, approve");
+    await arm();
+    const yes = button("Yes, approve");
     await act(async () => {
-      void fireEvent.press(confirm);
-      void fireEvent.press(confirm);
+      void fireEvent.press(yes);
+      void fireEvent.press(yes);
     });
     expect(admin.approve).toHaveBeenCalledTimes(1);
     expect(button("Approve application")).toBeDisabled();
@@ -598,7 +628,7 @@ describe("reviewing", () => {
     admin.approve.mockRejectedValue(new ApiError(409, "conflict", "This application is no longer pending"));
     admin.application.mockResolvedValue(detail({ ...REJECTED, applicant: DETAIL.applicant }));
     await askToApprove();
-    await fireEvent.press(button("Yes, approve"));
+    await confirm("Yes, approve");
     expect(screen.getByText("This application is no longer pending")).toBeOnTheScreen();
     fact("Rejection reason", "Too blurry");
     expect(screen.queryByRole("radio")).toBeNull();
@@ -609,7 +639,7 @@ describe("reviewing", () => {
     await openDetail();
     admin.reject.mockRejectedValue(new ApiError(409, "conflict", "Something changed"));
     await reject("Too blurry");
-    await fireEvent.press(button("Yes, reject"));
+    await confirm("Yes, reject");
     expect(screen.getByText("Something changed")).toBeOnTheScreen();
     expect(admin.application).toHaveBeenCalledTimes(2);
     expect(rejectCard()).not.toBeChecked();
@@ -627,7 +657,7 @@ describe("reviewing", () => {
     await openDetail();
     admin.reject.mockRejectedValue(error);
     await reject("Too blurry");
-    await fireEvent.press(button("Yes, reject"));
+    await confirm("Yes, reject");
     expect(screen.getByText("Couldn’t reject")).toBeOnTheScreen();
     expect(rejectCard()).toBeChecked();
     expect(reasonField().props.value).toBe("Too blurry");
@@ -637,7 +667,7 @@ describe("reviewing", () => {
     await openDetail();
     admin.reject.mockRejectedValue(new ApiError(0, CLIENT_ERROR.timeout, "slow"));
     await reject("Too blurry");
-    await fireEvent.press(button("Yes, reject"));
+    await confirm("Yes, reject");
     expect(screen.getByText("HandySG didn’t answer in time, so your decision may not have been saved. Try again.")).toBeOnTheScreen();
     expect(rejectCard()).toBeChecked();
     expect(reasonField().props.value).toBe("Too blurry");
@@ -648,7 +678,7 @@ describe("reviewing", () => {
     await openDetail();
     admin.reject.mockRejectedValue(new ApiError(400, "invalid_request_reason", "Invalid request", "reason", "length"));
     await reject("Too blurry");
-    await fireEvent.press(button("Yes, reject"));
+    await confirm("Yes, reject");
     expect(screen.getByText("Keep the reason to 500 characters or fewer.")).toBeOnTheScreen();
     expect(screen.queryByText("Invalid request")).toBeNull();
   });
@@ -661,7 +691,7 @@ describe("reviewing", () => {
     await openDetail();
     admin.approve.mockRejectedValue(error);
     await askToApprove();
-    await fireEvent.press(button("Yes, approve"));
+    await confirm("Yes, approve");
     expect(screen.getByText(message)).toBeOnTheScreen();
     expect(screen.queryByText("tan@example.test")).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();

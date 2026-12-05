@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Modal, Pressable, View } from "react-native";
 import { AppText, Button, Icon } from "@/components";
 import { radius, size, space, useTheme } from "@/theme";
@@ -14,6 +15,8 @@ const TONES = {
  * for an ordinary but final step that deserves a second look (approving an application).
  * Scrim, a card with an icon, what will happen, and the confirm button over Cancel. Drawn by us
  * (not Alert.alert) so it looks the same on iOS, Android and web. Tapping the scrim cancels.
+ * With `armDelayMs`, the confirm button ignores presses for that long after every opening, so the
+ * second tap of a double tap can't confirm; Cancel works at once.
  */
 export function DangerDialog({
   visible,
@@ -22,6 +25,7 @@ export function DangerDialog({
   confirmLabel,
   cancelLabel = "Cancel",
   tone = "danger",
+  armDelayMs = 0,
   onConfirm,
   onCancel,
 }: {
@@ -32,11 +36,21 @@ export function DangerDialog({
   /** The safe choice's label; "Cancel" by default ("Keep job" when the action itself is a cancel). */
   cancelLabel?: string;
   tone?: keyof typeof TONES;
+  armDelayMs?: number;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
   const { color } = useTheme();
   const t = TONES[tone];
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!visible || !armDelayMs) return;
+    const timer = setTimeout(() => setArmed(true), armDelayMs);
+    return () => {
+      clearTimeout(timer);
+      setArmed(false);
+    };
+  }, [visible, armDelayMs]);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable
@@ -69,7 +83,7 @@ export function DangerDialog({
             <AppText tone="textMuted">{message}</AppText>
           </View>
           <View style={{ gap: space[2] }}>
-            <Button label={confirmLabel} variant={tone} onPress={onConfirm} />
+            <Button label={confirmLabel} variant={tone} held={armDelayMs > 0 && !armed} onPress={onConfirm} />
             <Button label={cancelLabel} variant="secondary" onPress={onCancel} />
           </View>
         </Pressable>
