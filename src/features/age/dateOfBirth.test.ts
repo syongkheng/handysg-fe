@@ -1,4 +1,4 @@
-import { formatDateOfBirth, isAdult, readDateOfBirth } from "./dateOfBirth";
+import { ageInYears, formatDateOfBirth, isAdult, readDateOfBirth } from "./dateOfBirth";
 
 const NOW = new Date("2026-12-05T04:00:00Z");
 const parts = (day: string, month: string, year: string) => ({ day, month, year });
@@ -38,6 +38,17 @@ describe("isAdult", () => {
     expect(isAdult("2008-02-29", new Date("2026-02-28T04:00:00Z"))).toBe(false);
     expect(isAdult("2008-02-29", new Date("2026-03-01T04:00:00Z"))).toBe(true);
   });
+});
+
+it.each([
+  ["2008-12-05", "2026-12-05T04:00:00Z", 18],
+  ["2008-12-06", "2026-12-05T04:00:00Z", 17],
+  ["2008-12-06", "2026-12-05T16:00:00Z", 18],
+  ["2012-02-29", "2026-02-28T04:00:00Z", 13],
+  ["2012-02-29", "2026-03-01T04:00:00Z", 14],
+  ["2026-12-05", "2026-12-05T04:00:00Z", 0],
+])("someone born %s is, at %s, %i", (born, at, age) => {
+  expect(ageInYears(born, new Date(at))).toBe(age);
 });
 
 it("spells the month out", () => {

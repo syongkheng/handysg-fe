@@ -31,9 +31,15 @@ export function readDateOfBirth({ day, month, year }: DateParts, now = new Date(
   return { iso };
 }
 
+/** Completed years of age today in Singapore of someone born on this date (YYYY-MM-DD). */
+export function ageInYears(iso: string, now = new Date()): number {
+  const today = singaporeToday(now);
+  return Number(today.slice(0, 4)) - Number(iso.slice(0, 4)) - (today.slice(4) < iso.slice(4) ? 1 : 0);
+}
+
 /** Whether someone born on this date (YYYY-MM-DD) is old enough today in Singapore. */
 export function isAdult(iso: string, now = new Date()): boolean {
-  return `${Number(iso.slice(0, 4)) + MINIMUM_AGE}${iso.slice(4)}` <= singaporeToday(now);
+  return ageInYears(iso, now) >= MINIMUM_AGE;
 }
 
 /** "5 March 2010", so a swapped day and month is easy to spot. */

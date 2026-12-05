@@ -7,7 +7,7 @@ import { authApi } from "@/api/auth";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, Button, Screen } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
-import { EMPTY_DATE, formatDateOfBirth, readDateOfBirth } from "@/features/age/dateOfBirth";
+import { ageInYears, EMPTY_DATE, formatDateOfBirth, isAdult, MINIMUM_AGE, readDateOfBirth } from "@/features/age/dateOfBirth";
 import { DateOfBirthField } from "@/features/age/DateOfBirthField";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
@@ -107,20 +107,36 @@ function DateOfBirthForm() {
         <AgreementLine doing="continuing" onTerms={() => router.push("/terms")} onPrivacy={() => router.push("/privacy")} />
         <Button label="Continue" onPress={onContinue} loading={busy} />
       </View>
-      <DangerDialog
-        visible={!!confirming}
-        tone="warning"
-        armDelayMs={CONFIRM_ARM_MS}
-        title="Check your date of birth"
-        message={
-          confirming
-            ? `You entered ${formatDateOfBirth(confirming)}. It can’t be changed once saved. If it makes you under 18, your account will be locked.`
-            : ""
-        }
-        confirmLabel="Yes, that’s right"
-        onConfirm={() => confirming && save(confirming)}
-        onCancel={() => setConfirming(undefined)}
-      />
+      {confirming ? <ConfirmDate iso={confirming} onConfirm={() => save(confirming)} onCancel={() => setConfirming(undefined)} /> : null}
     </>
+  );
+}
+
+/**
+ * Reads the date back before it is sent. One that makes them under 18 locks the account for good, so
+ * that is said outright, in the destructive style, with going back to correct it as the other
+ * choice. The server decides; this only warns.
+ */
+function ConfirmDate({ iso, onConfirm, onCancel }: { iso: string; onConfirm: () => void; onCancel: () => void }) {
+  const date = formatDateOfBirth(iso);
+  const age = ageInYears(iso);
+  const common = { visible: true, armDelayMs: CONFIRM_ARM_MS, onConfirm, onCancel };
+  return isAdult(iso) ? (
+    <DangerDialog
+      {...common}
+      tone="primary"
+      title="Check your date of birth"
+      message={`You entered ${date}. It can’t be changed once saved.`}
+      confirmLabel="Yes, that’s right"
+    />
+  ) : (
+    <DangerDialog
+      {...common}
+      tone="danger"
+      title="This will lock your account"
+      message={`You entered ${date}, which makes you ${age} ${age === 1 ? "year" : "years"} old. HandySG is only for people aged ${MINIMUM_AGE} and over. If you confirm, your account will be locked and any open jobs cancelled. This can’t be undone in the app.`}
+      confirmLabel="Confirm and lock my account"
+      cancelLabel="Go back and correct the date"
+    />
   );
 }

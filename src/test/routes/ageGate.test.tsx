@@ -45,10 +45,10 @@ const refuse = (status: number, code: string) =>
   jest.spyOn(globalThis, "fetch").mockImplementation(async () => ({ ok: false, status, json: async () => ({ code: status, status: "x", data: { code, message: "no" } }) }) as Response);
 
 /** The dialog's button only listens after half a second. */
-async function confirmDate() {
+async function confirmDate(button = "Yes, that’s right") {
   // renderRouter runs on fake timers.
   await act(async () => void jest.advanceTimersByTime(600));
-  await fireEvent.press(screen.getByRole("button", { name: "Yes, that’s right" }));
+  await fireEvent.press(screen.getByRole("button", { name: button }));
 }
 
 beforeEach(async () => {
@@ -140,7 +140,8 @@ describe("An account without a date of birth", () => {
     await openSignedIn("REQUIRED");
     await asked();
     await enter("5", "3", "1990");
-    expect(screen.getByText(/You entered 5 March 1990\. It can’t be changed once saved\./)).toBeOnTheScreen();
+    expect(screen.getByText("You entered 5 March 1990. It can’t be changed once saved.")).toBeOnTheScreen();
+    expect(screen.queryByText(/lock/i)).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Yes, that’s right" }));
     expect(account.giveDateOfBirth).not.toHaveBeenCalled();
     await confirmDate();
@@ -157,12 +158,36 @@ describe("An account without a date of birth", () => {
     expect(screen.queryByRole("button", { name: "Yes, that’s right" })).toBeNull();
   });
 
-  it("locks the account when the confirmed date is under 18", async () => {
+  const year = new Date().getFullYear() - 10;
+  const LOCK = "Confirm and lock my account";
+
+  it("warns what an under-18 date does, naming the date and age, and lets them go back and correct it", async () => {
+    await openSignedIn("REQUIRED");
+    await asked();
+    await enter("1", "1", String(year));
+    expect(screen.getByRole("header", { name: "This will lock your account" })).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        `You entered 1 January ${year}, which makes you 10 years old. HandySG is only for people aged 18 and over. If you confirm, your account will be locked and any open jobs cancelled. This can’t be undone in the app.`,
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Yes, that’s right" })).toBeNull();
+    // The second tap of a double tap on Continue does nothing.
+    await fireEvent.press(screen.getByRole("button", { name: LOCK }));
+    expect(account.giveDateOfBirth).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Go back and correct the date" }));
+    expect(screen.queryByRole("header", { name: "This will lock your account" })).toBeNull();
+    expect(screen.getByLabelText("Year")).toHaveProp("value", String(year));
+    expect(account.giveDateOfBirth).not.toHaveBeenCalled();
+  });
+
+  it("locks the account when the under-18 date is confirmed", async () => {
     account.giveDateOfBirth.mockResolvedValue(answer("BLOCKED").user);
     await openSignedIn("REQUIRED");
     await asked();
-    await enter("1", "1", String(new Date().getFullYear() - 10));
-    await confirmDate();
+    await enter("1", "1", String(year));
+    await confirmDate(LOCK);
+    expect(account.giveDateOfBirth).toHaveBeenCalledWith(`${year}-01-01`, "access-1");
     expect(await locked()).toBeOnTheScreen();
     expect(screen.queryByLabelText("Day")).toBeNull();
     expect(screen.getByRole("link", { name: "Export my data" })).toBeOnTheScreen();
