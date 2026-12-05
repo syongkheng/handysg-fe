@@ -354,7 +354,8 @@ function JobDetail() {
       )}
 
       {job.actions.includes("CANCEL") && !editing ? (
-        <CancelJob trade={trade} accepted={!!job.handyman} busy={cancelling} onCancel={(reason) => void cancelJob(reason)} />
+        // Keyed: a new handyman, or none any more, starts it afresh, with nothing half-chosen.
+        <CancelJob key={job.handyman ? `held:${job.handyman.username}` : "open"} trade={trade} accepted={!!job.handyman} busy={cancelling} onCancel={(reason) => void cancelJob(reason)} />
       ) : null}
     </>
   );

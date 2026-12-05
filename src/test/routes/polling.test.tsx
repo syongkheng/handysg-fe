@@ -84,6 +84,21 @@ describe("the customer's job page", () => {
     expect(screen.getByText("Editing was closed, as this job can’t be edited now.")).toBeOnTheScreen();
   });
 
+  it.each([
+    ["is accepted", customerJob(), customerJob({ status: "ACCEPTED", actions: ["CANCEL"] })],
+    ["reopens", customerJob({ status: "ACCEPTED", actions: ["CANCEL"] }), customerJob()],
+  ])("drops a half-made cancellation when the job %s", async (_what, before, after) => {
+    jobs.get.mockResolvedValue(before);
+    await open("/job/Jb12abCD");
+    await fireEvent.press(screen.getByRole("button", { name: "Cancel job" }));
+    expect(screen.getAllByRole("button", { name: "Keep job" })).not.toHaveLength(0);
+    jobs.get.mockResolvedValue(after);
+    await advance(JOB_POLL_MS);
+    expect(screen.queryByRole("button", { name: "Keep job" })).toBeNull();
+    expect(screen.queryByText("Cancel this job?")).toBeNull();
+    expect(screen.getByRole("button", { name: "Cancel job" })).toBeOnTheScreen();
+  });
+
   it("makes no request while another page is on top", async () => {
     jobs.get.mockResolvedValue(customerJob({ status: "QUOTED", quote: quote() }));
     await open("/job/Jb12abCD");
