@@ -2,14 +2,27 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { APPLICATION_LIST_LIMIT } from "@/api/admin";
 import type { LicenceStatus } from "@/api/handyman";
-import { AppText, Button, Screen } from "@/components";
+import type { ReportStatus } from "@/api/reports";
+import { AppText, Button, FilterChips, Screen } from "@/components";
 import { AdminOnly } from "@/features/admin/AdminOnly";
 import { ApplicationRow } from "@/features/admin/ApplicationRow";
+import { AdminJobsList, type JobFilter } from "@/features/admin/JobsList";
+import { AdminReportsList } from "@/features/admin/ReportsList";
 import { STATUS_FILTERS, StatusFilter } from "@/features/admin/StatusFilter";
 import { useAdminApplications } from "@/features/admin/useAdminApplications";
 import { Notice } from "@/features/auth/Notice";
 
-/** The admin's tab: handyman applications to review. Only admins get the tab; the page also guards itself. */
+type Section = "applications" | "jobs" | "reports";
+const SECTIONS: readonly { value: Section; label: string }[] = [
+  { value: "applications", label: "Applications" },
+  { value: "jobs", label: "Jobs" },
+  { value: "reports", label: "Reports" },
+];
+
+/**
+ * The admin's tab: handyman applications, jobs and problem reports. Only the section being looked at
+ * is mounted, so only it loads (every load is audited). Only admins get the tab; the page also guards itself.
+ */
 export default function AdminScreen() {
   return (
     <Screen edges={["top", "left", "right"]}>
@@ -17,9 +30,21 @@ export default function AdminScreen() {
         Admin
       </AppText>
       <AdminOnly>
-        <Applications />
+        <Sections />
       </AdminOnly>
     </Screen>
+  );
+}
+
+function Sections() {
+  const [section, setSection] = useState<Section>("applications");
+  const [jobFilter, setJobFilter] = useState<JobFilter>("ALL");
+  const [reportFilter, setReportFilter] = useState<ReportStatus>("OPEN");
+  return (
+    <>
+      <FilterChips label="Section" options={SECTIONS} value={section} onChange={setSection} />
+      {section === "applications" ? <Applications /> : section === "jobs" ? <AdminJobsList filter={jobFilter} onFilter={setJobFilter} /> : <AdminReportsList filter={reportFilter} onFilter={setReportFilter} />}
+    </>
   );
 }
 

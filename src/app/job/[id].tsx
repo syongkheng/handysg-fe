@@ -19,6 +19,7 @@ import { ReleasedNotice } from "@/features/jobs/ReleasedNotice";
 import { HandymanCard } from "@/features/jobs/HandymanCard";
 import { cancellationMessage, formatAddress, formatFee, formatPostedAt, handymanName, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, tradeName, whenLabel } from "@/features/jobs/jobFormat";
 import { QuoteSection, type QuoteAnswer } from "@/features/jobs/QuoteSection";
+import { StaffCloseNote } from "@/features/jobs/StaffCloseNote";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { Timeline } from "@/features/jobs/Timeline";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
@@ -255,6 +256,8 @@ function JobDetail() {
           If the job is stuck, use “Report a problem” below so HandySG staff can help.
         </Notice>
       ) : null}
+
+      <StaffCloseNote events={job.events} />
 
       <VisitBanner job={job} />
 

@@ -7,6 +7,7 @@ import { lastEvent } from "@/features/jobs/events";
 import { FactRow } from "@/features/jobs/FactRow";
 import { cancellationMessage, dayLabel, formatFee, formatWhen, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, sgDate, tradeName, whenLabel } from "@/features/jobs/jobFormat";
 import { HANDYMAN_PAYMENT_NOTE, QuoteCard } from "@/features/jobs/QuoteCard";
+import { StaffCloseNote } from "@/features/jobs/StaffCloseNote";
 import { Timeline } from "@/features/jobs/Timeline";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { space } from "@/theme";
@@ -45,6 +46,8 @@ export function AssignedJob({ job }: { job: HandymanJob }) {
           {travelLater ? <AppText variant="xs" tone="textMuted">{`You can set off from ${dayLabel(job.scheduledDate!).replace("Tomorrow", "tomorrow")}.`}</AppText> : null}
         </Card>
       )}
+
+      <StaffCloseNote events={job.events} />
 
       {notDone?.type === "NOT_DONE" ? (
         <Notice tone="info" title="The customer says it isn’t finished">

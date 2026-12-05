@@ -187,7 +187,8 @@ describe("/admin", () => {
     expect(await screen.findByText(shown)).toBeOnTheScreen();
     expect(screen.queryByText("tan_ah_kow")).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-    expect(screen.queryByRole("radio")).toBeNull();
+    // The status filter goes with the list; only the section chips are left.
+    expect(screen.queryByRole("radio", { name: "Approved" })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Home" }));
     await fireEvent.press(screen.getByRole("button", { name: "Admin" }));
     expect(admin.applications).toHaveBeenCalledTimes(2);

@@ -84,6 +84,8 @@ function AppStack() {
             <Stack.Screen name="handyman" />
             <Stack.Screen name="handyman/[trade]" />
             <Stack.Screen name="admin/[id]" />
+          <Stack.Screen name="admin/report/[id]" />
+          <Stack.Screen name="admin/job/[id]" />
           </Stack.Protected>
           {/* Open to everyone, locked or not: the legal pages and the account's PDPA rights. */}
           <Stack.Screen name="terms" />

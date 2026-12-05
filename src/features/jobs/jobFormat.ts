@@ -215,6 +215,8 @@ export function cancellationMessage(job: Pick<JobProgress, "trade" | "cancellati
   const mine = side === "HANDYMAN";
   const by = job.cancellation?.by;
   switch (job.cancellation?.reasonCode) {
+    case "ADMIN_CLOSED":
+      return "HandySG staff closed this job.";
     case "EXPIRED":
       return mine ? "No one accepted this job in time." : "No one accepted in time. Post it again when you’re ready.";
     case "CUSTOMER_NOT_HOME":
