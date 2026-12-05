@@ -74,13 +74,10 @@ describe("Signed-in user", () => {
     expect(screen).toHavePathname("/addresses");
   });
 
-  it.each([
-    ["notifications", "Notifications"],
-  ])("does not send them to the log-in screen when they tap %s", async (_what, name) => {
+  it("opens notifications, not the log-in screen, when they tap the bell", async () => {
     await renderRouter(signedInRoutes, { initialUrl: "/" });
-    await fireEvent.press(await screen.findByRole("button", { name }));
-    expect(screen).toHavePathname("/");
-    expect(screen.queryByText("Log-in and sign-up are coming in the next update.")).toBeNull();
+    await fireEvent.press(await screen.findByRole("button", { name: "Notifications" }));
+    expect(screen).toHavePathname("/notifications");
   });
 
   it.each([

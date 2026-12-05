@@ -16,3 +16,11 @@ jest.mock("@/auth/tokenStore", () => {
     },
   };
 });
+
+// Home's bell asks for notifications on every signed-in render: none, unless a test says otherwise.
+jest.mock("@/api/notifications", () => ({
+  notificationsApi: {
+    list: jest.fn(() => Promise.resolve({ unread: 0, items: [] })),
+    markRead: jest.fn(() => Promise.resolve({ unread: 0 })),
+  },
+}));

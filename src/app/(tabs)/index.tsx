@@ -12,6 +12,8 @@ import { formatAddress } from "@/features/jobs/jobFormat";
 import { JobRow } from "@/features/jobs/JobRow";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { useMyJobs } from "@/features/jobs/useMyJobs";
+import { useNotifications } from "@/features/notify/useNotifications";
+import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { space } from "@/theme";
 
 /**
@@ -24,6 +26,10 @@ export default function HomeScreen() {
   const router = useRouter();
   const signedIn = session.status === "signedIn";
   const addresses = useAddresses();
+  const notifications = useNotifications();
+  // The bell only hints: if this can't load, the notifications page says why.
+  const unread = notifications.state.status === "done" ? notifications.state.data.unread : 0;
+  const open = useOpenOnce();
   const defaultAddress = addresses.status === "done" ? (addresses.addresses.find((a) => a.isDefault) ?? addresses.addresses[0]) : undefined;
 
   return (
@@ -39,7 +45,12 @@ export default function HomeScreen() {
               What needs fixing?
             </AppText>
           </View>
-          <IconButton icon="bell" label="Notifications" onPress={() => requireAuth("see your notifications", () => {})} />
+          <IconButton
+            icon="bell"
+            label={unread ? `Notifications, ${unread} new` : "Notifications"}
+            dot={unread > 0}
+            onPress={() => requireAuth("see your notifications", () => open("/notifications"))}
+          />
         </View>
         <View style={{ gap: space[3] }}>
           <AddressChip address={defaultAddress ? formatAddress(defaultAddress) : undefined} onPress={() => requireAuth("save your service address", () => router.push("/addresses"))} />
