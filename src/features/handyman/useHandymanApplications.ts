@@ -53,6 +53,8 @@ function subscribe(listener: () => void) {
  * half-filled form, is thrown away. Guests and other account types make no request and stay "loading".
  */
 export function useHandymanApplications(): HandymanApplicationsState & {
+  /** Asks again, keeping the last known answer on screen meanwhile. */
+  refresh: () => Promise<void>;
   /** Throws away the last known answer and asks again ("Try again", or when it's known to be wrong). */
   reload: () => void;
   /** Records an application the server has just returned, in place of that trade's earlier one. */
@@ -69,25 +71,33 @@ export function useHandymanApplications(): HandymanApplicationsState & {
     if (guest) clearHandymanCache();
   }, [guest]);
 
+  const request = useCallback(
+    (signal: AbortSignal) => {
+      if (!userId) return Promise.resolve();
+      const order = ++lastOrder;
+      // Something newer (a later answer, a save or a reload) has replaced what this request asked for.
+      const outdated = () => (cache.get(userId)?.order ?? 0) > order;
+      return handymanApi
+        .applications(getAccessToken(), signal)
+        .then((applications) => {
+          // Not even to clear a failure: a failed reload must keep its "Try again".
+          if (outdated()) return;
+          setFailure(undefined);
+          write(userId, order, applications);
+        })
+        .catch((e) => {
+          if (!signal.aborted && !outdated()) setFailure({ userId, message: authErrorMessage(e) });
+        });
+    },
+    [userId, getAccessToken],
+  );
+
   const load = useCallback(() => {
     if (!userId) return;
-    const order = ++lastOrder;
     const controller = new AbortController();
-    // Something newer (a later answer, a save or a reload) has replaced what this request asked for.
-    const outdated = () => (cache.get(userId)?.order ?? 0) > order;
-    handymanApi
-      .applications(getAccessToken(), controller.signal)
-      .then((applications) => {
-        // Not even to clear a failure: a failed reload must keep its "Try again".
-        if (outdated()) return;
-        setFailure(undefined);
-        write(userId, order, applications);
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted && !outdated()) setFailure({ userId, message: authErrorMessage(e) });
-      });
+    void request(controller.signal);
     return () => controller.abort();
-  }, [userId, getAccessToken]);
+  }, [userId, request]);
 
   useFocusEffect(load);
 
@@ -99,6 +109,12 @@ export function useHandymanApplications(): HandymanApplicationsState & {
       showing.current = undefined;
     };
   }, [userId]);
+
+  const refresh = useCallback(
+    // Only for the account still being shown: see reload.
+    () => (userId && showing.current === userId ? request(new AbortController().signal) : Promise.resolve()),
+    [userId, request],
+  );
 
   const reload = useCallback(() => {
     // Never for a screen that has gone (a late 409, say): the access token may be another account's
@@ -120,7 +136,7 @@ export function useHandymanApplications(): HandymanApplicationsState & {
     [userId, reload],
   );
 
-  if (entry?.applications) return { status: "done", applications: entry.applications, reload, save };
-  if (failure && failure.userId === userId) return { status: "error", message: failure.message, reload, save };
-  return { status: "loading", reload, save };
+  if (entry?.applications) return { status: "done", applications: entry.applications, refresh, reload, save };
+  if (failure && failure.userId === userId) return { status: "error", message: failure.message, refresh, reload, save };
+  return { status: "loading", refresh, reload, save };
 }

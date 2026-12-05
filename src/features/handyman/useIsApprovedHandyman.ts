@@ -1,7 +1,40 @@
+import { usePathname } from "expo-router";
+import { useEffect, useRef } from "react";
+import { AppState } from "react-native";
+import { usePolling } from "@/hooks/usePolling";
 import { useHandymanApplications } from "./useHandymanApplications";
 
-/** True once we know the signed-in customer has at least one approved trade. */
+/** How often to ask while an application is waiting for review. */
+export const PENDING_POLL_MS = 30_000;
+
+/**
+ * True once we know the signed-in customer has at least one approved trade. For the tab bar, which
+ * stays on screen: staff approve elsewhere, so until it's true this asks again on every change of
+ * page, on coming back to the app, and every so often while an application is pending.
+ */
 export function useIsApprovedHandyman(): boolean {
   const state = useHandymanApplications();
-  return state.status === "done" && state.applications.some((a) => a.status === "APPROVED");
+  const approved = state.status === "done" && state.applications.some((a) => a.status === "APPROVED");
+  const pending = state.status === "done" && state.applications.some((a) => a.status === "PENDING");
+  const { refresh } = state;
+
+  const pathname = usePathname();
+  const seen = useRef(pathname);
+  useEffect(() => {
+    if (seen.current === pathname) return;
+    seen.current = pathname;
+    if (!approved) void refresh();
+  }, [pathname, approved, refresh]);
+
+  useEffect(() => {
+    if (approved) return;
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "active") void refresh();
+    });
+    return () => subscription.remove();
+  }, [approved, refresh]);
+
+  usePolling(refresh, pending && !approved ? PENDING_POLL_MS : undefined);
+
+  return approved;
 }
