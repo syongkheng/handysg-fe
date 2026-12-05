@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Animated, Pressable, TextInput, View } from "react-native";
 import { AppText } from "@/components";
 import { fontFamily, radius, size, space, text, useTheme } from "@/theme";
+import { hiddenFromReaders } from "@/components/hiddenFromReaders";
 
 export const OTP_LENGTH = 6;
 
@@ -50,8 +51,7 @@ export function OtpInput({ value, onChange, onComplete, error = false, disabled 
           return (
             <View
               key={i}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
+              {...hiddenFromReaders}
               style={{
                 flex: 1,
                 aspectRatio: 0.85,

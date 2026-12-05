@@ -2,6 +2,7 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 import type { ReactNode } from "react";
 import type { ColorValue } from "react-native";
 import { size as sizeTokens } from "@/theme";
+import { hiddenFromReaders } from "./hiddenFromReaders";
 
 /**
  * Outline icons in the design system's style: 24px grid, 2px stroke, round caps and joins
@@ -168,8 +169,7 @@ export function Icon({ name, size = sizeTokens.iconLg, color }: IconProps) {
       strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      {...hiddenFromReaders}
     >
       {glyphs[name]}
     </Svg>
