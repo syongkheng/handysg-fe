@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useRef, useState, type ReactNode, type Ref } from "react";
+import { type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from "react";
 import { View, type ScrollViewInstance } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { handymanJobsApi, type EtaMinutes, ETA_MINUTES, type HandymanJob, type ReleaseReason } from "@/api/handymanJobs";
@@ -80,6 +80,11 @@ function WorkJob({ id }: { id: string }) {
   /** The quote form was open when the job stopped taking quotes. */
   const [formClosed, setFormClosed] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
+  // The quote form opens at the top. Scrolled once it's on the page: before that, a browser keeps
+  // the old view in place as the form is added above it.
+  useEffect(() => {
+    if (quoting) scroll.current?.scrollTo({ y: 0, animated: true });
+  }, [quoting]);
   // Set at once, unlike state: a second tap must never send a second request.
   const inFlight = useRef(false);
 
@@ -173,7 +178,6 @@ function WorkJob({ id }: { id: string }) {
     setQuoting(true);
     setFormClosed(false);
     setError(undefined);
-    scroll.current?.scrollTo({ y: 0, animated: true });
   };
   const stale = state.stale ? <StaleNote onRetry={refresh} /> : null;
   // Shown where the tap was: in the bottom bar when there is one, else at the top.
