@@ -151,7 +151,7 @@ describe("Delete account", () => {
     await toPassword();
     await fireEvent.changeText(screen.getByLabelText("Password"), "S3cret!pass");
     await fireEvent.press(screen.getByRole("button", { name: "Send code" }));
-    expect(await screen.findByText("Too many attempts. Wait a few minutes and try again.")).toBeOnTheScreen();
+    expect(await screen.findByText("Too many attempts. Please try again later.")).toBeOnTheScreen();
   });
 
   it("sends the code, shows where, and keeps the red button disabled until 6 digits (no auto-submit)", async () => {

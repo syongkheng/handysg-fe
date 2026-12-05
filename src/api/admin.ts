@@ -80,7 +80,7 @@ export function adminErrorMessage(e: unknown): string {
   if (!(e instanceof ApiError)) return "Something went wrong. Try again.";
   if (e.code === "forbidden_access") return "Your account doesn’t have admin access";
   if (e.code === "storage_unavailable") return "Licence files can’t be reached right now. Try again later.";
-  if (e.code === "too_many_requests") return "Too many attempts. Wait a few minutes and try again.";
+  if (e.code === "too_many_requests") return "Too many attempts. Please try again later.";
   if (e.code === CLIENT_ERROR.timeout) return "HandySG is taking too long to respond. Try again.";
   // Account suspended, "no longer pending", "profile is suspended" and the rest are written for people.
   return e.message;

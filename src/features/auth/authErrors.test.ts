@@ -7,7 +7,7 @@ describe("authErrorMessage", () => {
   });
 
   it("replaces the rate-limit message with a friendly one", () => {
-    expect(authErrorMessage(new ApiError(429, "too_many_requests", "raw"))).toBe("Too many attempts. Wait a few minutes and try again.");
+    expect(authErrorMessage(new ApiError(429, "too_many_requests", "raw"))).toBe("Too many attempts. Please try again later.");
   });
 
   it("never shows a non-API error's message", () => {

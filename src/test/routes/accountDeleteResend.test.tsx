@@ -71,7 +71,7 @@ describe("Delete account: resend", () => {
     await toCode();
     for (let i = 0; i < 60; i++) await tick();
     await fireEvent.press(screen.getByRole("button", { name: "Send a new code" }));
-    expect(await screen.findByText("Too many attempts. Wait a few minutes and try again.")).toBeOnTheScreen();
+    expect(await screen.findByText("Too many attempts. Please try again later.")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Send a new code" })).toBeOnTheScreen();
   });
 });
