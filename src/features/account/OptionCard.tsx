@@ -32,6 +32,8 @@ export function OptionCard({
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected, disabled }}
+      // react-native-web ignores accessibilityState: this is what tells a browser which one is chosen.
+      aria-checked={selected}
       disabled={disabled}
       accessibilityLabel={`${title}. ${hint}`}
       onPress={onPress}

@@ -13,6 +13,11 @@ export interface ButtonProps extends Omit<PressableProps, "children" | "style"> 
   variant?: "primary" | "secondary" | "warning" | "danger";
   /** Shows a spinner and blocks presses, e.g. while a request is in flight. */
   loading?: boolean;
+  /**
+   * Not pressable just yet: presses are ignored and it's announced as disabled, but it looks the
+   * same, for a wait too short to be worth a flash (a confirm button arming).
+   */
+  held?: boolean;
   /** 52px by default; "compact" (48px) in 2-up rows; "tall" (56px) for a lone call to action in a card. */
   height?: "default" | "compact" | "tall";
 }
@@ -21,6 +26,7 @@ export function Button({
   label,
   variant = "primary",
   loading = false,
+  held = false,
   disabled,
   height = "default",
   onFocus,
@@ -30,6 +36,7 @@ export function Button({
   const { color } = useTheme();
   const [focused, setFocused] = useState(false);
   const inactive = !!disabled || loading;
+  const unpressable = inactive || held;
   const primary = variant === "primary";
   const danger = variant === "danger";
   const warning = variant === "warning";
@@ -41,8 +48,8 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: inactive, busy: loading }}
-      disabled={inactive}
+      accessibilityState={{ disabled: unpressable, busy: loading }}
+      disabled={unpressable}
       onFocus={(e) => {
         setFocused(true);
         onFocus?.(e);

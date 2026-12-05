@@ -1,6 +1,7 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { renderWithTheme } from "@/test/render";
+import { ThemeProvider } from "@/theme";
 import { color } from "@/theme/tokens.generated";
 import { DangerDialog } from "./DangerDialog";
 
@@ -97,5 +98,83 @@ describe("DangerDialog", () => {
     expect(fill("Cancel")).toBe(color[preference].surface);
     await fireEvent.press(screen.getByRole("button", { name: "Approve" }));
     expect(p.onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  describe("with armDelayMs", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+    const confirm = () => screen.getByRole("button", { name: "Yes, continue" });
+    const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
+
+    it("ignores the confirm button until armed, announced as disabled but looking the same", async () => {
+      const p = props({ armDelayMs: 500 });
+      await renderWithTheme(<DangerDialog {...p} />);
+      const before = StyleSheet.flatten(confirm().props.style);
+      expect(confirm()).toBeDisabled();
+      expect(before.opacity).toBe(1);
+      await fireEvent.press(confirm());
+      await wait(499);
+      await fireEvent.press(confirm());
+      expect(p.onConfirm).not.toHaveBeenCalled();
+      await wait(1);
+      expect(confirm()).toBeEnabled();
+      expect(StyleSheet.flatten(confirm().props.style)).toEqual(before);
+      await fireEvent.press(confirm());
+      expect(p.onConfirm).toHaveBeenCalledTimes(1);
+    });
+
+    it("lets Cancel and the scrim work at once", async () => {
+      const p = props({ armDelayMs: 500 });
+      await renderWithTheme(<DangerDialog {...p} />);
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
+      await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+      await fireEvent.press(screen.getAllByLabelText("Cancel")[0]);
+      expect(p.onCancel).toHaveBeenCalledTimes(2);
+    });
+
+    it("starts the wait again on every opening, and leaves no timer behind", async () => {
+      const set = jest.spyOn(globalThis, "setTimeout");
+      const clear = jest.spyOn(globalThis, "clearTimeout");
+      /** Whether the newest arming timer has been cleared. */
+      const cleared = () => {
+        const i = set.mock.calls.findLastIndex(([, ms]) => ms === 500);
+        return clear.mock.calls.some(([id]) => id === set.mock.results[i].value);
+      };
+      const p = props({ armDelayMs: 500 });
+      const view = await renderWithTheme(<DangerDialog {...p} />);
+      const show = (visible: boolean) =>
+        view.rerender(
+          <ThemeProvider initialPreference="light">
+            <DangerDialog {...p} visible={visible} />
+          </ThemeProvider>,
+        );
+      await wait(500);
+      expect(confirm()).toBeEnabled();
+      await show(false);
+      await show(true);
+      expect(confirm()).toBeDisabled();
+      // Closed part way through: what's left of that wait doesn't count towards the next one.
+      await wait(300);
+      expect(cleared()).toBe(false);
+      await show(false);
+      expect(cleared()).toBe(true);
+      await show(true);
+      await wait(300);
+      expect(confirm()).toBeDisabled();
+      await wait(200);
+      expect(confirm()).toBeEnabled();
+      await show(false);
+      await show(true);
+      expect(cleared()).toBe(false);
+      await view.unmount();
+      expect(cleared()).toBe(true);
+      set.mockRestore();
+      clear.mockRestore();
+    });
+
+    it("is off unless asked for", async () => {
+      await renderWithTheme(<DangerDialog {...props()} />);
+      expect(confirm()).toBeEnabled();
+    });
   });
 });

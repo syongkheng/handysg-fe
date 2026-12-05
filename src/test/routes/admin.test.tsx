@@ -2,13 +2,14 @@
 // The user is signed in the real way: a saved refresh token is exchanged on launch (authApi.refresh is
 // mocked), which is also what happens on a cold start from a deep link.
 import { act, fireEvent, screen } from "@testing-library/react-native";
-import { Linking } from "react-native";
+import { Keyboard, Linking, ScrollView } from "react-native";
 import { router } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { adminApi, type AdminApplication, type AdminApplicationDetail, type LicenceDocument } from "@/api/admin";
 import { ApiError, CLIENT_ERROR } from "@/api/ApiError";
 import { authApi, type ApiUser } from "@/api/auth";
 import { tokenStore } from "@/auth/tokenStore";
+import { CONFIRM_ARM_MS } from "@/features/admin/ReviewActions";
 import { tokens } from "@/test/authApiMock";
 import { appRoutes } from "./routes";
 
@@ -376,6 +377,9 @@ describe("reviewing", () => {
   const REJECTED: AdminApplication = row({ status: "REJECTED", rejectReason: "Too blurry", reviewedAt: "2026-12-05T10:00:00.000+08:00" });
   const button = (name: string) => screen.getByRole("button", { name });
   const reasonField = () => screen.getByLabelText("Reason for rejection");
+  const approveCard = () => screen.getByRole("radio", { name: /^Approve\./ });
+  const rejectCard = () => screen.getByRole("radio", { name: /^Reject\./ });
+  const panel = () => screen.queryByTestId("decision-panel");
 
   async function openDetail(over: Partial<AdminApplicationDetail> = {}) {
     await signedIn();
@@ -383,7 +387,19 @@ describe("reviewing", () => {
     await open(DETAIL_URL);
     await screen.findByLabelText("Email: tan@example.test");
   }
+  // renderRouter runs on fake timers.
+  const arm = () => act(async () => void jest.advanceTimersByTime(CONFIRM_ARM_MS));
+  /** Presses a dialog's confirm button once it will listen. */
+  async function confirm(name: "Yes, approve" | "Yes, reject") {
+    await arm();
+    await fireEvent.press(button(name));
+  }
+  async function askToApprove() {
+    await fireEvent.press(approveCard());
+    await fireEvent.press(button("Approve application"));
+  }
   async function reject(reason: string) {
+    await fireEvent.press(rejectCard());
     await fireEvent.changeText(reasonField(), reason);
     await fireEvent.press(button("Reject application"));
   }
@@ -391,37 +407,175 @@ describe("reviewing", () => {
   it("approves after a confirmation and updates the page from the answer, without loading again", async () => {
     await openDetail();
     admin.approve.mockResolvedValue(APPROVED);
-    await fireEvent.press(button("Approve"));
+    await askToApprove();
     expect(screen.getByText("tan_ah_kow will be approved as a plumber. This can’t be undone in the app.")).toBeOnTheScreen();
     expect(admin.approve).not.toHaveBeenCalled();
-    await fireEvent.press(button("Yes, approve"));
+    await confirm("Yes, approve");
     expect(admin.approve).toHaveBeenCalledWith("Ap12abCD", "access-1");
     expect(screen.getByText("Application approved")).toBeOnTheScreen();
     expect(screen.getByText("Approved")).toBeOnTheScreen();
     fact("Email", "tan@example.test");
     fact("Date reviewed", "5 Dec 2026, 10:00am");
     expect(button("Open PDF")).toBeOnTheScreen();
-    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
-    expect(screen.queryByLabelText("Reason for rejection")).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(panel()).toBeNull();
     expect(admin.application).toHaveBeenCalledTimes(1);
   });
 
   it("a suspended profile can't be approved but can be rejected", async () => {
-    await openDetail({ profileStatus: "SUSPENDED" });
-    expect(button("Approve")).toBeDisabled();
-    expect(screen.getByText("You can’t approve this: the handyman profile is suspended.")).toBeOnTheScreen();
+    // Suspended is said first, even with the file missing too.
+    await openDetail({ profileStatus: "SUSPENDED", hasDocument: false, document: null });
+    expect(screen.getByRole("radio", { name: "Approve. You can’t approve this: the handyman profile is suspended." })).toBeDisabled();
+    await fireEvent.press(approveCard());
+    expect(approveCard()).not.toBeChecked();
+    expect(panel()).toBeNull();
     await reject("No");
     expect(screen.getByText("tan_ah_kow will see that their plumber application was rejected, with your reason.")).toBeOnTheScreen();
   });
 
   it("can't approve a licensed trade without its file, but can approve a locksmith", async () => {
     await openDetail({ hasDocument: false, document: null });
-    expect(button("Approve")).toBeDisabled();
-    expect(screen.getByText("You can’t approve this: there’s no licence file.")).toBeOnTheScreen();
+    expect(screen.getByRole("radio", { name: "Approve. You can’t approve this: there’s no licence file." })).toBeDisabled();
     await screen.unmount();
     await tokenStore.clear();
     await openDetail({ trade: "LOCKSMITH", licenceType: "NONE", licenceNo: null, hasDocument: false, document: null });
-    expect(button("Approve")).toBeEnabled();
+    expect(screen.getByRole("radio", { name: "Approve. Their profile will show they’re approved as a locksmith" })).toBeEnabled();
+  });
+
+  it.each([
+    ["approve", "Yes, approve"],
+    ["reject", "Yes, reject"],
+  ] as const)("the second tap of a double tap can't %s, on any opening", async (decision, name) => {
+    await openDetail();
+    admin[decision].mockImplementation(() => new Promise(() => {}));
+    const ask = () => (decision === "approve" ? askToApprove() : reject("Too blurry"));
+    await ask();
+    await fireEvent.press(button(name));
+    expect(button(name)).toBeDisabled();
+    await arm();
+    expect(button(name)).toBeEnabled();
+    // Cancel needs no wait, and the next opening waits again.
+    await fireEvent.press(button("Cancel"));
+    await fireEvent.press(button(decision === "approve" ? "Approve application" : "Reject application"));
+    await fireEvent.press(button(name));
+    expect(admin[decision]).not.toHaveBeenCalled();
+    await confirm(name);
+    expect(admin[decision]).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers the two decisions with neither chosen", async () => {
+    await openDetail();
+    expect(screen.getByRole("header", { name: "Decision" })).toBeOnTheScreen();
+    expect(screen.getByLabelText("Decision").props.accessibilityRole).toBe("radiogroup");
+    expect(screen.getAllByRole("radio").map((r) => r.props.accessibilityLabel)).toEqual([
+      "Approve. Their profile will show they’re approved as a plumber",
+      "Reject. Give a reason the applicant will see",
+    ]);
+    expect(approveCard()).not.toBeChecked();
+    expect(rejectCard()).not.toBeChecked();
+    expect(panel()).toBeNull();
+    expect(screen.queryByRole("button", { name: "Approve application" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject application" })).toBeNull();
+    expect(screen.queryByLabelText("Reason for rejection")).toBeNull();
+  });
+
+  it("shows only the chosen decision's panel, keeping the reason and forgetting the complaint", async () => {
+    await openDetail();
+    await fireEvent.press(approveCard());
+    expect(approveCard()).toBeChecked();
+    expect(rejectCard()).not.toBeChecked();
+    expect(button("Approve application")).toBeEnabled();
+    expect(screen.queryByLabelText("Reason for rejection")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject application" })).toBeNull();
+
+    await fireEvent.press(rejectCard());
+    expect(rejectCard()).toBeChecked();
+    expect(approveCard()).not.toBeChecked();
+    expect(reasonField().props.autoFocus).toBeFalsy();
+    expect(screen.queryByRole("button", { name: "Approve application" })).toBeNull();
+    await fireEvent.press(button("Reject application"));
+    expect(screen.getByText("Enter a reason.")).toBeOnTheScreen();
+    // The chosen card again: nothing changes.
+    await fireEvent.press(rejectCard());
+    expect(rejectCard()).toBeChecked();
+    expect(screen.getByText("Enter a reason.")).toBeOnTheScreen();
+
+    await fireEvent.press(approveCard());
+    await fireEvent.press(rejectCard());
+    expect(screen.getByText("The applicant will see this. 0/500")).toBeOnTheScreen();
+    expect(screen.queryByText("Enter a reason.")).toBeNull();
+    await fireEvent.changeText(reasonField(), "Too blurry");
+    await fireEvent.press(approveCard());
+    await fireEvent.press(rejectCard());
+    expect(reasonField().props.value).toBe("Too blurry");
+  });
+
+  it("starts afresh, but with the reason, after the page is left and returned to", async () => {
+    await openDetail();
+    await reject("Too blurry");
+    expect(screen.getByText("Reject this application?")).toBeOnTheScreen();
+    await act(async () => router.push("/language"));
+    await act(async () => router.back());
+    expect(screen).toHavePathname(DETAIL_URL);
+    expect(screen.queryByText("Reject this application?")).toBeNull();
+    expect(rejectCard()).not.toBeChecked();
+    expect(panel()).toBeNull();
+    await fireEvent.press(rejectCard());
+    expect(reasonField().props.value).toBe("Too blurry");
+  });
+
+  it("carries neither choice nor reason to another application", async () => {
+    await openDetail();
+    await fireEvent.press(rejectCard());
+    await fireEvent.changeText(reasonField(), "Too blurry");
+    admin.application.mockResolvedValue(detail({ id: "Zz98yxWV", applicant: { ...DETAIL.applicant, email: "lim@example.test" } }));
+    await act(async () => router.setParams({ id: "Zz98yxWV" }));
+    expect(await screen.findByLabelText("Email: lim@example.test")).toBeOnTheScreen();
+    expect(rejectCard()).not.toBeChecked();
+    expect(panel()).toBeNull();
+    await fireEvent.press(rejectCard());
+    expect(reasonField().props.value).toBe("");
+  });
+
+  it("drops the choice and its dialog if approving becomes impossible", async () => {
+    await openDetail({ document: PHOTO });
+    await askToApprove();
+    expect(screen.getByText("Approve this application?")).toBeOnTheScreen();
+    admin.application.mockResolvedValue(detail({ document: PHOTO, profileStatus: "SUSPENDED" }));
+    await fireEvent(screen.getByLabelText("Licence photo", { includeHiddenElements: true }), "error");
+    expect(screen.queryByText("Approve this application?")).toBeNull();
+    expect(approveCard()).toBeDisabled();
+    expect(approveCard()).not.toBeChecked();
+    expect(panel()).toBeNull();
+    // Possible again: still for the admin to choose.
+    admin.application.mockResolvedValue(detail({ document: PHOTO }));
+    await act(async () => router.push("/language"));
+    await act(async () => router.back());
+    expect(approveCard()).toBeEnabled();
+    expect(approveCard()).not.toBeChecked();
+  });
+
+  it("scrolls to the panel only once the admin chooses, and again for the keyboard", async () => {
+    const scrollToEnd = jest.mocked(ScrollView.prototype.scrollToEnd);
+    const listen = jest.spyOn(Keyboard, "addListener");
+    // renderRouter runs on fake timers.
+    const frame = () => act(async () => void jest.advanceTimersByTime(50));
+    await openDetail();
+    scrollToEnd.mockClear();
+    await frame();
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    await fireEvent.press(rejectCard());
+    await fireEvent(panel()!, "layout");
+    await frame();
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+    const keyboardShown = () => act(async () => listen.mock.calls.filter(([name]) => name === "keyboardDidShow").forEach(([, f]) => f({} as never)));
+    await keyboardShown();
+    await frame();
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+    await fireEvent(reasonField(), "focus");
+    await keyboardShown();
+    await frame();
+    expect(scrollToEnd).toHaveBeenCalledTimes(2);
   });
 
   it.each([
@@ -430,6 +584,7 @@ describe("reviewing", () => {
     ["x".repeat(501), "Keep the reason to 500 characters or fewer."],
   ])("checks the reason %# before asking to confirm", async (reason, message) => {
     await openDetail();
+    await fireEvent.press(rejectCard());
     expect(screen.getByText("The applicant will see this. 0/500")).toBeOnTheScreen();
     await reject(reason);
     expect(screen.getByText(message)).toBeOnTheScreen();
@@ -443,7 +598,7 @@ describe("reviewing", () => {
     await reject("  Too blurry ");
     expect(screen.getByText("The applicant will see this. 10/500")).toBeOnTheScreen();
     expect(screen.getByText("tan_ah_kow will see that their plumber application was rejected, with your reason. They can apply again.")).toBeOnTheScreen();
-    await fireEvent.press(button("Yes, reject"));
+    await confirm("Yes, reject");
     expect(admin.reject).toHaveBeenCalledWith("Ap12abCD", "Too blurry", "access-1");
     expect(screen.getByText("Application rejected")).toBeOnTheScreen();
     fact("Rejection reason", "Too blurry");
@@ -454,35 +609,67 @@ describe("reviewing", () => {
   it("sends one decision however fast it's tapped", async () => {
     await openDetail();
     admin.approve.mockImplementation(() => new Promise(() => {}));
-    await fireEvent.press(button("Approve"));
-    const confirm = button("Yes, approve");
+    await askToApprove();
+    await arm();
+    const yes = button("Yes, approve");
     await act(async () => {
-      void fireEvent.press(confirm);
-      void fireEvent.press(confirm);
+      void fireEvent.press(yes);
+      void fireEvent.press(yes);
     });
     expect(admin.approve).toHaveBeenCalledTimes(1);
-    expect(button("Approve")).toBeDisabled();
-    expect(button("Reject application")).toBeDisabled();
+    expect(button("Approve application")).toBeDisabled();
+    expect(approveCard()).toBeDisabled();
+    expect(approveCard()).toBeChecked();
+    expect(rejectCard()).toBeDisabled();
   });
 
   it("when someone else decided first, says so and shows it as it is now", async () => {
     await openDetail();
     admin.approve.mockRejectedValue(new ApiError(409, "conflict", "This application is no longer pending"));
     admin.application.mockResolvedValue(detail({ ...REJECTED, applicant: DETAIL.applicant }));
-    await fireEvent.press(button("Approve"));
-    await fireEvent.press(button("Yes, approve"));
+    await askToApprove();
+    await confirm("Yes, approve");
     expect(screen.getByText("This application is no longer pending")).toBeOnTheScreen();
     fact("Rejection reason", "Too blurry");
-    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
     expect(admin.application).toHaveBeenCalledTimes(2);
+  });
+
+  it("after a conflict, clears the choice but keeps the reason, and clears the notice on choosing", async () => {
+    await openDetail();
+    admin.reject.mockRejectedValue(new ApiError(409, "conflict", "Something changed"));
+    await reject("Too blurry");
+    await confirm("Yes, reject");
+    expect(screen.getByText("Something changed")).toBeOnTheScreen();
+    expect(admin.application).toHaveBeenCalledTimes(2);
+    expect(rejectCard()).not.toBeChecked();
+    expect(panel()).toBeNull();
+    await fireEvent.press(rejectCard());
+    expect(screen.queryByText("Something changed")).toBeNull();
+    expect(reasonField().props.value).toBe("Too blurry");
+  });
+
+  it.each([
+    new ApiError(0, CLIENT_ERROR.network, "Can't reach HandySG."),
+    new ApiError(500, "internal_error", "x"),
+    new ApiError(400, "invalid_request", "Invalid request"),
+  ])("keeps the choice and reason after %p", async (error) => {
+    await openDetail();
+    admin.reject.mockRejectedValue(error);
+    await reject("Too blurry");
+    await confirm("Yes, reject");
+    expect(screen.getByText("Couldn’t reject")).toBeOnTheScreen();
+    expect(rejectCard()).toBeChecked();
+    expect(reasonField().props.value).toBe("Too blurry");
   });
 
   it("keeps the reason after a timeout", async () => {
     await openDetail();
     admin.reject.mockRejectedValue(new ApiError(0, CLIENT_ERROR.timeout, "slow"));
     await reject("Too blurry");
-    await fireEvent.press(button("Yes, reject"));
+    await confirm("Yes, reject");
     expect(screen.getByText("HandySG didn’t answer in time, so your decision may not have been saved. Try again.")).toBeOnTheScreen();
+    expect(rejectCard()).toBeChecked();
     expect(reasonField().props.value).toBe("Too blurry");
     expect(button("Reject application")).toBeEnabled();
   });
@@ -491,7 +678,7 @@ describe("reviewing", () => {
     await openDetail();
     admin.reject.mockRejectedValue(new ApiError(400, "invalid_request_reason", "Invalid request", "reason", "length"));
     await reject("Too blurry");
-    await fireEvent.press(button("Yes, reject"));
+    await confirm("Yes, reject");
     expect(screen.getByText("Keep the reason to 500 characters or fewer.")).toBeOnTheScreen();
     expect(screen.queryByText("Invalid request")).toBeNull();
   });
@@ -503,8 +690,8 @@ describe("reviewing", () => {
   ])("drops the application when deciding answers %p", async (error, message) => {
     await openDetail();
     admin.approve.mockRejectedValue(error);
-    await fireEvent.press(button("Approve"));
-    await fireEvent.press(button("Yes, approve"));
+    await askToApprove();
+    await confirm("Yes, approve");
     expect(screen.getByText(message)).toBeOnTheScreen();
     expect(screen.queryByText("tan@example.test")).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
