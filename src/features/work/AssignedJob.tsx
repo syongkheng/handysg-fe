@@ -10,6 +10,7 @@ import { cancellationMessage, dayLabel, formatFee, formatWhen, isFinished, jobSt
 import { HANDYMAN_PAYMENT_NOTE, QuoteCard } from "@/features/jobs/QuoteCard";
 import { StaffCloseNote } from "@/features/jobs/StaffCloseNote";
 import { Timeline } from "@/features/jobs/Timeline";
+import { HandymanPhotos } from "@/features/photos/HandymanPhotos";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { space } from "@/theme";
 import { AddressCard } from "./AddressCard";
@@ -18,7 +19,7 @@ import { AddressCard } from "./AddressCard";
  * A job the handyman holds, or held: where it's got to, where to go and what was agreed. `children`
  * is what's asked of them right now, shown just under where it's got to.
  */
-export function AssignedJob({ job, children }: { job: HandymanJob; children?: ReactNode }) {
+export function AssignedJob({ job, refresh, children }: { job: HandymanJob; refresh: () => void; children?: ReactNode }) {
   const pill = jobStatusPill(job, "HANDYMAN");
   const open = useOpenOnce();
   const finished = isFinished(job.status);
@@ -88,6 +89,7 @@ export function AssignedJob({ job, children }: { job: HandymanJob; children?: Re
       <Section title="The job">
         <Card>
           <AppText>{job.description}</AppText>
+          <HandymanPhotos job={job} refresh={refresh} />
           <FactRow label="When" value={whenLabel(job)} />
           <FactRow label="Area" value={job.area} />
           {quote ? null : <FactRow label="Call-out fee" value={formatFee(job.callOutFeeCents)} />}

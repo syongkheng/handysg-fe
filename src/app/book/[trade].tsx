@@ -16,9 +16,13 @@ import { TRADES, type Trade } from "@/features/home/trades";
 import { AddressPicker } from "@/features/jobs/AddressPicker";
 import { BookingBar } from "@/features/jobs/BookingBar";
 import { IssueTiles, pickedIssues, SOMETHING_ELSE, toggleIssue } from "@/features/jobs/IssueTiles";
-import { formatAddress, formatFee, whenLabel } from "@/features/jobs/jobFormat";
+import { formatAddress, formatFee, photoCountText, whenLabel } from "@/features/jobs/jobFormat";
 import { StepTransition } from "@/features/jobs/StepTransition";
 import { WhenPicker, type WhenValue } from "@/features/jobs/WhenPicker";
+import type { PickedPhoto } from "@/features/handyman/licenceFile";
+import { BookingPhotos } from "@/features/photos/BookingPhotos";
+import { UploadNotice } from "@/features/photos/UploadNotice";
+import { usePhotoUpload, type UploadState } from "@/features/photos/usePhotoUpload";
 import { radius, size, space, useTheme } from "@/theme";
 
 const STEPS = ["problem", "when", "where", "review"] as const;
@@ -28,7 +32,7 @@ type Step = (typeof STEPS)[number];
  * Post a job (wireframe A-Book), one question per screen: what's wrong → when → where → review and
  * confirm, with a progress bar in the App bar. The fixed fee is shown on the review step, before
  * the customer commits. Opened from a Home trade tile as /book/plumber, /book/electrician,
- * /book/locksmith. Photos come later, with private file storage.
+ * /book/locksmith. Photos are optional, chosen on the review step and sent once the job is posted.
  */
 export default function BookScreen() {
   const { trade: tradeParam } = useLocalSearchParams<{ trade: string }>();
@@ -69,6 +73,9 @@ function BookFlow({ trade }: { trade: Trade }) {
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<string>();
   const [posted, setPosted] = useState<CustomerJob>();
+  // Chosen on the last step, and sent one by one once the job exists.
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const upload = usePhotoUpload(setPosted);
 
   // Reload on focus: coming back from "Add an address" shows the new one.
   useFocusEffect(
@@ -121,7 +128,14 @@ function BookFlow({ trade }: { trade: Trade }) {
 
   if (posted) {
     return frame(
-      <Posted job={posted} trade={trade} onView={() => router.replace({ pathname: "/job/[id]", params: { id: posted.id } })} onHome={() => router.replace("/")} />,
+      <Posted
+        job={posted}
+        trade={trade}
+        upload={upload.state}
+        onRetryPhotos={() => void upload.retry()}
+        onView={() => router.replace({ pathname: "/job/[id]", params: { id: posted.id } })}
+        onHome={() => router.replace("/")}
+      />,
       undefined,
       false,
     );
@@ -169,6 +183,7 @@ function BookFlow({ trade }: { trade: Trade }) {
         getAccessToken(),
       );
       setPosted(job);
+      void upload.send(job.id, photos, 0);
     } catch (e) {
       const field = e instanceof ApiError ? e.fieldName : undefined;
       if (field === "scheduledDate" || field === "timeSlot") {
@@ -260,6 +275,7 @@ function BookFlow({ trade }: { trade: Trade }) {
             />
             <ReviewRow icon="pin" label="Where" value={address ? formatAddress(address) : ""} onChange={() => goTo("where")} last />
           </Card>
+          {options.maxPhotos ? <BookingPhotos photos={photos} onChange={setPhotos} max={options.maxPhotos} maxBytes={options.photoMaxBytes} disabled={busy} /> : null}
           <PrivacyNote>Your address is only shared with the handyman after they accept.</PrivacyNote>
           {serverError ? <Notice title="Couldn’t post your job">{serverError}</Notice> : null}
         </StepTransition>,
@@ -375,7 +391,9 @@ function PrivacyNote({ children }: { children: string }) {
 }
 
 /** After posting: what happens next, and the job's summary. */
-function Posted({ job, trade, onView, onHome }: { job: CustomerJob; trade: Trade; onView: () => void; onHome: () => void }) {
+function Posted({ job, trade, upload, onRetryPhotos, onView, onHome }: { job: CustomerJob; trade: Trade; upload: UploadState; onRetryPhotos: () => void; onView: () => void; onHome: () => void }) {
+  // Leaving now could lose the photos still to be sent.
+  const sending = upload.status === "sending";
   return (
     <>
       <StepHeader icon="checkCircle" title="Job posted">
@@ -388,12 +406,14 @@ function Posted({ job, trade, onView, onHome }: { job: CustomerJob; trade: Trade
         <SummaryRow label="Where" value={formatAddress(job.address)} />
         <SummaryRow label="Call-out fee" value={formatFee(job.callOutFeeCents)} />
       </Card>
+      <UploadNotice state={upload} onRetry={onRetryPhotos} />
+      {upload.status === "done" ? <Notice tone="success">{`${photoCountText(upload.added)} added.`}</Notice> : null}
       <Notice tone="info" title="What happens next">
         {`Once a ${trade.name.toLowerCase()} accepts, the job is theirs and they send you a quote. You approve the quote before any work starts. HandySG doesn’t take payment in the app yet: pay the ${trade.name.toLowerCase()} directly after the job is done.`}
       </Notice>
       <View style={{ gap: space[3] }}>
-        <Button label="View job" onPress={onView} />
-        <Button label="Back to Home" variant="secondary" onPress={onHome} />
+        <Button label="View job" onPress={onView} disabled={sending} />
+        <Button label="Back to Home" variant="secondary" onPress={onHome} disabled={sending} />
       </View>
     </>
   );

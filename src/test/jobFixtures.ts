@@ -55,6 +55,8 @@ export const customerJob = (over: Partial<CustomerJob> = {}): CustomerJob => ({
   canMessage: false,
   reportOpen: false,
   myRating: null,
+  photoCount: 0,
+  photos: [],
   ...over,
 });
 
@@ -69,6 +71,7 @@ export const availableJob = (over: Partial<AvailableJob> = {}): AvailableJob => 
   area: "Ang Mo Kio",
   callOutFeeCents: 100,
   openSince: AT,
+  photoCount: 0,
   ...over,
 });
 
@@ -93,5 +96,6 @@ export const handymanJob = (over: Partial<HandymanJob> = {}): HandymanJob => ({
   canMessage: true,
   reportOpen: false,
   myRating: null,
+  photos: [],
   ...over,
 });

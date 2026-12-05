@@ -17,7 +17,7 @@ import { customerJob } from "@/test/jobFixtures";
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
 jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMockFactory());
 jest.mock("@/api/jobs", () => ({
-  jobsApi: { options: jest.fn(), post: jest.fn(), list: jest.fn(), get: jest.fn(), update: jest.fn(), cancel: jest.fn(), rate: jest.fn() },
+  jobsApi: { options: jest.fn(), post: jest.fn(), list: jest.fn(), get: jest.fn(), update: jest.fn(), cancel: jest.fn(), rate: jest.fn(), addPhoto: jest.fn(), removePhoto: jest.fn() },
 }));
 const auth = authApi as jest.Mocked<typeof authApi>;
 const jobs = jobsApi as jest.Mocked<typeof jobsApi>;
@@ -35,7 +35,7 @@ const OPTIONS: JobOptions = {
     { date: "2030-01-08", timeSlots: ["MORNING", "AFTERNOON", "EVENING"] },
   ],
   descriptionMin: 10,
-  descriptionMax: 1000,
+  descriptionMax: 1000, maxPhotos: 3, photoMaxBytes: 10485760,
 };
 
 const HOME: SavedAddress = {

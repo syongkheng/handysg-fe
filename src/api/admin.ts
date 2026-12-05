@@ -1,6 +1,5 @@
-import { env } from "@/config/env";
 import { ApiError, CLIENT_ERROR } from "./ApiError";
-import { api } from "./client";
+import { api, fileUrl } from "./client";
 import type { HandymanApplication, LicenceStatus } from "./handyman";
 
 /** The most one list request returns (backend APPLICATION_LIST_LIMIT). */
@@ -76,10 +75,8 @@ export const adminApi = {
   reinstate: (userId: string, token: string | null) => api.post<SuspensionResult>(`/admin/handymen/${encodeURIComponent(userId)}/reinstate`, undefined, { token }),
 };
 
-/** Where a document's link points: it's usually a path on our API, but a full web address is used as is. */
-export function documentUrl(url: string): string {
-  return /^https?:\/\//i.test(url) ? url : `${env.apiUrl}${url.startsWith("/") ? url : `/${url}`}`;
-}
+/** Where a document's link points. */
+export const documentUrl = fileUrl;
 
 /** The server has refused this person admin access, so whatever is on screen must go and nothing is retried. */
 export function isAccessRefused(e: unknown): boolean {

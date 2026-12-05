@@ -57,6 +57,15 @@ export interface Cancellation {
   reasonCode: string | null;
 }
 
+/** A photo on a job. The link needs no log-in, works for a few minutes and changes on every read: never log it. */
+export interface JobPhoto {
+  id: string;
+  /** A path on the API. */
+  url: string;
+  mime: "image/jpeg" | "image/png";
+  expiresInSeconds: number;
+}
+
 /** How someone has been rated: never any single rating. */
 export interface Rating {
   /** To one decimal; null while there are none. */
@@ -101,6 +110,8 @@ export interface JobOptions {
   dates: { date: string; timeSlots: TimeSlot[] }[];
   descriptionMin: number;
   descriptionMax: number;
+  maxPhotos: number;
+  photoMaxBytes: number;
 }
 
 export interface PostJobInput {
@@ -159,6 +170,9 @@ export interface CustomerJob {
   reportOpen: boolean;
   /** The stars I gave the other side on this job. */
   myRating: number | null;
+  photoCount: number;
+  /** Filled on one job (and action answers); empty in lists. */
+  photos: JobPhoto[];
 }
 
 const jobPath = (id: string, action: string) => `/jobs/${encodeURIComponent(id)}/${action}`;
@@ -179,5 +193,12 @@ export const jobsApi = {
   notDone: (id: string, note: string, token: string | null) => api.post<CustomerJob>(jobPath(id, "not-done"), { note }, { token }),
   /** Once, on a completed job; it can't be changed. 409 "already_rated" or "rating_closed". */
   rate: (id: string, stars: number, token: string | null) => api.post<CustomerJob>(jobPath(id, "rating"), { stars }, { token }),
+  /** One JPG or PNG, only while the job is open. Not safe to repeat blindly: after a lost reply, reload the job first. */
+  addPhoto: (id: string, photo: Blob, token: string | null) => {
+    const form = new FormData();
+    form.append("photo", photo);
+    return api.post<CustomerJob>(jobPath(id, "photos"), form, { token });
+  },
+  removePhoto: (id: string, photoId: string, token: string | null) => api.delete<CustomerJob>(jobPath(id, `photos/${encodeURIComponent(photoId)}`), { token }),
   get: (id: string, token: string | null, signal?: AbortSignal) => api.get<CustomerJob>(`/jobs/${encodeURIComponent(id)}`, { token, signal }),
 };

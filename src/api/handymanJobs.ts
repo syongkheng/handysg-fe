@@ -1,6 +1,6 @@
 import { api } from "./client";
 import type { SgAddress } from "./auth";
-import type { Cancellation, JobEvent, JobStatus, JobUrgency, Quote, Rating, TimeSlot, VisitStatus } from "./jobs";
+import type { Cancellation, JobEvent, JobPhoto, JobStatus, JobUrgency, Quote, Rating, TimeSlot, VisitStatus } from "./jobs";
 import type { TradeId } from "@/features/home/trades";
 
 /** An open job a handyman could take: no address, no customer, contact details hidden in the text. */
@@ -16,6 +16,8 @@ export interface AvailableJob {
   area: string;
   callOutFeeCents: number;
   openSince: string;
+  /** How many photos the customer added. They can be seen only once the job is mine. */
+  photoCount: number;
 }
 
 export type HandymanAction = "ACCEPT" | "PASS" | "SEND_QUOTE" | "ON_THE_WAY" | "ARRIVED" | "START" | "DONE" | "RELEASE" | "CUSTOMER_NOT_HOME" | "RATE";
@@ -45,6 +47,8 @@ export interface HandymanJob extends AvailableJob {
   reportOpen: boolean;
   /** The stars I gave the customer on this job. */
   myRating: number | null;
+  /** Only on one job (and action answers) that's mine, until it's marked done. */
+  photos: JobPhoto[];
 }
 
 /** A job still on me, or one staff closed: all a suspended handyman can see. Never an address, description or customer. */

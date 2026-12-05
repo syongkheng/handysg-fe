@@ -153,6 +153,11 @@ async function send<T>(method: HttpMethod, path: string, opts: RequestOptions): 
   throw new ApiError(res.status, CLIENT_ERROR.badResponse, MESSAGES.badResponse);
 }
 
+/** Where a served file's link points: it's usually a path on our API, but a full web address is used as is. */
+export function fileUrl(url: string): string {
+  return /^https?:\/\//i.test(url) ? url : `${env.apiUrl}${url.startsWith("/") ? url : `/${url}`}`;
+}
+
 export const api = {
   get: <T>(path: string, opts?: Omit<RequestOptions, "body">) => request<T>("GET", path, opts),
   post: <T>(path: string, body?: unknown, opts?: Omit<RequestOptions, "body">) => request<T>("POST", path, { ...opts, body }),

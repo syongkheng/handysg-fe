@@ -239,7 +239,7 @@ function WorkJob({ id }: { id: string }) {
             }}
           />
         ) : null}
-        <AssignedJob job={job}>
+        <AssignedJob job={job} refresh={() => void refresh()}>
           <RatingSection who="the customer" myRating={job.myRating} canRate={job.actions.includes("RATE")} onRate={(stars) => act((token) => handymanJobsApi.rate(id, stars, token))} />
         </AssignedJob>
         {!quoting && canQuote && !quoteFirst ? <Button label={job.quote ? "Revise quote" : "Send a quote"} variant="secondary" onPress={startQuote} disabled={!!busy} /> : null}

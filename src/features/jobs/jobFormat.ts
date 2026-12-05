@@ -162,6 +162,8 @@ export function whenLabel(job: Pick<CustomerJob, "urgency" | "scheduledDate" | "
   return job.timeSlot ? `${day}, ${TIME_SLOT_LABELS[job.timeSlot]}` : day;
 }
 
+export const photoCountText = (n: number) => `${n} ${n === 1 ? "photo" : "photos"}`;
+
 /** The job's first line, shortened, as its title in lists. */
 export function jobTitle(description: string, max = 60): string {
   const first = description.trim().split("\n")[0].trim();

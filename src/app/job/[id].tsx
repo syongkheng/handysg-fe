@@ -27,6 +27,7 @@ import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { VisitBanner } from "@/features/jobs/VisitBanner";
 import { WhenPicker, type WhenValue } from "@/features/jobs/WhenPicker";
 import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
+import { JobPhotos } from "@/features/photos/JobPhotos";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { space } from "@/theme";
 
@@ -310,6 +311,8 @@ function JobDetail() {
           </Card>
         )}
       </EditableSection>
+
+      <JobPhotos job={job} onJob={apply} refresh={() => void refresh()} />
 
       <EditableSection title="When" canEdit={editable && !editing} onEdit={() => startEdit("when")}>
         {editing === "when" ? (
