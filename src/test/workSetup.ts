@@ -1,0 +1,52 @@
+// Shared set-up for route tests of the handyman's pages. Each file mocks the API modules itself.
+import { act } from "@testing-library/react-native";
+import { authApi } from "@/api/auth";
+import { getConnectivity } from "@/api/connectivity";
+import { handymanApi, type HandymanApplication } from "@/api/handyman";
+import { handymanJobsApi } from "@/api/handymanJobs";
+import { jobsApi } from "@/api/jobs";
+import { tokenStore } from "@/auth/tokenStore";
+import { clearHandymanCache } from "@/features/handyman/useHandymanApplications";
+import { tokens } from "./authApiMock";
+import { availableJob, handymanJob } from "./jobFixtures";
+
+export const approval = (over: Partial<HandymanApplication> = {}): HandymanApplication => ({
+  id: "Ap12abCD",
+  trade: "PLUMBER",
+  licenceType: "PUB",
+  licenceNo: "PUB-1",
+  realName: "Samuel Tan",
+  status: "APPROVED",
+  createdAt: "2026-11-20T10:00:00+08:00",
+  hasDocument: true,
+  rejectReason: null,
+  reviewedAt: "2026-11-21T10:00:00+08:00",
+  canReapply: false,
+  ...over,
+});
+
+/** Fresh mocks with sensible answers, nobody signed in. */
+export async function resetWork() {
+  const auth = authApi as jest.Mocked<typeof authApi>;
+  const work = handymanJobsApi as jest.Mocked<typeof handymanJobsApi>;
+  const applications = handymanApi.applications as jest.Mock;
+  jest.clearAllMocks();
+  Object.values(auth).forEach((f) => f.mockReset());
+  Object.values(work).forEach((f) => (f as jest.Mock).mockReset());
+  await act(async () => clearHandymanCache());
+  auth.logout.mockResolvedValue({ loggedOut: true });
+  auth.listAddresses.mockResolvedValue([]);
+  applications.mockReset();
+  applications.mockResolvedValue([approval()]);
+  (jobsApi.list as jest.Mock).mockResolvedValue([]);
+  work.available.mockResolvedValue({ approvedTrades: ["PLUMBER"], jobs: [availableJob()] });
+  work.list.mockResolvedValue([]);
+  work.get.mockResolvedValue(handymanJob());
+  (getConnectivity as jest.Mock).mockResolvedValue({ status: "ok", color: "绿", timestamp: "t" });
+  await tokenStore.clear();
+}
+
+export async function signInHandyman(type: "CUSTOMER" | "ADMIN" = "CUSTOMER") {
+  await tokenStore.set("refresh-1");
+  (authApi.refresh as jest.Mock).mockResolvedValue(tokens({ user: { ...tokens().user, type } }));
+}

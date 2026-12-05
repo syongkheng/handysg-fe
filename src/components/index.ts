@@ -11,3 +11,4 @@ export { Section } from "./Section";
 export { TextLink } from "./TextLink";
 export { Checkbox } from "./Checkbox";
 export { BottomBar } from "./BottomBar";
+export { FilterChips } from "./FilterChips";

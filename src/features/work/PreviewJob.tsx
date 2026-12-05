@@ -3,7 +3,7 @@ import type { AvailableJob } from "@/api/handymanJobs";
 import { AppText, Card, Icon, Section, StatusPill } from "@/components";
 import { formatFee, formatWhen, tradeName, whenLabel } from "@/features/jobs/jobFormat";
 import { size, space, useTheme } from "@/theme";
-import { FactRow } from "./FactRow";
+import { FactRow } from "@/features/jobs/FactRow";
 
 /** An open job before accepting: the problem, roughly where, when and the fee. No address, no customer. */
 export function PreviewJob({ job }: { job: AvailableJob }) {

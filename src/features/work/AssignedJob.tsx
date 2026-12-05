@@ -1,17 +1,86 @@
+import { View } from "react-native";
 import type { HandymanJob } from "@/api/handymanJobs";
-import { AppText, StatusPill } from "@/components";
-import { jobStatusPill, tradeName } from "@/features/jobs/jobFormat";
+import { AppText, Card, Section, StatusPill } from "@/components";
+import { Notice } from "@/features/auth/Notice";
+import { lastEvent } from "@/features/jobs/events";
+import { FactRow } from "@/features/jobs/FactRow";
+import { cancellationMessage, dayLabel, formatFee, formatWhen, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, sgDate, tradeName, whenLabel } from "@/features/jobs/jobFormat";
+import { HANDYMAN_PAYMENT_NOTE, QuoteCard } from "@/features/jobs/QuoteCard";
+import { Timeline } from "@/features/jobs/Timeline";
+import { space } from "@/theme";
+import { AddressCard } from "./AddressCard";
 
-/** A job the handyman holds. */
+/** A job the handyman holds, or held: where it's got to, where to go and what was agreed. */
 export function AssignedJob({ job }: { job: HandymanJob }) {
   const pill = jobStatusPill(job, "HANDYMAN");
+  const cancelled = job.status === "CANCELLED";
+  const quote = job.quote ?? job.approvedQuote;
+  const notDone = job.status === "IN_PROGRESS" ? lastEvent(job.events, "NOT_DONE", "DONE") : undefined;
+  const answered = lastEvent(job.events, "QUOTE_SENT", "QUOTE_DECLINED", "QUOTE_APPROVED");
+  const declined = !isFinished(job.status) && answered?.type === "QUOTE_DECLINED";
+  const travelLater = job.visitStatus === "NONE" && ["ACCEPTED", "QUOTED", "CONFIRMED"].includes(job.status) && !job.actions.includes("ON_THE_WAY") && job.urgency === "SCHEDULED" && !!job.scheduledDate && job.scheduledDate > sgDate();
+
   return (
     <>
-      <StatusPill label={pill.label} tone={pill.tone} icon={pill.icon} />
-      <AppText variant="2xl" accessibilityRole="header">
-        {`${tradeName(job.trade)} job`}
-      </AppText>
-      <AppText>{job.description}</AppText>
+      <View style={{ gap: space[3] }}>
+        <StatusPill label={pill.label} tone={pill.tone} icon={pill.icon} />
+        <AppText variant="2xl" accessibilityRole="header">
+          {`${tradeName(job.trade)} job`}
+        </AppText>
+        {job.acceptedAt ? <AppText tone="textMuted">{`Accepted ${formatWhen(job.acceptedAt)}`}</AppText> : null}
+      </View>
+
+      {cancelled ? (
+        <Notice tone="info" title={pill.label}>
+          {cancellationMessage(job, "HANDYMAN")}
+        </Notice>
+      ) : (
+        <Card>
+          <Timeline current={jobStepIndex(job)} waitingFor={jobWaitingFor(job, "HANDYMAN")} />
+          {travelLater ? <AppText variant="xs" tone="textMuted">{`You can set off from ${dayLabel(job.scheduledDate!).replace("Tomorrow", "tomorrow")}.`}</AppText> : null}
+        </Card>
+      )}
+
+      {notDone?.type === "NOT_DONE" ? (
+        <Notice tone="info" title="The customer says it isn’t finished">
+          {notDone.note ?? "Please check with the job again, then mark it done."}
+        </Notice>
+      ) : null}
+      {declined ? (
+        <Notice tone="info" title="Your quote was declined">
+          {job.actions.includes("SEND_QUOTE") ? "You can send a new one." : "The earlier approved quote still stands."}
+        </Notice>
+      ) : null}
+
+      <Section title="Address">
+        {job.address ? (
+          <AddressCard address={job.address} customer={job.customer?.username ?? null} />
+        ) : (
+          <Card>
+            <AppText tone="textMuted">
+              {job.status === "DONE" ? "The address is hidden now you’ve marked the job done. It comes back if the customer says it isn’t finished." : "The address is hidden now the job is finished."}
+            </AppText>
+          </Card>
+        )}
+      </Section>
+
+      <Section title="The job">
+        <Card>
+          <AppText>{job.description}</AppText>
+          <FactRow label="When" value={whenLabel(job)} />
+          <FactRow label="Area" value={job.area} />
+          {quote ? null : <FactRow label="Call-out fee" value={formatFee(job.callOutFeeCents)} />}
+        </Card>
+      </Section>
+
+      {quote ? (
+        <Section title="Your quote">
+          <QuoteCard quote={quote} paymentNote={HANDYMAN_PAYMENT_NOTE} />
+          {job.quote?.status === "PENDING" && job.approvedQuote ? (
+            <AppText variant="xs" tone="textMuted">{`Approved earlier: ${formatFee(job.approvedQuote.totalCents)}. It still stands if this one is declined.`}</AppText>
+          ) : null}
+        </Section>
+      ) : null}
     </>
   );
 }

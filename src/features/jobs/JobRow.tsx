@@ -4,7 +4,10 @@ import type { CustomerJob } from "@/api/jobs";
 import { AppText, Icon, StatusPill } from "@/components";
 import { TRADES } from "@/features/home/trades";
 import { radius, size, space, useTheme } from "@/theme";
-import { JOB_STEPS, jobStageLabel, jobStatusPill, jobStatusTime, jobStepIndex, jobTitle, jobWaitingFor, tradeName, whenLabel } from "./jobFormat";
+import { JOB_STEPS, jobStageLabel, jobStatusPill, jobStatusTime, jobStepIndex, jobTitle, jobWaitingFor, tradeName, whenLabel, type JobProgress, type JobSide } from "./jobFormat";
+
+/** What a job card shows, from either side. The handyman's also names the district. */
+type RowJob = JobProgress & Pick<CustomerJob, "description" | "urgency" | "scheduledDate" | "timeSlot" | "statusChangedAt"> & { area?: string };
 
 /**
  * Design system "Job card": the trade's icon chip, the job's title (up to two lines) over a meta
@@ -13,10 +16,10 @@ import { JOB_STEPS, jobStageLabel, jobStatusPill, jobStatusTime, jobStepIndex, j
  * muted: grey chip, muted title, a grey pill and a grey bar stopped where it was cancelled.
  * With `onPress` it's a button with a chevron.
  */
-export function JobRow({ job, onPress }: { job: CustomerJob; onPress?: () => void }) {
+export function JobRow({ job, onPress, side = "CUSTOMER" }: { job: RowJob; onPress?: () => void; side?: JobSide }) {
   const { color } = useTheme();
-  const pill = jobStatusPill(job);
-  const meta = `${tradeName(job.trade)} · ${whenLabel(job)}`;
+  const pill = jobStatusPill(job, side);
+  const meta = [tradeName(job.trade), whenLabel(job), job.area].filter(Boolean).join(" · ");
   const title = jobTitle(job.description);
   const cancelled = job.status === "CANCELLED";
   const trade = TRADES.find((t) => t.id === job.trade);
@@ -25,7 +28,7 @@ export function JobRow({ job, onPress }: { job: CustomerJob; onPress?: () => voi
     <Pressable
       accessibilityRole={onPress ? "button" : undefined}
       accessible
-      accessibilityLabel={`${title}. ${meta}. ${pill.label}. ${progressSummary(job)}`}
+      accessibilityLabel={`${title}. ${meta}. ${pill.label}. ${progressSummary(job, side)}`}
       accessibilityHint={onPress ? "Opens the job" : undefined}
       disabled={!onPress}
       onPress={onPress}
@@ -55,7 +58,7 @@ export function JobRow({ job, onPress }: { job: CustomerJob; onPress?: () => voi
           <AppText weight={600} numberOfLines={2} tone={cancelled ? "textMuted" : "text"}>
             {title}
           </AppText>
-          <AppText variant="xs" tone="textMuted" numberOfLines={1}>
+          <AppText variant="xs" tone="textMuted" numberOfLines={side === "HANDYMAN" ? 2 : 1}>
             {meta}
           </AppText>
         </View>
@@ -66,7 +69,7 @@ export function JobRow({ job, onPress }: { job: CustomerJob; onPress?: () => voi
 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] }}>
         <StatusPill label={pill.label} tone={pill.tone} icon={pill.icon} />
-        <ProgressBar job={job} onPress={onPress} />
+        <ProgressBar job={job} side={side} onPress={onPress} />
       </View>
     </Pressable>
   );
@@ -77,13 +80,13 @@ export function JobRow({ job, onPress }: { job: CustomerJob; onPress?: () => voi
  * up to where a cancelled job stopped. Press and hold shows a bubble with the stage ("Step 1 of 4 ·
  * Posted", when it got there and what it's waiting for) until released. A short tap opens the job like the rest of the card.
  */
-function ProgressBar({ job, onPress }: { job: CustomerJob; onPress?: () => void }) {
+function ProgressBar({ job, side, onPress }: { job: RowJob; side: JobSide; onPress?: () => void }) {
   const { color } = useTheme();
   const [held, setHeld] = useState(false);
   const step = jobStepIndex(job);
   const cancelled = job.status === "CANCELLED";
   const stage = jobStageLabel(job);
-  const waiting = jobWaitingFor(job);
+  const waiting = jobWaitingFor(job, side);
   const segment = (i: number) => {
     if (cancelled) return i <= step ? color.textMuted : color.border;
     return i <= step ? color.success : i === step + 1 ? color.warning : color.border;
@@ -137,7 +140,7 @@ function ProgressBar({ job, onPress }: { job: CustomerJob; onPress?: () => void 
 }
 
 /** What the hold bubble shows, for screen readers (which can't press and hold the bar). */
-function progressSummary(job: CustomerJob): string {
-  const waiting = jobWaitingFor(job);
+function progressSummary(job: RowJob, side: JobSide): string {
+  const waiting = jobWaitingFor(job, side);
   return [jobStageLabel(job), jobStatusTime(job), waiting].filter(Boolean).join(". ");
 }
