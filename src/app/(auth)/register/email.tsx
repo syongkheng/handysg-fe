@@ -11,7 +11,7 @@ import { EMAIL_PATTERN } from "@/features/auth/passwordRules";
 import { registerStep, useRegisterDraft } from "@/features/auth/RegisterDraft";
 import { StartAtLogin } from "@/features/auth/StartAtLogin";
 import { StepHeader } from "@/features/auth/StepHeader";
-import { AgreementLine } from "@/features/legal/AgreementLine";
+import { AgreementNotice } from "@/features/legal/AgreementNotice";
 import { space } from "@/theme";
 
 /**
@@ -99,8 +99,8 @@ export default function RegisterEmailStep() {
       ) : problem?.fix === "dateOfBirth" ? (
         <Button label="Check date of birth" variant="secondary" onPress={() => router.dismissTo("/register")} />
       ) : (
-        <View style={{ gap: space[2] }}>
-          <AgreementLine doing="signing up" onTerms={() => router.push("/register/terms")} onPrivacy={() => router.push("/register/privacy")} />
+        <View style={{ gap: space[4] }}>
+          <AgreementNotice doing="signing up" onTerms={() => router.push("/register/terms")} onPrivacy={() => router.push("/register/privacy")} />
           <Button label="Send code" onPress={onContinue} loading={busy} />
         </View>
       )}

@@ -30,8 +30,8 @@ async function openSignedIn(ageStatus: AgeStatus, url = "/") {
   await renderRouter(appRoutes, { initialUrl: url });
 }
 
-const asked = () => screen.findByRole("header", { name: "What’s your date of birth?" });
-const locked = () => screen.findByRole("header", { name: "This account is locked" });
+const asked = () => screen.findByRole("header", { name: "Oops, we’re missing your date of birth" });
+const locked = () => screen.findByRole("header", { name: "Sorry, this account is locked" });
 
 async function enter(day: string, month: string, year: string) {
   await fireEvent.changeText(screen.getByLabelText("Day"), day);
@@ -78,12 +78,15 @@ describe("An account without a date of birth", () => {
     }
   });
 
-  it("shows the agreement line above Continue", async () => {
+  it("names both documents once, as separate links above Continue", async () => {
     await openSignedIn("REQUIRED");
     await asked();
-    expect(screen.getByText("By continuing, you hereby agree to the Terms and Conditions")).toBeOnTheScreen();
+    expect(screen.getByText("By continuing, you agree to our:")).toBeOnTheScreen();
+    expect(screen.getAllByRole("link", { name: "Terms and Conditions" })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: "Privacy policy" })).toHaveLength(1);
     const flat = JSON.stringify(screen.toJSON());
-    expect(flat.indexOf("By continuing")).toBeLessThan(flat.indexOf('"Continue"', flat.indexOf("By continuing")));
+    const order = ["By continuing", "Terms and Conditions", "Privacy policy", '"Continue"'].map((t) => flat.indexOf(t, flat.indexOf("By continuing")));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
   it.each([
@@ -140,7 +143,7 @@ describe("An account without a date of birth", () => {
     await openSignedIn("REQUIRED");
     await asked();
     await enter("5", "3", "1990");
-    expect(screen.getByText("You entered 5 March 1990. It can’t be changed once saved.")).toBeOnTheScreen();
+    expect(screen.getByText("You entered 5 March 1990. Please make sure it’s right, because it can’t be changed once saved.")).toBeOnTheScreen();
     expect(screen.queryByText(/lock/i)).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Yes, that’s right" }));
     expect(account.giveDateOfBirth).not.toHaveBeenCalled();
@@ -154,7 +157,7 @@ describe("An account without a date of birth", () => {
     await openSignedIn("REQUIRED");
     await asked();
     await enter("31", "2", "1990");
-    expect(screen.getByText("That date doesn’t exist. Check the day, month and year.")).toBeOnTheScreen();
+    expect(screen.getByText("That date doesn’t seem to exist. Please check the day, month and year.")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Yes, that’s right" })).toBeNull();
   });
 
@@ -168,7 +171,7 @@ describe("An account without a date of birth", () => {
     expect(screen.getByRole("header", { name: "This will lock your account" })).toBeOnTheScreen();
     expect(
       screen.getByText(
-        `You entered 1 January ${year}, which makes you 10 years old. HandySG is only for people aged 18 and over. If you confirm, your account will be locked and any open jobs cancelled. This can’t be undone in the app.`,
+        `You entered 1 January ${year}, which makes you 10 years old. HandySG is only for people aged 18 and over, so if you confirm, your account will be locked and any open jobs cancelled. This can’t be undone in the app. If that’s a typo, go back and correct it.`,
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Yes, that’s right" })).toBeNull();

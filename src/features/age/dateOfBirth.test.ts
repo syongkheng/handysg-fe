@@ -9,13 +9,13 @@ describe("readDateOfBirth", () => {
   });
 
   it.each([
-    [parts("", "3", "1990"), "Enter your full date of birth."],
-    [parts("5", "3", "90"), "Enter your full date of birth."],
-    [parts("31", "4", "1990"), "That date doesn’t exist. Check the day, month and year."],
-    [parts("29", "2", "1999"), "That date doesn’t exist. Check the day, month and year."],
-    [parts("1", "13", "1990"), "That date doesn’t exist. Check the day, month and year."],
-    [parts("6", "12", "2026"), "Date of birth can’t be in the future."],
-    [parts("31", "12", "1899"), "Enter a year from 1900."],
+    [parts("", "3", "1990"), "Please enter your full date of birth."],
+    [parts("5", "3", "90"), "Please enter your full date of birth."],
+    [parts("31", "4", "1990"), "That date doesn’t seem to exist. Please check the day, month and year."],
+    [parts("29", "2", "1999"), "That date doesn’t seem to exist. Please check the day, month and year."],
+    [parts("1", "13", "1990"), "That date doesn’t seem to exist. Please check the day, month and year."],
+    [parts("6", "12", "2026"), "That date is in the future. Please check it."],
+    [parts("31", "12", "1899"), "Please enter a year from 1900 onwards."],
   ])("refuses %j", (input, error) => {
     expect(readDateOfBirth(input, NOW)).toEqual({ error });
   });

@@ -61,10 +61,10 @@ describe("Sign-up step 1: date of birth", () => {
   });
 
   it.each([
-    ["31", "4", "1990", "That date doesn’t exist. Check the day, month and year."],
-    ["1", "1", "", "Enter your full date of birth."],
-    ["1", "1", "1899", "Enter a year from 1900."],
-    ["1", "1", yearsAgo(-1), "Date of birth can’t be in the future."],
+    ["31", "4", "1990", "That date doesn’t seem to exist. Please check the day, month and year."],
+    ["1", "1", "", "Please enter your full date of birth."],
+    ["1", "1", "1899", "Please enter a year from 1900 onwards."],
+    ["1", "1", yearsAgo(-1), "That date is in the future. Please check it."],
     ["1", "1", yearsAgo(10), "You must be at least 18 to use HandySG."],
   ])("stops at %s/%s/%s with nothing sent", async (day, month, year, message) => {
     await startSignUp();
@@ -213,12 +213,16 @@ describe("Sign-up step 3: email", () => {
     expect(screen.getByText("Can't reach HandySG. Check your connection and try again.")).toBeOnTheScreen();
   });
 
-  it("puts the agreement above Send code", async () => {
+  it("names both documents as separate links above Send code", async () => {
     await toEmailStep();
     const texts = screen.toJSON();
     const flat = JSON.stringify(texts);
-    expect(screen.getByText("By signing up, you hereby agree to the Terms and Conditions")).toBeOnTheScreen();
-    expect(flat.lastIndexOf("By signing up")).toBeLessThan(flat.lastIndexOf("Send code"));
+    expect(screen.getByText("By signing up, you agree to our:")).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "Terms and Conditions" })).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "Privacy policy" })).toBeOnTheScreen();
+    expect(screen.getAllByTestId("settings-divider")).toHaveLength(1);
+    const order = ["By signing up", "Terms and Conditions", "Privacy policy", "Send code"].map((t) => flat.lastIndexOf(t));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
   it.each([
@@ -227,7 +231,7 @@ describe("Sign-up step 3: email", () => {
   ])("opens %s inside sign-up and comes back to what was typed", async (name, path, section) => {
     await toEmailStep();
     await fireEvent.changeText(screen.getByLabelText("Email"), "me@example.com");
-    await fireEvent.press(screen.getByRole("button", { name }));
+    await fireEvent.press(screen.getByRole("link", { name }));
     expect(screen).toHavePathname(path);
     expect(await screen.findByRole("header", { name: section })).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Interim version" })).toBeOnTheScreen();

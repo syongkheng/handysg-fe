@@ -22,12 +22,12 @@ const singaporeToday = (now: Date) => new Date(now.getTime() + 8 * 60 * 60 * 100
 
 /** The typed date as YYYY-MM-DD, or what is wrong with it. */
 export function readDateOfBirth({ day, month, year }: DateParts, now = new Date()): { iso: string; error?: never } | { iso?: never; error: string } {
-  if (!/^\d{1,2}$/.test(day) || !/^\d{1,2}$/.test(month) || !/^\d{4}$/.test(year)) return { error: "Enter your full date of birth." };
+  if (!/^\d{1,2}$/.test(day) || !/^\d{1,2}$/.test(month) || !/^\d{4}$/.test(year)) return { error: "Please enter your full date of birth." };
   const iso = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   const date = new Date(`${iso}T00:00:00Z`);
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== iso) return { error: "That date doesn’t exist. Check the day, month and year." };
-  if (iso > singaporeToday(now)) return { error: "Date of birth can’t be in the future." };
-  if (Number(year) < EARLIEST_YEAR) return { error: `Enter a year from ${EARLIEST_YEAR}.` };
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== iso) return { error: "That date doesn’t seem to exist. Please check the day, month and year." };
+  if (iso > singaporeToday(now)) return { error: "That date is in the future. Please check it." };
+  if (Number(year) < EARLIEST_YEAR) return { error: `Please enter a year from ${EARLIEST_YEAR} onwards.` };
   return { iso };
 }
 
