@@ -89,6 +89,21 @@ describe("who accepted", () => {
       }),
     );
     expect(screen.getByText("Your handyman had to give up this job")).toBeOnTheScreen();
+    expect(screen.getByText("They say it’s too far. It’s open again for another plumber.")).toBeOnTheScreen();
+  });
+
+  it("shows the note they left", async () => {
+    const at = "2026-11-22T11:48:00+08:00";
+    await open(customerJob({ events: [{ type: "RELEASED", by: "HANDYMAN", reasonCode: "OTHER", note: "Van broke down", at }] }));
+    expect(screen.getByText("It’s open again for another plumber.")).toBeOnTheScreen();
+    expect(screen.getByText("Their note: “Van broke down”")).toBeOnTheScreen();
+  });
+
+  it.each(["HANDYMAN_ACCOUNT_DELETED", "HANDYMAN_ACCOUNT_LOCKED"])("doesn't say they gave up when the system released it (%s)", async (reasonCode) => {
+    const at = "2026-11-22T11:48:00+08:00";
+    await open(customerJob({ events: [{ type: "RELEASED", by: "SYSTEM", reasonCode, note: null, at }] }));
+    expect(screen.getByText("Your handyman is no longer available")).toBeOnTheScreen();
+    expect(screen.queryByText("Your handyman had to give up this job")).toBeNull();
   });
 });
 

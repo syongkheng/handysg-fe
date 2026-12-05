@@ -16,7 +16,8 @@ import { amountText, parseAmount } from "./amount";
 const AMOUNT_HELP = "Please use numbers, like 80 or 80.50.";
 
 function quoteErrorMessage(e: unknown): string {
-  // The server's field messages aren't written for people.
+  // The server's field messages aren't written for people. It names labour when the total is too high.
+  if (e instanceof ApiError && e.httpStatus === 400 && e.fieldName === "labourCents") return "That total is more than HandySG allows for one quote. Please check the amounts.";
   if (e instanceof ApiError && e.httpStatus === 400) return "HandySG couldn’t accept that quote. Please check the amounts and the note.";
   return authErrorMessage(e);
 }

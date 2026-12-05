@@ -23,7 +23,7 @@ const RESEND_COOLDOWN_SECONDS = 60;
 const WHAT_GOES = [
   "Your username, email, password and date of birth",
   "Your saved addresses",
-  "The address, description and notes on your jobs",
+  "The addresses and descriptions of jobs you posted, and notes on your jobs and quotes",
   "If you applied as a handyman: your full name, licence numbers and licence files",
   "Your sign-ins on every device",
 ];

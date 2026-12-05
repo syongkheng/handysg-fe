@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { HANDYMAN_NOTE_MAX, type ReleaseReason } from "@/api/handymanJobs";
-import { Button, Card, Section, TextField } from "@/components";
+import { AppText, Button, Card, Section, TextField } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { OptionCard } from "@/features/account/OptionCard";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
@@ -26,6 +26,7 @@ export function GiveUpPanel({ busy, onGiveUp }: { busy: boolean; onGiveUp: (reas
 
   return (
     <Section title="Why are you giving it up?">
+      <AppText tone="textMuted">The customer will see your reason and any note you add.</AppText>
       <View accessibilityRole="radiogroup" accessibilityLabel="Reason" style={{ gap: space[3] }}>
         {REASONS.map((r) => (
           <OptionCard key={r.value} title={r.title} hint={r.hint} selected={reason === r.value} onPress={() => setReason(r.value)} disabled={busy} />
@@ -40,7 +41,7 @@ export function GiveUpPanel({ busy, onGiveUp }: { busy: boolean; onGiveUp: (reas
           rows={2}
           maxLength={HANDYMAN_NOTE_MAX}
           editable={!busy}
-          helper={`Please leave out phone numbers and addresses. ${note.length}/${HANDYMAN_NOTE_MAX}`}
+          helper={`The customer can read this. Please leave out phone numbers and addresses. ${note.length}/${HANDYMAN_NOTE_MAX}`}
         />
       </Card>
       <Button label="Give up job" variant="warning" onPress={() => setConfirming(true)} disabled={!reason} loading={busy} />
@@ -58,7 +59,7 @@ export function GiveUpPanel({ busy, onGiveUp }: { busy: boolean; onGiveUp: (reas
         tone="warning"
         armDelayMs={CONFIRM_ARM_MS}
         title="Give up this job?"
-        message="It goes back to open jobs for other handymen, and you won’t see it again."
+        message="It goes back to open jobs for other handymen, and you won’t see it again. The customer sees your reason and note."
         confirmLabel="Yes, give it up"
         cancelLabel="Keep job"
         onConfirm={() => {

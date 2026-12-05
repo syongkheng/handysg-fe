@@ -354,6 +354,9 @@ describe("cancelled jobs", () => {
     ["HANDYMAN", "CUSTOMER_NOT_HOME", "Your plumber arrived but couldn’t find anyone home, so the job was closed. You can post it again.", "You closed this job because no one was home."],
     ["SYSTEM", "HANDYMAN_ACCOUNT_DELETED", "The plumber’s account was deleted, so this job was closed. You can post it again.", "This job was closed."],
     ["SYSTEM", "CUSTOMER_ACCOUNT_DELETED", "This job was closed.", "The customer’s account was deleted, so this job was closed."],
+    ["SYSTEM", "HANDYMAN_ACCOUNT_LOCKED", "Your plumber can’t carry on with this job, so it was closed. You can post it again.", "This job was closed."],
+    ["SYSTEM", "CUSTOMER_ACCOUNT_LOCKED", "This job was closed.", "The customer can’t carry on with this job, so it was closed."],
+    ["SYSTEM", "SOMETHING_NEW", "This job was cancelled.", "This job was cancelled."],
     ["SYSTEM", null, "This job was cancelled.", "This job was cancelled."],
   ])("by %s (%s)", (by, reasonCode, theirs, mine) => {
     const job = { trade: "PLUMBER" as const, cancellation: { by, reasonCode } };

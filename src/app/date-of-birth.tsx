@@ -36,7 +36,7 @@ export default function DateOfBirthScreen() {
       {locked ? (
         <>
           <StepHeader icon="lock" title="Sorry, this account is locked">
-            HandySG is only for people aged 18 and over. Any open jobs have been cancelled. You can still get a copy of your data, delete your
+            HandySG is only for people aged 18 and over. Any unfinished jobs have been closed. You can still get a copy of your data, delete your
             account or log out.
           </StepHeader>
           <SettingsGroup title="Legal">
@@ -141,7 +141,7 @@ function ConfirmDate({ iso, onConfirm, onCancel }: { iso: string; onConfirm: () 
       {...common}
       tone="danger"
       title="This will lock your account"
-      message={`You entered ${date}, which makes you ${age} ${age === 1 ? "year" : "years"} old. HandySG is only for people aged ${MINIMUM_AGE} and over, so if you confirm, your account will be locked and any open jobs cancelled. This can’t be undone in the app. If that’s a typo, go back and correct it.`}
+      message={`You entered ${date}, which makes you ${age} ${age === 1 ? "year" : "years"} old. HandySG is only for people aged ${MINIMUM_AGE} and over, so if you confirm, your account will be locked and any unfinished jobs closed. This can’t be undone in the app. If that’s a typo, go back and correct it.`}
       confirmLabel="Confirm and lock my account"
       cancelLabel="Go back and correct the date"
     />

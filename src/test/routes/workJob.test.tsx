@@ -139,6 +139,8 @@ describe("giving a job up", () => {
     work.release.mockResolvedValue({ released: true });
     await open(handymanJob({ actions: ["RELEASE"] }));
     await press("Give up this job");
+    expect(screen.getByText("The customer will see your reason and any note you add.")).toBeOnTheScreen();
+    expect(screen.getByText(/^The customer can read this\./)).toBeOnTheScreen();
     expect(screen.queryByRole("radio", { checked: true })).toBeNull();
     expect(screen.getByRole("button", { name: "Give up job" })).toBeDisabled();
     await fireEvent.press(screen.getByRole("radio", { name: /^It’s too far/ }));

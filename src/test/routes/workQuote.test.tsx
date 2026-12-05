@@ -98,7 +98,7 @@ describe("sending a quote", () => {
     await type("Labour (S$)", "999999");
     await press("Send quote");
     await confirm("Yes, send quote");
-    expect(await screen.findByText("HandySG couldn’t accept that quote. Please check the amounts and the note.")).toBeOnTheScreen();
+    expect(await screen.findByText("That total is more than HandySG allows for one quote. Please check the amounts.")).toBeOnTheScreen();
     expect(screen.getByLabelText("Labour (S$)").props.value).toBe("999999");
   });
 

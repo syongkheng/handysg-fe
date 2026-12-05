@@ -13,6 +13,7 @@ import { AddressPicker } from "@/features/jobs/AddressPicker";
 import { CancelJob } from "@/features/jobs/CancelJob";
 import { DoneDecision } from "@/features/jobs/DoneDecision";
 import { lastEvent } from "@/features/jobs/events";
+import { ReleasedNotice } from "@/features/jobs/ReleasedNotice";
 import { HandymanCard } from "@/features/jobs/HandymanCard";
 import { cancellationMessage, formatAddress, formatFee, formatPostedAt, handymanName, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, tradeName, whenLabel } from "@/features/jobs/jobFormat";
 import { QuoteSection, type QuoteAnswer } from "@/features/jobs/QuoteSection";
@@ -102,7 +103,8 @@ function JobDetail() {
   const pill = jobStatusPill(job);
   const editable = job.actions.includes("EDIT");
   const finished = isFinished(job.status);
-  const released = job.status === "OPEN" && lastEvent(job.events, "RELEASED", "ACCEPTED")?.type === "RELEASED";
+  const handover = job.status === "OPEN" ? lastEvent(job.events, "RELEASED", "ACCEPTED") : undefined;
+  const released = handover?.type === "RELEASED" ? handover : undefined;
   const trade = tradeName(job.trade).toLowerCase();
 
   function startEdit(field: EditField) {
@@ -223,11 +225,7 @@ function JobDetail() {
           Editing was closed, as this job can’t be edited now.
         </Notice>
       ) : null}
-      {released ? (
-        <Notice tone="info" title="Your handyman had to give up this job">
-          {`It’s open again for another ${trade}.`}
-        </Notice>
-      ) : null}
+      {released ? <ReleasedNotice event={released} trade={trade} /> : null}
 
       {job.status === "CANCELLED" ? (
         <Notice tone="info" title={pill.label}>

@@ -222,7 +222,13 @@ export function cancellationMessage(job: Pick<JobProgress, "trade" | "cancellati
       return mine ? "This job was closed." : `The ${trade}’s account was deleted, so this job was closed. You can post it again.`;
     case "CUSTOMER_ACCOUNT_DELETED":
       return mine ? "The customer’s account was deleted, so this job was closed." : "This job was closed.";
+    // Why an account was locked is private: the other side only hears that it can't carry on.
+    case "HANDYMAN_ACCOUNT_LOCKED":
+      return mine ? "This job was closed." : `Your ${trade} can’t carry on with this job, so it was closed. You can post it again.`;
+    case "CUSTOMER_ACCOUNT_LOCKED":
+      return mine ? "The customer can’t carry on with this job, so it was closed." : "This job was closed.";
   }
+  // Any reason this app doesn't know yet gets the general words.
   if (by === "CUSTOMER") return mine ? "The customer cancelled this job." : "You cancelled this job.";
   return "This job was cancelled.";
 }

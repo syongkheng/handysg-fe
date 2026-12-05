@@ -21,12 +21,12 @@ export const WHAT_WE_COLLECT: LegalSection = {
 
 export const WHO_SEES_ADDRESS: LegalSection = {
   title: "Who sees your address",
-  body: "Before anyone accepts your job, approved handymen of that trade can see your description, district, when you need them and the call-out fee, but not your address. We hide phone numbers, email addresses, postal codes and unit numbers typed into the description where we recognise them, though not every one. The handyman who accepts sees your address, unit number, full description and username until they mark the job done. They see them again if you say it isn’t done, and no longer if the job is cancelled or they give it up. If they tap Open in Maps, your postal code is sent to Google Maps.",
+  body: "Before anyone accepts your job, approved handymen of that trade can see your description, district, when you need them and the call-out fee, but not your address. We hide phone numbers, email addresses, postal codes and unit numbers typed into the description where we recognise them, though not every one. The handyman who accepts sees your address, unit number, full description and username until they mark the job done. They see them again if you say it isn’t done, and no longer if the job is cancelled or they give it up. A finished or cancelled job stays in their list with its district, time, amounts and your description, with those contact details hidden where we recognise them. They also see your answers to their quotes, your reason if you cancel and your note if you say it isn’t done. If they tap Open in Maps, your postal code is sent to Google Maps.",
 };
 
 export const WHAT_CUSTOMERS_SEE: LegalSection = {
   title: "What customers see about a handyman",
-  body: "When you accept a job, that customer can see your username, full name, trade, licence type and number, whether your name was checked against your licence, and how many jobs you’ve completed. Your full name and licence number are hidden from them once the job is completed or cancelled. They also see your quotes, arrival estimate and notes.",
+  body: "When you accept a job, that customer can see your username, full name, trade, licence type and number, whether your name was checked against your licence, and how many jobs you’ve completed. Your full name and licence number are hidden from them once the job is completed or cancelled. They also see your quotes, arrival estimate and notes, including your reason and note if you give up their job.",
 };
 
 export const PAYMENT: LegalSection = {
