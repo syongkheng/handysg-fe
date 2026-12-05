@@ -7,16 +7,22 @@ import { size, space, useTheme } from "@/theme";
 /**
  * A settings row that opens another page: label on the left, an optional current value
  * (e.g. "English") and a chevron on the right. Lives inside a SettingsGroup, which draws
- * the card and the lines between rows.
+ * the card and the lines between rows. Give `href`, or `onPress` when opening needs more
+ * than that (e.g. logging in first).
  */
-export function LinkRow({ label, value, href, tone = "text" }: { label: string; value?: string; href: Href; tone?: "text" | "danger" }) {
+export function LinkRow({
+  label,
+  value,
+  tone = "text",
+  ...target
+}: { label: string; value?: string; tone?: "text" | "danger" } & ({ href: Href; onPress?: never } | { href?: never; onPress: () => void })) {
   const router = useRouter();
   const { color } = useTheme();
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={value ? `${label}, ${value}` : label}
-      onPress={() => router.push(href)}
+      onPress={target.onPress ?? (() => router.push(target.href))}
       style={({ pressed }) => ({
         minHeight: size.tapTarget,
         flexDirection: "row",

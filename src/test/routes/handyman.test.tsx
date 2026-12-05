@@ -1,0 +1,757 @@
+// Route tests live outside src/app/: Expo Router would treat any file there as a screen.
+// The user is signed in the real way: a saved refresh token is exchanged on launch (authApi.refresh is
+// mocked), so the screen's getAccessToken() returns "access-1" and we can check it is sent.
+import { act, fireEvent, screen } from "@testing-library/react-native";
+import * as DocumentPicker from "expo-document-picker";
+import * as ImagePicker from "expo-image-picker";
+import { router } from "expo-router";
+import { renderRouter } from "expo-router/testing-library";
+import { ApiError } from "@/api/ApiError";
+import { authApi, type ApiUser } from "@/api/auth";
+import { handymanApi, type HandymanApplication } from "@/api/handyman";
+import { tokenStore } from "@/auth/tokenStore";
+import { clearHandymanCache } from "@/features/handyman/useHandymanApplications";
+import { tokens } from "@/test/authApiMock";
+import { appRoutes } from "./routes";
+
+jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
+jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMockFactory());
+jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn(), apply: jest.fn() } }));
+// The system pickers are native; a picked file becomes an expo-file-system File.
+jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn(), UIImagePickerPreferredAssetRepresentationMode: { Compatible: "compatible" } }));
+jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
+jest.mock("expo-file-system", () => ({
+  File: class {
+    size = 2048;
+    uri: string;
+    constructor(mockUri: string) {
+      this.uri = mockUri;
+    }
+  },
+}));
+const photos = ImagePicker.launchImageLibraryAsync as jest.Mock;
+const documents = DocumentPicker.getDocumentAsync as jest.Mock;
+const pickedPhoto = (over: object = {}) => ({ canceled: false, assets: [{ uri: "file:///cache/a1.jpg", fileName: "IMG_0001.jpg", mimeType: "image/jpeg", fileSize: 2_500_000, ...over }] });
+const pickedFile = (over: object = {}) => ({ canceled: false, assets: [{ uri: "file:///cache/licence.pdf", name: "licence.pdf", mimeType: "application/pdf", size: 340_000, ...over }] });
+const auth = authApi as jest.Mocked<typeof authApi>;
+const handyman = handymanApi as jest.Mocked<typeof handymanApi>;
+
+const PENDING: HandymanApplication = {
+  id: "Ap12abCD",
+  trade: "PLUMBER",
+  licenceType: "PUB",
+  licenceNo: "ABC-123",
+  status: "PENDING",
+  createdAt: "2026-12-03T09:02:03.004+08:00",
+  hasDocument: true,
+  rejectReason: null,
+  reviewedAt: null,
+  canReapply: false,
+};
+const application = (over: Partial<HandymanApplication> = {}): HandymanApplication => ({ ...PENDING, ...over });
+const REJECTED = application({ status: "REJECTED", rejectReason: "The photo is too blurry to read.", reviewedAt: "2026-12-04T10:00:00.000+08:00", canReapply: true });
+
+const LOCKSMITH = application({ id: "Lk12abCD", trade: "LOCKSMITH", licenceType: "NONE", licenceNo: null, hasDocument: false });
+
+async function signedIn(type: ApiUser["type"] = "CUSTOMER") {
+  await tokenStore.set("refresh-1");
+  auth.refresh.mockResolvedValue(tokens({ user: { ...tokens().user, type } }));
+}
+
+const open = () => renderRouter(appRoutes, { initialUrl: "/handyman" });
+
+beforeEach(async () => {
+  jest.clearAllMocks();
+  Object.values(auth).forEach((f) => f.mockReset());
+  auth.listAddresses.mockResolvedValue([]);
+  Object.values(handyman).forEach((f) => f.mockReset());
+  photos.mockReset();
+  documents.mockReset();
+  clearHandymanCache();
+  await tokenStore.clear();
+});
+
+describe("/handyman", () => {
+  it("asks a guest to log in, without calling the API", async () => {
+    await open();
+    expect(await screen.findByText("Log in to apply to be a handyman.")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
+    expect(screen).toHavePathname("/login");
+    expect(await screen.findByRole("header", { name: "Log in to apply to be a handyman" })).toBeOnTheScreen();
+    expect(handyman.applications).not.toHaveBeenCalled();
+  });
+
+  it.each(["TECHNICIAN", "ADMIN"] as const)("tells a %s account that only customers can apply, without calling the API", async (type) => {
+    await signedIn(type);
+    await open();
+    expect(await screen.findByText("Only customer accounts can apply to be a handyman.")).toBeOnTheScreen();
+    expect(handyman.applications).not.toHaveBeenCalled();
+  });
+
+  it("shows a pending application with its details, and goes back to Profile", async () => {
+    await signedIn();
+    handyman.applications.mockResolvedValue([PENDING]);
+    await open();
+    expect(await screen.findByText("Pending review")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Handyman applications" })).toBeOnTheScreen();
+    expect(screen.getByText("HandySG will review your application.")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Trade: Plumber")).toBeOnTheScreen();
+    expect(screen.getByLabelText("PUB licence number: ABC-123")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Date applied: 3 Dec 2026, 9:02am")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /^Apply again/ })).toBeNull();
+    expect(handyman.applications).toHaveBeenCalledWith("access-1", expect.anything());
+    await fireEvent.press(screen.getByRole("button", { name: "Back to Profile" }));
+    expect(screen).toHavePathname("/profile");
+  });
+
+  it.each([
+    ["APPROVED", "Approved"],
+    ["EXPIRED", "Expired"],
+  ] as const)("shows %s in words, without the pending line", async (status, label) => {
+    await signedIn();
+    handyman.applications.mockResolvedValue([application({ status })]);
+    await open();
+    expect(await screen.findByText(label)).toBeOnTheScreen();
+    expect(screen.queryByText("HandySG will review your application.")).toBeNull();
+    expect(screen.queryByText("Reason")).toBeNull();
+  });
+
+  it("shows why an application was rejected", async () => {
+    await signedIn();
+    handyman.applications.mockResolvedValue([REJECTED]);
+    await open();
+    expect(await screen.findByText("Rejected")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Reason: The photo is too blurry to read.")).toBeOnTheScreen();
+  });
+
+  it("leaves the reason out when a rejection has none", async () => {
+    await signedIn();
+    handyman.applications.mockResolvedValue([{ ...REJECTED, rejectReason: null }]);
+    await open();
+    expect(await screen.findByText("Rejected")).toBeOnTheScreen();
+    expect(screen.queryByText("Reason")).toBeNull();
+  });
+
+  it("shows no licence line for a locksmith", async () => {
+    await signedIn();
+    handyman.applications.mockResolvedValue([LOCKSMITH]);
+    await open();
+    expect(await screen.findByLabelText("Trade: Locksmith")).toBeOnTheScreen();
+    expect(screen.queryByText(/licence number/)).toBeNull();
+  });
+
+  it("shows a load failure with Try again, then the application", async () => {
+    await signedIn();
+    handyman.applications.mockRejectedValueOnce(new ApiError(0, "network_error", "Can't reach HandySG. Check your connection and try again."));
+    await open();
+    expect(await screen.findByText("Couldn’t load your applications")).toBeOnTheScreen();
+    expect(screen.getByText("Can't reach HandySG. Check your connection and try again.")).toBeOnTheScreen();
+    handyman.applications.mockResolvedValue([PENDING]);
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Pending review")).toBeOnTheScreen();
+    expect(screen.queryByText("Couldn’t load your applications")).toBeNull();
+  });
+});
+
+const trade = (name: "Plumber" | "Electrician" | "Locksmith") => screen.getByRole("radio", { name: new RegExp(`^${name}\\.`) });
+const submit = () => fireEvent.press(screen.getByRole("button", { name: "Submit application" }));
+
+/** The form: the page itself with nothing applied for, otherwise opened with the given application's "Apply again". */
+async function openForm(current?: HandymanApplication) {
+  await signedIn();
+  handyman.applications.mockResolvedValue(current ? [current] : []);
+  await open();
+  if (current) await fireEvent.press(await screen.findByRole("button", { name: /^Apply again/ }));
+  await screen.findByRole("button", { name: "Submit application" });
+}
+
+describe("/handyman application form", () => {
+  it("offers exactly the three trades, none picked", async () => {
+    await openForm();
+    expect(screen.getByRole("header", { name: "Apply to be a handyman" })).toBeOnTheScreen();
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    for (const name of ["Plumber", "Electrician", "Locksmith"] as const) expect(trade(name)).not.toBeChecked();
+    expect(screen.queryByLabelText(/licence number/)).toBeNull();
+  });
+
+  it("asks for a trade before sending anything, and clears that message once one is picked", async () => {
+    await openForm();
+    await submit();
+    expect(screen.getByText("Choose a trade.")).toBeOnTheScreen();
+    await fireEvent.press(trade("Locksmith"));
+    expect(screen.queryByText("Choose a trade.")).toBeNull();
+    expect(handyman.apply).not.toHaveBeenCalled();
+  });
+
+  it("asks plumbers for a PUB number and electricians for an EMA one, and locksmiths for none", async () => {
+    await openForm();
+    await fireEvent.press(trade("Plumber"));
+    expect(screen.getByLabelText("PUB licence number")).toBeOnTheScreen();
+    await submit();
+    expect(screen.getByText("Enter your PUB licence number.")).toBeOnTheScreen();
+    await fireEvent.press(trade("Electrician"));
+    expect(screen.queryByText("Enter your PUB licence number.")).toBeNull();
+    expect(screen.getByLabelText("EMA licence number")).toBeOnTheScreen();
+    await fireEvent.press(trade("Locksmith"));
+    expect(screen.queryByLabelText(/licence number/)).toBeNull();
+    expect(handyman.apply).not.toHaveBeenCalled();
+  });
+
+  it("reports a blank or too long number without cutting it", async () => {
+    await openForm();
+    await fireEvent.press(trade("Electrician"));
+    const field = screen.getByLabelText("EMA licence number");
+    await fireEvent.changeText(field, "   ");
+    await submit();
+    expect(screen.getByText("Enter your EMA licence number.")).toBeOnTheScreen();
+    await fireEvent.changeText(field, "A".repeat(65));
+    expect(screen.queryByText("Enter your EMA licence number.")).toBeNull();
+    await submit();
+    expect(screen.getByText("Use 64 characters or fewer.")).toBeOnTheScreen();
+    expect(field.props.value).toHaveLength(65);
+    expect(field.props.maxLength).toBeUndefined();
+    expect(handyman.apply).not.toHaveBeenCalled();
+  });
+
+  it("sends a locksmith's trade only, then shows the pending application", async () => {
+    await openForm();
+    handyman.apply.mockResolvedValue(LOCKSMITH);
+    await fireEvent.press(trade("Plumber"));
+    await fireEvent.changeText(screen.getByLabelText("PUB licence number"), "typed-earlier");
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    expect(handyman.apply).toHaveBeenCalledTimes(1);
+    expect(handyman.apply).toHaveBeenCalledWith({ trade: "LOCKSMITH" }, "access-1");
+    expect(await screen.findByText("Pending review")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Submit application" })).toBeNull();
+    expect(screen.queryByText(/licence number/)).toBeNull();
+  });
+
+  it("can't be sent twice while the request is running", async () => {
+    await openForm();
+    let answer: (a: HandymanApplication) => void = () => {};
+    handyman.apply.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    expect(screen.getByRole("button", { name: "Submit application" })).toBeBusy();
+    await submit();
+    expect(handyman.apply).toHaveBeenCalledTimes(1);
+    await act(async () => answer(LOCKSMITH));
+    expect(await screen.findByText("Pending review")).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["a network error", new ApiError(0, "network_error", "Can't reach HandySG. Check your connection and try again."), "Can't reach HandySG. Check your connection and try again."],
+    ["too many requests", new ApiError(429, "too_many_requests", "Too many requests."), "Too many attempts. Wait a few minutes and try again."],
+    ["no file storage", new ApiError(503, "storage_unavailable", "File uploads and downloads aren't available right now"), "File uploads and downloads aren't available right now"],
+    ["a refused account type", new ApiError(403, "forbidden_access", "Forbidden"), "Only customer accounts can apply to be a handyman."],
+    ["an unnamed bad request", new ApiError(400, "invalid_request", "Invalid request"), "HandySG couldn’t accept your application. Check your details and try again."],
+  ])("shows %s in a notice, keeps the choice and lets them send again", async (_what, error, message) => {
+    await openForm();
+    handyman.apply.mockRejectedValueOnce(error).mockResolvedValue(LOCKSMITH);
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+    expect(trade("Locksmith")).toBeChecked();
+    await submit();
+    expect(await screen.findByText("Pending review")).toBeOnTheScreen();
+  });
+
+  it("puts a refused trade under the trades, in plain words", async () => {
+    await openForm();
+    handyman.apply.mockRejectedValue(new ApiError(400, "invalid_request_trade", "Invalid format - trade", "trade", "format"));
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    expect(await screen.findByText("Choose a trade.")).toBeOnTheScreen();
+    expect(screen.queryByText(/Invalid format/)).toBeNull();
+  });
+
+  it("says the trade is already applied for when a 409 turns out to mean that, after showing nothing while reloading", async () => {
+    await openForm();
+    handyman.apply.mockRejectedValue(new ApiError(409, "conflict", "You have already applied for this trade"));
+    let answer: (a: HandymanApplication) => void = () => {};
+    handyman.applications.mockReturnValue(new Promise((resolve) => (answer = (a) => resolve([a]))));
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    expect(await screen.findByText("Loading your applications…")).toBeOnTheScreen();
+    expect(screen.queryByText("You’ve already applied for this trade")).toBeNull();
+    expect(screen.queryByText("Couldn’t send your application")).toBeNull();
+    await act(async () => answer(LOCKSMITH));
+    expect(await screen.findByText("You’ve already applied for this trade")).toBeOnTheScreen();
+    expect(screen.getByText("Pending review")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Submit application" })).toBeNull();
+  });
+
+  it("shows the server's reason for a 409 when that trade isn't held", async () => {
+    await openForm(REJECTED);
+    handyman.apply.mockRejectedValue(new ApiError(409, "conflict", "Your handyman profile is suspended"));
+    handyman.applications.mockResolvedValue([{ ...REJECTED, canReapply: false }]);
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    expect(await screen.findByText("Your handyman profile is suspended")).toBeOnTheScreen();
+    expect(screen.getByText("Couldn’t send your application")).toBeOnTheScreen();
+    expect(screen.queryByText("You’ve already applied for this trade")).toBeNull();
+  });
+
+  it("shows the load error, not the form, if the application can't be loaded after a 409", async () => {
+    await openForm();
+    handyman.apply.mockRejectedValue(new ApiError(409, "conflict", "You have already applied for this trade"));
+    handyman.applications.mockRejectedValue(new ApiError(0, "network_error", "offline"));
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    expect(await screen.findByText("Couldn’t load your applications")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Submit application" })).toBeNull();
+  });
+
+  it("lets a rejected applicant apply again, with their trade and number filled in", async () => {
+    await openForm(REJECTED);
+    expect(trade("Plumber")).toBeChecked();
+    expect(screen.getByLabelText("PUB licence number").props.value).toBe("ABC-123");
+    expect(screen.getByRole("header", { name: "Apply to be a handyman" })).toBeOnTheScreen();
+  });
+
+  it("offers no way to apply again when the server says they can't", async () => {
+    await signedIn();
+    handyman.applications.mockResolvedValue([{ ...REJECTED, canReapply: false }]);
+    await open();
+    expect(await screen.findByText("Rejected")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /^Apply again/ })).toBeNull();
+  });
+
+  it("can't change trade while sending", async () => {
+    await openForm();
+    handyman.apply.mockReturnValue(new Promise(() => {}));
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    for (const name of ["Plumber", "Electrician", "Locksmith"] as const) expect(trade(name)).toBeDisabled();
+    await fireEvent.press(trade("Plumber"));
+    expect(trade("Locksmith")).toBeChecked();
+  });
+
+  it("keeps a number and file per trade, filling in only the redone trade's number and never a file", async () => {
+    await openForm(REJECTED);
+    documents.mockResolvedValue(pickedFile());
+    await choose("Choose file");
+    expect(await screen.findByText("licence.pdf")).toBeOnTheScreen();
+
+    await fireEvent.press(trade("Electrician"));
+    expect(screen.getByLabelText("EMA licence number").props.value).toBe("");
+    expect(screen.queryByText("licence.pdf")).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText("EMA licence number"), "E-1");
+    await submit();
+    expect(screen.getByText("Add a photo or file of your licence.")).toBeOnTheScreen();
+    expect(handyman.apply).not.toHaveBeenCalled();
+
+    await fireEvent.press(trade("Plumber"));
+    expect(screen.getByLabelText("PUB licence number").props.value).toBe("ABC-123");
+    expect(screen.getByText("licence.pdf")).toBeOnTheScreen();
+    await fireEvent.press(trade("Electrician"));
+    expect(screen.getByLabelText("EMA licence number").props.value).toBe("E-1");
+  });
+
+  it("offers no way back to a list when nothing has been applied for", async () => {
+    await openForm();
+    expect(screen.queryByRole("button", { name: "Back to my applications" })).toBeNull();
+  });
+});
+
+const ELECTRICIAN = application({ id: "El12abCD", trade: "ELECTRICIAN", licenceType: "EMA", licenceNo: "E-9", status: "APPROVED" });
+const another = () => fireEvent.press(screen.getByRole("button", { name: "Apply for another trade" }));
+
+async function openList(...applications: HandymanApplication[]) {
+  await signedIn();
+  handyman.applications.mockResolvedValue(applications);
+  await open();
+  await screen.findByRole("header", { name: "Handyman applications" });
+  await screen.findAllByLabelText(/^Trade: /);
+}
+
+describe("/handyman with applications", () => {
+  it("shows one card per trade in the usual order, each with its own Apply again when allowed", async () => {
+    await openList(LOCKSMITH, ELECTRICIAN, REJECTED);
+    expect(screen.getAllByLabelText(/^Trade: /).map((n) => n.props.accessibilityLabel)).toEqual(["Trade: Plumber", "Trade: Electrician", "Trade: Locksmith"]);
+    expect(screen.getAllByRole("button", { name: /^Apply again/ })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Apply again as a plumber" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Submit application" })).toBeNull();
+  });
+
+  it("offers no other trade once all three are held", async () => {
+    await openList(PENDING, ELECTRICIAN, LOCKSMITH);
+    expect(screen.queryByRole("button", { name: "Apply for another trade" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Apply again/ })).toBeNull();
+  });
+
+  it("applies for another trade, with the held ones shown but not selectable, then returns to the list with both", async () => {
+    await openList(PENDING, ELECTRICIAN);
+    await another();
+    expect(screen.getByRole("header", { name: "Apply to be a handyman" })).toBeOnTheScreen();
+    expect(screen.getAllByRole("radio").map((n) => n.props.accessibilityLabel)).toEqual([
+      "Plumber. Application already in progress",
+      "Electrician. Already approved",
+      "Locksmith. No licence needed",
+    ]);
+    for (const name of ["Plumber", "Electrician"] as const) {
+      expect(trade(name)).toBeDisabled();
+      await fireEvent.press(trade(name));
+      expect(trade(name)).not.toBeChecked();
+    }
+    expect(trade("Locksmith")).toBeEnabled();
+    expect(screen.queryByLabelText(/licence number/)).toBeNull();
+    handyman.apply.mockResolvedValue(LOCKSMITH);
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    expect(await screen.findByLabelText("Trade: Locksmith")).toBeOnTheScreen();
+    expect(screen.getAllByLabelText(/^Trade: /)).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: "Submit application" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Apply for another trade" })).toBeNull();
+  });
+
+  it("leaves rejected and expired trades selectable, and greys out one that may not be redone", async () => {
+    await openList(REJECTED, application({ ...ELECTRICIAN, status: "EXPIRED", canReapply: true }), { ...LOCKSMITH, status: "REJECTED" });
+    await another();
+    expect(trade("Plumber")).toBeEnabled();
+    expect(trade("Electrician")).toBeEnabled();
+    expect(trade("Locksmith")).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "Locksmith. You can’t apply for this trade at the moment" })).toBeOnTheScreen();
+  });
+
+  it("lets go of the picked trade when a refresh shows it held, keeping the form and all three trades", async () => {
+    await openList(ELECTRICIAN);
+    await another();
+    await fireEvent.press(trade("Plumber"));
+    await fireEvent.changeText(screen.getByLabelText("PUB licence number"), "TYPED-1");
+    handyman.applications.mockResolvedValue([PENDING, ELECTRICIAN]);
+    await act(async () => router.push("/privacy"));
+    await act(async () => router.back());
+    expect(screen.getByRole("button", { name: "Submit application" })).toBeEnabled();
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(trade("Plumber")).not.toBeChecked();
+    expect(trade("Plumber")).toBeDisabled();
+    expect(screen.queryByLabelText(/licence number/)).toBeNull();
+    await submit();
+    expect(screen.getByText("Choose a trade.")).toBeOnTheScreen();
+    expect(handyman.apply).not.toHaveBeenCalled();
+  });
+
+  it("can't submit when a refresh leaves no trade open", async () => {
+    await openList(PENDING, ELECTRICIAN);
+    await another();
+    handyman.applications.mockResolvedValue([PENDING, ELECTRICIAN, LOCKSMITH]);
+    await act(async () => router.push("/privacy"));
+    await act(async () => router.back());
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "Submit application" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Back to my applications" })).toBeEnabled();
+  });
+
+  it("opens with nothing picked and the refused trade greyed after a 409", async () => {
+    await openList(ELECTRICIAN);
+    await another();
+    handyman.apply.mockRejectedValue(new ApiError(409, "conflict", "You have already applied for this trade"));
+    handyman.applications.mockResolvedValue([ELECTRICIAN, LOCKSMITH]);
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    expect(await screen.findByText("You’ve already applied for this trade")).toBeOnTheScreen();
+    await another();
+    expect(trade("Locksmith")).toBeDisabled();
+    for (const name of ["Plumber", "Electrician", "Locksmith"] as const) expect(trade(name)).not.toBeChecked();
+  });
+
+  it("keeps a rejection on show after applying for a different trade, with a rejected trade still offered", async () => {
+    await openList(REJECTED);
+    await another();
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(trade("Plumber")).not.toBeChecked();
+    handyman.apply.mockResolvedValue(LOCKSMITH);
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    expect(await screen.findByText("Pending review")).toBeOnTheScreen();
+    expect(screen.getByText("Rejected")).toBeOnTheScreen();
+  });
+
+  it("goes back to the list without sending, but not while sending", async () => {
+    await openList(PENDING);
+    await another();
+    await fireEvent.press(screen.getByRole("button", { name: "Back to my applications" }));
+    expect(screen.getByLabelText("Trade: Plumber")).toBeOnTheScreen();
+    expect(handyman.apply).not.toHaveBeenCalled();
+    await another();
+    handyman.apply.mockReturnValue(new Promise(() => {}));
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    expect(screen.getByRole("button", { name: "Back to my applications" })).toBeDisabled();
+  });
+
+  it.each([
+    ["from an empty list", [] as HandymanApplication[]],
+    ["from the list", [ELECTRICIAN]],
+  ])("a refresh on focus keeps the form opened %s, and what was entered", async (_what, before) => {
+    await signedIn();
+    handyman.applications.mockResolvedValue(before);
+    await open();
+    if (before.length) await fireEvent.press(await screen.findByRole("button", { name: "Apply for another trade" }));
+    await fireEvent.press(await screen.findByRole("radio", { name: /^Plumber\./ }));
+    await fireEvent.changeText(screen.getByLabelText("PUB licence number"), "TYPED-1");
+    // Another trade has since been applied for elsewhere.
+    handyman.applications.mockResolvedValue([LOCKSMITH, ...before]);
+    const calls = handyman.applications.mock.calls.length;
+    await act(async () => router.push("/privacy"));
+    await act(async () => router.back());
+    expect(handyman.applications.mock.calls.length).toBeGreaterThan(calls);
+    expect(trade("Plumber")).toBeChecked();
+    expect(trade("Locksmith")).toBeDisabled();
+    expect(screen.getByLabelText("PUB licence number").props.value).toBe("TYPED-1");
+    expect(screen.getByRole("button", { name: "Back to my applications" })).toBeOnTheScreen();
+  });
+
+  it("a 409 arriving after the page has gone reloads nothing", async () => {
+    await openForm();
+    let refuse: (e: Error) => void = () => {};
+    handyman.apply.mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)));
+    await fireEvent.press(trade("Locksmith"));
+    await submit();
+    await fireEvent.press(screen.getByRole("button", { name: "Back to Profile" }));
+    expect(await screen.findByRole("link", { name: "Apply to be a handyman" })).toBeOnTheScreen();
+    const calls = handyman.applications.mock.calls.length;
+    await act(async () => refuse(new ApiError(409, "conflict", "You have already applied for this trade")));
+    expect(handyman.applications).toHaveBeenCalledTimes(calls);
+  });
+
+  it("says the trade is already applied for when a timed-out upload is sent again", async () => {
+    await openForm();
+    documents.mockResolvedValue(pickedFile());
+    await fireEvent.press(trade("Plumber"));
+    await fireEvent.changeText(screen.getByLabelText("PUB licence number"), "ABC-123");
+    await fireEvent.press(screen.getByRole("button", { name: "Choose file" }));
+    await screen.findByText("licence.pdf");
+    handyman.apply
+      .mockRejectedValueOnce(new ApiError(0, "timeout", "HandySG is taking too long to respond. Try again."))
+      .mockRejectedValueOnce(new ApiError(409, "conflict", "You have already applied for this trade"));
+    await submit();
+    expect(await screen.findByText("HandySG is taking too long to respond. Try again.")).toBeOnTheScreen();
+    handyman.applications.mockResolvedValue([PENDING]);
+    await submit();
+    expect(await screen.findByText("You’ve already applied for this trade")).toBeOnTheScreen();
+    expect(screen.getByText("Pending review")).toBeOnTheScreen();
+  });
+});
+
+const choose = (name: "Choose photo" | "Choose file") => fireEvent.press(screen.getByRole("button", { name }));
+const number = () => screen.getByLabelText("PUB licence number");
+
+async function plumberForm() {
+  await openForm();
+  await fireEvent.press(trade("Plumber"));
+  await fireEvent.changeText(number(), "  ABC-123  ");
+}
+
+describe("/handyman licence file", () => {
+  it("is asked of plumbers and electricians only", async () => {
+    await openForm();
+    expect(screen.queryByText("Licence document")).toBeNull();
+    await fireEvent.press(trade("Electrician"));
+    expect(screen.getByText("Licence document")).toBeOnTheScreen();
+    expect(screen.getByText("One JPG, PNG or PDF, up to 10 MB.")).toBeOnTheScreen();
+    await fireEvent.press(trade("Locksmith"));
+    expect(screen.queryByText("Licence document")).toBeNull();
+  });
+
+  it("is required: both missing things are pointed out and nothing is sent", async () => {
+    await openForm();
+    await fireEvent.press(trade("Plumber"));
+    await submit();
+    expect(screen.getByText("Enter your PUB licence number.")).toBeOnTheScreen();
+    expect(screen.getByText("Add a photo or file of your licence.")).toBeOnTheScreen();
+    expect(handyman.apply).not.toHaveBeenCalled();
+  });
+
+  it("takes a photo from the library as a compatible, re-encoded image, then sends it as a file with the trimmed number", async () => {
+    await plumberForm();
+    photos.mockResolvedValue(pickedPhoto());
+    handyman.apply.mockResolvedValue(PENDING);
+    await choose("Choose photo");
+    expect(photos).toHaveBeenCalledWith({ mediaTypes: ["images"], preferredAssetRepresentationMode: "compatible", quality: 0.9 });
+    expect(await screen.findByText("IMG_0001.jpg")).toBeOnTheScreen();
+    expect(screen.getByText("2.4 MB")).toBeOnTheScreen();
+    await submit();
+    expect(handyman.apply).toHaveBeenCalledWith({ trade: "PLUMBER", licenceNo: "ABC-123", licenceFile: expect.objectContaining({ uri: "file:///cache/a1.jpg" }) }, "access-1");
+    expect(await screen.findByText("Pending review")).toBeOnTheScreen();
+  });
+
+  it("takes a PDF from Files, and can remove it again", async () => {
+    await plumberForm();
+    documents.mockResolvedValue(pickedFile());
+    await choose("Choose file");
+    expect(documents).toHaveBeenCalledWith({ type: ["image/jpeg", "image/png", "application/pdf"], copyToCacheDirectory: true, base64: false });
+    expect(await screen.findByText("licence.pdf")).toBeOnTheScreen();
+    expect(screen.getByText("332 KB")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Remove licence file" }));
+    expect(screen.queryByText("licence.pdf")).toBeNull();
+    expect(screen.getByRole("button", { name: "Choose file" })).toBeOnTheScreen();
+  });
+
+  it("changes nothing when the picker is closed", async () => {
+    await plumberForm();
+    documents.mockResolvedValue({ canceled: true, assets: null });
+    await choose("Choose file");
+    expect(screen.getByText("One JPG, PNG or PDF, up to 10 MB.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Choose file" })).toBeEnabled();
+  });
+
+  it.each([
+    ["a photo that stayed HEIC", "Choose photo", () => photos.mockResolvedValue(pickedPhoto({ uri: "file:///cache/a1.heic", mimeType: "image/heic" })), "That photo couldn’t be turned into a JPG or PNG. Choose another photo, or a file."],
+    ["another kind of file", "Choose file", () => documents.mockResolvedValue(pickedFile({ name: "cv.docx", uri: "file:///cache/cv.docx", mimeType: "application/msword" })), "Choose a JPG, PNG or PDF file."],
+    ["a file over 10 MB", "Choose file", () => documents.mockResolvedValue(pickedFile({ size: 10 * 1024 * 1024 + 1 })), "Choose a file of 10 MB or smaller."],
+    ["an empty file", "Choose file", () => documents.mockResolvedValue(pickedFile({ size: 0 })), "That file is empty. Choose another one."],
+    ["a picker that fails", "Choose photo", () => photos.mockRejectedValue(new Error("boom")), "Couldn’t open that. Try again, or choose another one."],
+  ] as const)("refuses %s with a clear message", async (_what, button, arrange, message) => {
+    await plumberForm();
+    arrange();
+    await choose(button);
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Remove licence file" })).toBeNull();
+  });
+
+  it("accepts a file of exactly 10 MB, and goes by the extension when no type is given", async () => {
+    await plumberForm();
+    documents.mockResolvedValue(pickedFile({ size: 10 * 1024 * 1024, mimeType: undefined }));
+    await choose("Choose file");
+    expect(await screen.findByText("10.0 MB")).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["mandatory", "Add a photo or file of your licence."],
+    ["format", "Choose a JPG, PNG or PDF file."],
+    ["length", "Choose a file of 10 MB or smaller."],
+  ])("shows the server's %s complaint about the file in plain words, keeping the number and the file", async (kind, message) => {
+    await plumberForm();
+    documents.mockResolvedValue(pickedFile());
+    await choose("Choose file");
+    handyman.apply.mockRejectedValue(new ApiError(400, "invalid_request_licenceFile", `Invalid ${kind} - licenceFile`, "licenceFile", kind));
+    await submit();
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+    expect(screen.getByText("licence.pdf")).toBeOnTheScreen();
+    expect(number().props.value).toBe("  ABC-123  ");
+  });
+
+  it.each([
+    ["mandatory", "Enter your PUB licence number."],
+    ["length", "Use 64 characters or fewer."],
+    ["format", "Check your licence number."],
+  ])("shows the server's %s complaint about the number on its field", async (kind, message) => {
+    await plumberForm();
+    documents.mockResolvedValue(pickedFile());
+    await choose("Choose file");
+    handyman.apply.mockRejectedValue(new ApiError(400, "invalid_request_licenceNo", `Invalid ${kind} - licenceNo`, "licenceNo", kind));
+    await submit();
+    expect(await screen.findByText(message)).toBeOnTheScreen();
+    expect(screen.queryByText(/Invalid/)).toBeNull();
+  });
+
+  it("keeps the number and the file when sending fails, so it can be sent again", async () => {
+    await plumberForm();
+    documents.mockResolvedValue(pickedFile());
+    await choose("Choose file");
+    handyman.apply.mockRejectedValueOnce(new ApiError(0, "timeout", "HandySG is taking too long to respond. Try again.")).mockResolvedValue(PENDING);
+    await submit();
+    expect(await screen.findByText("HandySG is taking too long to respond. Try again.")).toBeOnTheScreen();
+    expect(screen.getByText("licence.pdf")).toBeOnTheScreen();
+    await submit();
+    expect(await screen.findByText("Pending review")).toBeOnTheScreen();
+    expect(handyman.apply).toHaveBeenCalledTimes(2);
+  });
+
+  it("needs a new file when applying again", async () => {
+    await openForm(REJECTED);
+    await submit();
+    expect(screen.getByText("Add a photo or file of your licence.")).toBeOnTheScreen();
+    expect(handyman.apply).not.toHaveBeenCalled();
+  });
+});
+
+const openProfile = () => renderRouter(appRoutes, { initialUrl: "/profile" });
+
+describe("Profile's handyman row", () => {
+  it("invites a guest, sends them to log in, and makes no request", async () => {
+    await openProfile();
+    await fireEvent.press(await screen.findByRole("link", { name: "Apply to be a handyman" }));
+    expect(screen).toHavePathname("/login");
+    expect(await screen.findByRole("header", { name: "Log in to apply to be a handyman" })).toBeOnTheScreen();
+    expect(handyman.applications).not.toHaveBeenCalled();
+  });
+
+  it.each(["TECHNICIAN", "ADMIN"] as const)("isn't shown to a %s account", async (type) => {
+    await signedIn(type);
+    await openProfile();
+    expect(await screen.findByText("tan_ah_kow")).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: /handyman/i })).toBeNull();
+    expect(handyman.applications).not.toHaveBeenCalled();
+  });
+
+  it("invites a customer who hasn't applied, and shows the new status after they do", async () => {
+    await signedIn();
+    handyman.applications.mockResolvedValue([]);
+    handyman.apply.mockResolvedValue(LOCKSMITH);
+    await openProfile();
+    await fireEvent.press(await screen.findByRole("link", { name: "Apply to be a handyman" }));
+    expect(screen).toHavePathname("/handyman");
+    await fireEvent.press(await screen.findByRole("radio", { name: /^Locksmith\./ }));
+    // From here the server would answer with the application, but Profile mustn't have to wait for it.
+    handyman.applications.mockReturnValue(new Promise(() => {}));
+    await submit();
+    expect(await screen.findByText("Pending review")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Back to Profile" }));
+    expect(screen).toHavePathname("/profile");
+    expect(await screen.findByRole("link", { name: "Locksmith application, Pending review" })).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: "Apply to be a handyman" })).toBeNull();
+  });
+
+  it.each([
+    ["PENDING", "Pending review"],
+    ["APPROVED", "Approved"],
+    ["REJECTED", "Rejected"],
+    ["EXPIRED", "Expired"],
+  ] as const)("shows %s in words and opens the applications", async (status, label) => {
+    await signedIn();
+    handyman.applications.mockResolvedValue([application({ status })]);
+    await openProfile();
+    await fireEvent.press(await screen.findByRole("link", { name: `Plumber application, ${label}` }));
+    expect(screen).toHavePathname("/handyman");
+    expect(screen.queryByRole("link", { name: "Apply to be a handyman" })).toBeNull();
+  });
+
+  it("has a row per trade applied for, in the usual order", async () => {
+    await signedIn();
+    handyman.applications.mockResolvedValue([LOCKSMITH, ELECTRICIAN, REJECTED]);
+    await openProfile();
+    await screen.findByRole("link", { name: "Plumber application, Rejected" });
+    expect(screen.getAllByRole("link", { name: / application, / }).map((n) => n.props.accessibilityLabel)).toEqual([
+      "Plumber application, Rejected",
+      "Electrician application, Approved",
+      "Locksmith application, Pending review",
+    ]);
+    expect(screen.queryByRole("link", { name: "Apply to be a handyman" })).toBeNull();
+    await fireEvent.press(screen.getByRole("link", { name: "Electrician application, Approved" }));
+    expect(screen).toHavePathname("/handyman");
+  });
+
+  it("is neutral while loading", async () => {
+    await signedIn();
+    handyman.applications.mockReturnValue(new Promise(() => {}));
+    await openProfile();
+    expect(await screen.findByRole("link", { name: "Handyman application" })).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: "Apply to be a handyman" })).toBeNull();
+  });
+
+  it("says it couldn't load, without inviting, and leaves the rest of Profile working", async () => {
+    await signedIn();
+    handyman.applications.mockRejectedValue(new ApiError(0, "network_error", "offline"));
+    await openProfile();
+    expect(await screen.findByRole("link", { name: "Handyman application, Couldn’t load" })).toBeOnTheScreen();
+    expect(screen.queryByRole("link", { name: "Apply to be a handyman" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Log out" })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("link", { name: "Export my data" }));
+    expect(screen).toHavePathname("/account/export");
+  });
+});

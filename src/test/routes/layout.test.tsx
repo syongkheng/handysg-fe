@@ -4,6 +4,8 @@ import { renderRouter } from "expo-router/testing-library";
 import { getConnectivity } from "@/api/connectivity";
 import { appRoutes } from "./routes";
 
+// Profile loads the handyman applications.
+jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn(() => Promise.resolve([])), apply: jest.fn() } }));
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
 const getConnectivityMock = getConnectivity as jest.MockedFunction<typeof getConnectivity>;
 
@@ -54,6 +56,27 @@ describe("App routes", () => {
     expect(screen).toHavePathname("/data-usage");
     await fireEvent.press(await screen.findByRole("button", { name: "Back to Profile" }));
     expect(screen).toHavePathname("/profile");
+  });
+
+  it("says in the Data Usage Guide only what is true today, including what applicants give", async () => {
+    await renderRouter(appRoutes, { initialUrl: "/data-usage" });
+    expect(
+      await screen.findByText(
+        "Your username, email and password, the addresses you save, and the details you add to a job. If you apply to be a handyman, we also collect the trades you apply for and, for plumbers and electricians, your licence numbers and copies of your licences.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Handymen can’t accept jobs in the app yet, so none of them can see your address.")).toBeOnTheScreen();
+    expect(
+      screen.getByText("Your addresses are encrypted. Your password is stored only as a one-way hash. Licence documents are kept in private storage and opened only through short-lived links."),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Who sees your handyman application" })).toBeOnTheScreen();
+    expect(
+      screen.getByText("HandySG staff who review handyman applications can see your username, email, trade, licence number and licence file. What they view and decide is recorded."),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Where it is kept" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Your choices" })).toBeOnTheScreen();
+    expect(screen.queryByRole("header", { name: "Contacting your handyman" })).toBeNull();
+    expect(screen.queryByText(/chat|photos|phone/i)).toBeNull();
   });
 
   it("opens the Language page from Profile with English selected", async () => {

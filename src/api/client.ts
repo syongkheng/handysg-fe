@@ -13,13 +13,15 @@ interface ErrorBody {
   code: string;
   message: string;
   fieldName?: string;
+  typeOfError?: string;
 }
 
 export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
 export interface RequestOptions {
+  /** Sent as JSON, except a FormData (file uploads), which is sent as multipart. */
   body?: unknown;
-  /** Defaults to 15 s. Slow mobile networks are common; don't go much lower. */
+  /** Defaults to 15 s (60 s for a FormData upload). Slow mobile networks are common; don't go much lower. */
   timeoutMs?: number;
   /** Lets a screen cancel the request when it unmounts. */
   signal?: AbortSignal;
@@ -30,6 +32,8 @@ export interface RequestOptions {
 }
 
 export const DEFAULT_TIMEOUT_MS = 15_000;
+/** Uploads carry files of several MB over mobile networks. */
+export const UPLOAD_TIMEOUT_MS = 60_000;
 
 /**
  * Renews the session when the access token has expired. SessionProvider registers it: given the
@@ -76,12 +80,16 @@ export async function request<T>(method: HttpMethod, path: string, opts: Request
 async function send<T>(method: HttpMethod, path: string, opts: RequestOptions): Promise<T> {
   const url = `${opts.baseUrl ?? env.apiUrl}${path.startsWith("/") ? path : `/${path}`}`;
 
+  // fetch writes a multipart body's Content-Type itself (it carries the boundary), so we must not.
+  const multipart = opts.body instanceof FormData;
+  const json = opts.body !== undefined && !multipart;
+
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  }, opts.timeoutMs ?? (multipart ? UPLOAD_TIMEOUT_MS : DEFAULT_TIMEOUT_MS));
   const onCallerAbort = () => controller.abort();
   opts.signal?.addEventListener("abort", onCallerAbort);
   // An already-aborted signal never fires "abort", so cancel up front instead of sending the request.
@@ -93,10 +101,10 @@ async function send<T>(method: HttpMethod, path: string, opts: RequestOptions): 
       method,
       headers: {
         Accept: "application/json",
-        ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(json ? { "Content-Type": "application/json" } : {}),
         ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}),
       },
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: multipart ? (opts.body as FormData) : json ? JSON.stringify(opts.body) : undefined,
       signal: controller.signal,
     });
   } catch (err) {
@@ -124,7 +132,7 @@ async function send<T>(method: HttpMethod, path: string, opts: RequestOptions): 
   }
 
   const data = envelope?.data;
-  if (isErrorBody(data)) throw new ApiError(res.status, data.code, data.message, data.fieldName);
+  if (isErrorBody(data)) throw new ApiError(res.status, data.code, data.message, data.fieldName, data.typeOfError);
   // 500s carry a generic, already user-safe string from the backend.
   if (res.status >= 500 && typeof data === "string" && data) throw new ApiError(res.status, CLIENT_ERROR.server, data);
   throw new ApiError(res.status, CLIENT_ERROR.badResponse, MESSAGES.badResponse);

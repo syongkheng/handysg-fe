@@ -14,6 +14,32 @@ describe("OptionCard", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("can't be chosen while disabled, and says so", async () => {
+    const onPress = jest.fn();
+    await renderWithTheme(<OptionCard title="Stored" hint="h" selected={false} onPress={onPress} disabled />);
+    const radio = screen.getByRole("radio", { name: "Stored. h" });
+    expect(radio).toBeDisabled();
+    await fireEvent.press(radio);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it.each(["light", "dark"] as const)("looks disabled in %s: muted fill and title, dashed border", async (theme) => {
+    await renderWithTheme(<OptionCard title="Stored" hint="Why not." selected={false} onPress={jest.fn()} disabled />, { preference: theme });
+    expect(StyleSheet.flatten(screen.getByRole("radio", { name: "Stored. Why not." }).props.style)).toMatchObject({
+      borderStyle: "dashed",
+      borderColor: color[theme].borderStrong,
+      backgroundColor: color[theme].surfaceMuted,
+    });
+    for (const text of ["Stored", "Why not."]) expect(StyleSheet.flatten(screen.getByText(text).props.style).color).toBe(color[theme].textMuted);
+  });
+
+  it("keeps a disabled selection recognisable, in grey", async () => {
+    await renderWithTheme(<OptionCard title="Stored" hint="h" selected onPress={jest.fn()} disabled />);
+    const radio = screen.getByRole("radio", { name: "Stored. h" });
+    expect(radio).toBeChecked();
+    expect(StyleSheet.flatten(radio.props.style)).toMatchObject({ borderWidth: 2, borderColor: color.light.textMuted, backgroundColor: color.light.surfaceMuted });
+  });
+
   it("shows the selected state: checked, 2px primary border on primary-subtle", async () => {
     await renderWithTheme(<OptionCard title="Readable" hint="h" selected onPress={jest.fn()} />);
     const radio = screen.getByRole("radio", { name: "Readable. h" });

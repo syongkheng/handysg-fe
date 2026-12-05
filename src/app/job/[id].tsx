@@ -188,7 +188,7 @@ function JobDetail() {
 
       {job.status === "CANCELLED" ? (
         <Notice tone="info" title="Cancelled">
-          This job was cancelled. No technician can accept it.
+          This job was cancelled. No handyman can accept it.
         </Notice>
       ) : (
         <Card>
@@ -247,7 +247,7 @@ function JobDetail() {
             <AppText weight={600}>{whenLabel(job)}</AppText>
             {job.urgency === "URGENT" ? (
               <AppText variant="xs" tone="textMuted">
-                Urgent jobs go to nearby technicians on standby. The 24h standby rate is part of their quote.
+                Urgent jobs go to nearby handymen on standby. The 24h standby rate is part of their quote.
               </AppText>
             ) : null}
           </Card>
@@ -269,7 +269,7 @@ function JobDetail() {
               <AppText tone="textMuted">{`Singapore ${job.address.postalCode}`}</AppText>
             </View>
             <AppText variant="xs" tone="textMuted">
-              Only the technician who accepts this job sees the address, and only until the job is done.
+              Only the handyman who accepts this job sees the address, and only until the job is done.
             </AppText>
           </Card>
         )}
@@ -282,7 +282,7 @@ function JobDetail() {
             <AppText weight={600}>{formatFee(job.callOutFeeCents)}</AppText>
           </View>
           <AppText variant="xs" tone="textMuted">
-            The repair cost is quoted by the technician. You approve it before any work starts.
+            The repair cost is quoted by the handyman. You approve it before any work starts.
           </AppText>
         </Card>
       </EditableSection>

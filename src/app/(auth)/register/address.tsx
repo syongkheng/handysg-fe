@@ -301,7 +301,7 @@ export default function RegisterAddressStep() {
             </View>
             <AppText variant="xs" tone="textMuted">
               {a.floor && a.unit
-              ? `Shown to your technician as #${padFloor(a.floor)}-${a.unit}`
+              ? `Shown to your handyman as #${padFloor(a.floor)}-${a.unit}`
               : a.landed
                 ? "Optional for landed property. Fill in both if your home has one."
                 : "As in #05-123: floor 05, unit 123."}
@@ -312,7 +312,7 @@ export default function RegisterAddressStep() {
       ) : null}
 
       <Notice tone="info" title="Who sees your address">
-        Only the technician who accepts your job, and only until the job is done. It’s stored encrypted.
+        Only the handyman who accepts your job, and only until the job is done. It’s stored encrypted.
       </Notice>
 
       {serverError && !serverError.field ? <Notice title="Couldn’t save your address">{serverError.message}</Notice> : null}

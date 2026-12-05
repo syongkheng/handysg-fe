@@ -3,6 +3,8 @@ import RootLayout from "@/app/_layout";
 import NotFoundScreen from "@/app/+not-found";
 import TabsLayout from "@/app/(tabs)/_layout";
 import HomeScreen from "@/app/(tabs)/index";
+import AdminScreen from "@/app/(tabs)/admin";
+import AdminApplicationScreen from "@/app/admin/[id]";
 import JobsScreen from "@/app/(tabs)/jobs";
 import ProfileScreen from "@/app/(tabs)/profile";
 import WalletScreen from "@/app/(tabs)/wallet";
@@ -17,6 +19,7 @@ import ExportScreen from "@/app/account/export";
 import DeleteAccountScreen from "@/app/account/delete";
 import BookScreen from "@/app/book/[trade]";
 import AddressesScreen from "@/app/addresses";
+import HandymanScreen from "@/app/handyman";
 import JobDetailScreen from "@/app/job/[id]";
 import PrivacyScreen from "@/app/privacy";
 import DataUsageScreen from "@/app/data-usage";
@@ -30,6 +33,7 @@ export const appRoutes = {
   "(tabs)/jobs": JobsScreen,
   "(tabs)/wallet": WalletScreen,
   "(tabs)/profile": ProfileScreen,
+  "(tabs)/admin": AdminScreen,
   "(auth)/_layout": AuthLayout,
   "(auth)/login": LoginScreen,
   "(auth)/register/index": RegisterPasswordStep,
@@ -40,7 +44,9 @@ export const appRoutes = {
   "account/delete": DeleteAccountScreen,
   "book/[trade]": BookScreen,
   addresses: AddressesScreen,
+  handyman: HandymanScreen,
   "job/[id]": JobDetailScreen,
+  "admin/[id]": AdminApplicationScreen,
   diagnostics: DiagnosticsScreen,
   privacy: PrivacyScreen,
   "data-usage": DataUsageScreen,

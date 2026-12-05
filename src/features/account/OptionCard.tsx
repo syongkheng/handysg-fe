@@ -6,7 +6,9 @@ import { radius, size, space, useTheme } from "@/theme";
 /**
  * Design system "Option card": title text-base/600 over a hint text-xs muted; selected = 2px primary
  * border on primary-subtle. Used as a radio inside a radiogroup. `trailing` goes on the right, e.g. an
- * edit pencil (its own button, separate from selecting the card).
+ * edit pencil (its own button, separate from selecting the card). `disabled` blocks choosing it and
+ * greys it out (muted fill and text, dashed border); the hint should then say why, unless that's
+ * obvious, as while the form is being sent.
  */
 export function OptionCard({
   title,
@@ -14,18 +16,23 @@ export function OptionCard({
   selected,
   onPress,
   trailing,
+  disabled = false,
 }: {
   title: string;
   hint: string;
   selected: boolean;
   onPress: () => void;
   trailing?: ReactNode;
+  disabled?: boolean;
 }) {
   const { color } = useTheme();
+  // A selected card stays recognisable when disabled: its thicker border and dot, in grey.
+  const mark = disabled ? (selected ? color.textMuted : color.borderStrong) : selected ? color.primary : undefined;
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      accessibilityState={{ checked: selected, disabled }}
+      disabled={disabled}
       accessibilityLabel={`${title}. ${hint}`}
       onPress={onPress}
       style={{
@@ -35,8 +42,9 @@ export function OptionCard({
         padding: space[4],
         borderRadius: radius.lg,
         borderWidth: selected ? 2 : 1,
-        borderColor: selected ? color.primary : color.border,
-        backgroundColor: selected ? color.primarySubtle : color.surface,
+        borderStyle: disabled ? "dashed" : "solid",
+        borderColor: mark ?? color.border,
+        backgroundColor: disabled ? color.surfaceMuted : selected ? color.primarySubtle : color.surface,
       }}
     >
       <View
@@ -46,17 +54,19 @@ export function OptionCard({
           marginTop: space[1] / 2,
           borderRadius: radius.full,
           borderWidth: 2,
-          borderColor: selected ? color.primary : color.borderStrong,
+          borderColor: mark ?? color.borderStrong,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
         {selected ? (
-          <View style={{ width: space[2], height: space[2], borderRadius: radius.full, backgroundColor: color.primary }} />
+          <View style={{ width: space[2], height: space[2], borderRadius: radius.full, backgroundColor: mark }} />
         ) : null}
       </View>
       <View style={{ flex: 1, gap: space[1] }}>
-        <AppText weight={600}>{title}</AppText>
+        <AppText weight={600} tone={disabled ? "textMuted" : "text"}>
+          {title}
+        </AppText>
         <AppText variant="xs" tone="textMuted">
           {hint}
         </AppText>

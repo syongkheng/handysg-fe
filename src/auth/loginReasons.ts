@@ -9,12 +9,14 @@ export const LOGIN_REASONS: readonly string[] = [
   "see your notifications",
   "save your service address",
   "see your jobs",
-  "see your jobs, quotes and technician updates",
+  "see your jobs, quotes and handyman updates",
   "see your jobs and quotes",
   "see your wallet and credits",
   "manage your account and addresses",
   "manage your addresses",
   "book a job",
+  "apply to be a handyman",
+  "review handyman applications",
   // After the session expired (SessionProvider): "Log in to continue".
   "continue",
 ];

@@ -69,7 +69,7 @@ describe("Sign-up step 4: address", () => {
     await renderRouter(appRoutes, { initialUrl: URL });
     await type("Floor", "5");
     await type("Unit", "123");
-    expect(await screen.findByText("Shown to your technician as #05-123")).toBeOnTheScreen();
+    expect(await screen.findByText("Shown to your handyman as #05-123")).toBeOnTheScreen();
   });
 
   it("landed property makes floor and unit optional, and line 1 is in capitals", async () => {

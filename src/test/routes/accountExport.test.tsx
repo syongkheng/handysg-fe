@@ -11,6 +11,8 @@ import { tokenStore } from "@/auth/tokenStore";
 import { tokens } from "@/test/authApiMock";
 import { appRoutes } from "./routes";
 
+// Profile loads the handyman applications.
+jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn(() => Promise.resolve([])), apply: jest.fn() } }));
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
 jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMockFactory());
 jest.mock("@/api/account", () => ({
@@ -55,6 +57,7 @@ describe("Export my data", () => {
     expect(screen.getByRole("radio", { name: /^Readable\./ })).toBeChecked();
     expect(screen.getByRole("radio", { name: /^As HandySG stores it\./ })).not.toBeChecked();
     expect(screen.getByText("This can take a while")).toBeOnTheScreen();
+    expect(screen.getByText(/A large export may arrive as several emails\./)).toBeOnTheScreen();
   });
 
   it("requests a Readable export with the access token, then confirms where it was sent", async () => {
@@ -64,7 +67,7 @@ describe("Export my data", () => {
     await fireEvent.press(await emailButton());
     expect(account.requestExport).toHaveBeenCalledWith("READABLE", "access-1");
     expect(await screen.findByText("Export requested")).toBeOnTheScreen();
-    expect(screen.getByText(/will email it to t\*\*\*@gmail\.com/)).toBeOnTheScreen();
+    expect(screen.getByText(/will email it to t\*\*\*@gmail\.com\. A large one may arrive as several emails\./)).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Email my data" })).toBeNull();
     expect(screen.queryByRole("radio", { name: /^Readable\./ })).toBeNull();
   });

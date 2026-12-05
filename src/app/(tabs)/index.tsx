@@ -62,7 +62,7 @@ export default function HomeScreen() {
         ) : (
           <SignInPrompt
             title="Track your jobs"
-            reason="see your jobs, quotes and technician updates"
+            reason="see your jobs, quotes and handyman updates"
             onLogIn={() => router.push({ pathname: "/login", params: { reason: "see your jobs" } })}
           />
         )}

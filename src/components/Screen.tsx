@@ -17,19 +17,21 @@ export interface ScreenProps {
   footer?: ReactNode;
   /** Draw the footer edge to edge, without the side padding (a bottom action bar with its own background and border). */
   footerFlush?: boolean;
+  /** Pages with a field low down: iOS scrolls it clear of the keyboard. */
+  keyboardInsets?: boolean;
   /** Space between the screen's direct children. Defaults to space-4; use space-6 or more between separate sections. */
   gap?: number;
 }
 
 /** A screen's outer frame: color-bg background, safe areas, and the 20px (space-5) side padding. */
-export function Screen({ children, scroll = true, edges = ["top", "bottom", "left", "right"], header, footer, footerFlush = false, gap = space[4] }: ScreenProps) {
+export function Screen({ children, scroll = true, edges = ["top", "bottom", "left", "right"], header, footer, footerFlush = false, keyboardInsets = false, gap = space[4] }: ScreenProps) {
   const { color } = useTheme();
   const content = { padding: space[5], gap } as const;
 
   const body = (
     <SafeAreaView edges={header ? edges.filter((e) => e !== "top") : edges} style={{ flex: 1, backgroundColor: color.bg }}>
       {scroll ? (
-        <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={keyboardInsets}>
           {children}
         </ScrollView>
       ) : (

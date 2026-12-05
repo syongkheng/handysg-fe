@@ -89,4 +89,13 @@ describe("DangerDialog", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Cancel job" }));
     expect(p.onConfirm).toHaveBeenCalledTimes(1);
   });
+
+  it.each(["light", "dark"] as const)("tone 'primary' makes the confirm button blue in %s mode, and still confirms", async (preference) => {
+    const p = props({ tone: "primary", confirmLabel: "Approve" });
+    await renderWithTheme(<DangerDialog {...p} />, { preference });
+    expect(fill("Approve")).toBe(color[preference].primary);
+    expect(fill("Cancel")).toBe(color[preference].surface);
+    await fireEvent.press(screen.getByRole("button", { name: "Approve" }));
+    expect(p.onConfirm).toHaveBeenCalledTimes(1);
+  });
 });
