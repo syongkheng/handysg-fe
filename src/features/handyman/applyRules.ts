@@ -2,6 +2,7 @@ import { ApiError } from "@/api/ApiError";
 import type { HandymanApplication, LicenceType } from "@/api/handyman";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { TRADES, type Trade, type TradeId } from "@/features/home/trades";
+import { countLetters } from "./letters";
 import { FILE_MESSAGES } from "./licenceFile";
 
 /** Which licence each trade needs (the backend's LICENCE_TYPE_BY_TRADE). Locksmiths have none. */
@@ -32,10 +33,13 @@ export const LICENCE_NO_MAX = 64;
 export const REAL_NAME_MIN = 2;
 export const REAL_NAME_MAX = 100;
 /**
- * Control characters, line breaks and text-direction overrides, which the backend refuses in a name.
- * Spelt out as ranges: not every JavaScript engine the app runs on knows \p{…}.
+ * Characters a name may not hold: controls, line breaks, text-direction overrides, broken surrogate
+ * pairs, and invisible or formatting characters (zero-width space, soft hyphen, BOM, blank fillers,
+ * tags). Zero-width joiner and non-joiner (U+200C, U+200D) and variation selectors are left alone:
+ * real names in several scripts need them.
+ * The backend refuses the same (Handyman.validator.ts).
  */
-const NOT_IN_A_NAME = /[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u2028-\u202E\u2066-\u2069]/;
+const NOT_IN_A_NAME = /[\u0000-\u001F\u007F-\u009F\u00AD\u034F\u0600-\u0605\u061C\u06DD\u070F\u0890\u0891\u08E2\u115F\u1160\u17B4\u17B5\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\u2800\u3164\uD800-\uDFFF\uFEFF\uFFA0\uFFF0-\uFFFB\u{110BD}\u{110CD}\u{13430}-\u{1343F}\u{1BCA0}-\u{1BCA3}\u{1D173}-\u{1D17A}\u{E0000}-\u{E007F}]/u;
 
 /** What's wrong with the form: under a field, or `form` for the notice above the button. */
 export interface ApplyErrors {
@@ -50,13 +54,15 @@ const CHOOSE_TRADE = "Choose a trade.";
 const ENTER_NAME = "Enter your full name.";
 const NAME_LENGTH = `Use ${REAL_NAME_MIN} to ${REAL_NAME_MAX} characters.`;
 const NAME_CHARACTERS = "That name has characters that can’t be used. Type it again.";
+const NAME_LETTERS = `Enter your full name, with at least ${REAL_NAME_MIN} letters.`;
 
 function nameProblem(realName: string): string | undefined {
   const name = realName.trim();
   if (!name) return ENTER_NAME;
   if (NOT_IN_A_NAME.test(name)) return NAME_CHARACTERS;
   const length = [...name].length;
-  return length < REAL_NAME_MIN || length > REAL_NAME_MAX ? NAME_LENGTH : undefined;
+  if (length < REAL_NAME_MIN || length > REAL_NAME_MAX) return NAME_LENGTH;
+  return countLetters(name) < REAL_NAME_MIN ? NAME_LETTERS : undefined;
 }
 
 const enterNumber = (licence: LicenceType) => `Enter your ${licence} licence number.`;
