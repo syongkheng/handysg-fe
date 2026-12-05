@@ -93,6 +93,8 @@ export const authApi = {
   updateAddress: (id: string, address: SgAddress, label: string, token: string | null) =>
     api.patch<SavedAddress>(`/address/${encodeURIComponent(id)}`, { address, label }, { token }),
   listAddresses: (token: string | null, signal?: AbortSignal) => api.get<SavedAddress[]>("/address", { token, signal }),
+  /** Removes one of the user's addresses; returns the rest (default first, maybe none). If it was the default, the oldest left takes over. */
+  deleteAddress: (id: string, token: string | null) => api.delete<SavedAddress[]>(`/address/${encodeURIComponent(id)}`, { token }),
   /** Makes this address the default; returns the updated list (default first). */
   setDefaultAddress: (id: string, token: string | null) => api.post<SavedAddress[]>(`/address/${encodeURIComponent(id)}/default`, undefined, { token }),
   lookupPostalCode: (postalCode: string, signal?: AbortSignal) =>

@@ -45,6 +45,7 @@ export const authApiMockFactory = () => ({
     // Home and Profile load saved addresses on every render; default to none (jest.clearAllMocks keeps this).
     listAddresses: jest.fn(() => Promise.resolve([])),
     setDefaultAddress: jest.fn(),
+    deleteAddress: jest.fn(),
     lookupPostalCode: jest.fn(),
   },
 });

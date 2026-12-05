@@ -75,7 +75,7 @@ function Addresses() {
   return (
     <>
       <View style={{ gap: space[2] }}>
-        <AppText tone="textMuted">Your default address is shown on Home and picked first when you book. Tap another to make it the default, or the pencil to edit it.</AppText>
+        <AppText tone="textMuted">Your default address is shown on Home and picked first when you book. Tap another to make it the default, or the pencil to edit or delete it.</AppText>
       </View>
       <View accessibilityRole="radiogroup" accessibilityLabel="Default address" style={{ gap: space[3] }}>
         {list.addresses.map((a) => (

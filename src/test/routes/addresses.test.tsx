@@ -10,6 +10,7 @@ import { getConnectivity } from "@/api/connectivity";
 import { jobsApi } from "@/api/jobs";
 import { tokenStore } from "@/auth/tokenStore";
 import { tokens } from "@/test/authApiMock";
+import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { appRoutes } from "./routes";
 
 // Profile loads the handyman applications.
@@ -254,5 +255,54 @@ describe("Profile: Addresses group", () => {
     await fireEvent.press(await screen.findByRole("link", { name: /^Your addresses/ }));
     expect(await screen.findByRole("header", { name: "Your addresses" })).toBeOnTheScreen();
     expect(screen).toHavePathname("/addresses");
+  });
+});
+
+describe("Deleting an address", () => {
+  const confirm = async () => {
+    await waitFor(() => expect(screen.getByRole("button", { name: "Yes, delete" })).toBeEnabled(), { timeout: CONFIRM_ARM_MS * 4 });
+    await press("Yes, delete");
+  };
+  const openEdit = async () => {
+    await signIn();
+    await open();
+    await fireEvent.press(await screen.findByRole("button", { name: "Edit Office" }));
+    await screen.findByRole("button", { name: "Delete address" });
+  };
+
+  it("asks first, and keeping it changes nothing", async () => {
+    await openEdit();
+    await press("Delete address");
+    expect(screen.getByRole("header", { name: "Delete “Office”?" })).toBeOnTheScreen();
+    // The scrim shares the name; the button is the last.
+    await fireEvent.press(screen.getAllByRole("button", { name: "Keep address" }).at(-1)!);
+    expect(auth.deleteAddress).not.toHaveBeenCalled();
+  });
+
+  it("deletes on confirming and goes back to the shorter list", async () => {
+    await openEdit();
+    auth.deleteAddress.mockResolvedValue([HOME]);
+    auth.listAddresses.mockResolvedValue([HOME]);
+    await press("Delete address");
+    await confirm();
+    expect(auth.deleteAddress).toHaveBeenCalledWith("AdOffc01", "access-1");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Edit Office" })).toBeNull());
+    expect(screen.getByRole("button", { name: "Edit Home" })).toBeOnTheScreen();
+  });
+
+  it("stays and says why when it fails", async () => {
+    await openEdit();
+    auth.deleteAddress.mockRejectedValue(new ApiError(0, "network_error", "Can't reach HandySG."));
+    await press("Delete address");
+    await confirm();
+    expect(await screen.findByText("Couldn’t delete the address")).toBeOnTheScreen();
+  });
+
+  it("isn't offered for a new address", async () => {
+    await signIn();
+    await open();
+    await press("Add a new address");
+    await screen.findByRole("button", { name: "Save address" });
+    expect(screen.queryByRole("button", { name: "Delete address" })).toBeNull();
   });
 });
