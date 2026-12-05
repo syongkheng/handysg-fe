@@ -6,6 +6,7 @@ import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
+import { StyleSheet } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import RootLayout, { unstable_settings } from "@/app/_layout";
 import { authApi, type ApiUser } from "@/api/auth";
@@ -13,6 +14,7 @@ import { handymanApi, type HandymanApplication } from "@/api/handyman";
 import { tokenStore } from "@/auth/tokenStore";
 import { clearHandymanCache } from "@/features/handyman/useHandymanApplications";
 import { tokens } from "@/test/authApiMock";
+import { color, size } from "@/theme/tokens.generated";
 import { appRoutes } from "./routes";
 
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
@@ -761,14 +763,14 @@ const APPROVED_PLUMBER = approved();
 const APPROVED_ELECTRICIAN = approved({ ...ELECTRICIAN, reviewedAt: "2026-12-04T23:30:00.000+08:00" });
 const APPROVED_LOCKSMITH = approved({ ...LOCKSMITH, status: "APPROVED", reviewedAt: "2026-12-05T10:00:00.000+08:00" });
 const OFFLINE = new ApiError(0, "network_error", "Can't reach HandySG. Check your connection and try again.");
-const card = (name: string) => screen.getByRole("button", { name: `${name}, Approved` });
-const cards = () => screen.queryAllByRole("button", { name: /, Approved$/ });
+const badge = (name: string) => screen.getByRole("button", { name: `${name}, approved` });
+const badges = () => screen.queryAllByRole("button", { name: /, approved$/ });
 const refocus = async () => {
   await act(async () => router.push("/privacy"));
   await act(async () => router.back());
 };
 
-describe("Profile's approved trade cards", () => {
+describe("Profile's approved trade badges", () => {
   async function profileWith(...applications: HandymanApplication[]) {
     await signedIn();
     handyman.applications.mockResolvedValue(applications);
@@ -776,19 +778,19 @@ describe("Profile's approved trade cards", () => {
     await screen.findByText("tan_ah_kow");
   }
 
-  it("shows a card per approved trade in the usual order, and keeps the rest as rows", async () => {
+  it("shows a badge per approved trade in the usual order, and keeps the rest as rows", async () => {
     await profileWith(APPROVED_LOCKSMITH, REJECTED, APPROVED_ELECTRICIAN);
     await screen.findByRole("link", { name: "Plumber application, Rejected" });
-    expect(cards().map((n) => n.props.accessibilityLabel)).toEqual(["Electrician, Approved", "Locksmith, Approved"]);
+    expect(badges().map((n) => n.props.accessibilityLabel)).toEqual(["Electrician, approved", "Locksmith, approved"]);
     expect(screen.queryByRole("link", { name: /(Electrician|Locksmith) application/ })).toBeNull();
     expect(screen.queryByRole("link", { name: "Apply for another trade" })).toBeNull();
     expect(screen.queryByText(/Licensed/)).toBeNull();
   });
 
-  it.each(["PENDING", "REJECTED", "EXPIRED"] as const)("gives a %s application no card", async (status) => {
+  it.each(["PENDING", "REJECTED", "EXPIRED"] as const)("gives a %s application no badge", async (status) => {
     await profileWith(application({ status }));
     await screen.findByRole("link", { name: /^Plumber application, / });
-    expect(cards()).toHaveLength(0);
+    expect(badges()).toHaveLength(0);
   });
 
   it("offers one row to apply for another trade when everything applied for is approved", async () => {
@@ -799,8 +801,8 @@ describe("Profile's approved trade cards", () => {
 
   it("has no handyman group once all three are approved", async () => {
     await profileWith(APPROVED_PLUMBER, APPROVED_ELECTRICIAN, APPROVED_LOCKSMITH);
-    await screen.findByRole("button", { name: "Plumber, Approved" });
-    expect(cards()).toHaveLength(3);
+    await screen.findByRole("button", { name: "Plumber, approved" });
+    expect(badges()).toHaveLength(3);
     expect(screen.queryByRole("header", { name: "Handyman" })).toBeNull();
     expect(screen.queryByRole("link", { name: /handyman|application|another trade/i })).toBeNull();
   });
@@ -811,22 +813,38 @@ describe("Profile's approved trade cards", () => {
     ["Locksmith", "/handyman/locksmith"],
   ])("opens the %s details and comes back to Profile", async (name, path) => {
     await profileWith(APPROVED_PLUMBER, APPROVED_ELECTRICIAN, APPROVED_LOCKSMITH);
-    await fireEvent.press(await screen.findByRole("button", { name: `${name}, Approved` }));
+    await fireEvent.press(await screen.findByRole("button", { name: `${name}, approved` }));
     expect(screen).toHavePathname(path);
     expect(await screen.findByRole("header", { name })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Back to Profile" }));
     expect(screen).toHavePathname("/profile");
-    expect(card(name)).toBeOnTheScreen();
+    expect(badge(name)).toBeOnTheScreen();
   });
 
-  it("keeps the last known cards when a refresh fails", async () => {
+  it("draws a small success pill naming the trade inside a 44px button, with a focus ring on the pill", async () => {
     await profileWith(APPROVED_PLUMBER);
-    await screen.findByRole("button", { name: "Plumber, Approved" });
+    const button = await screen.findByRole("button", { name: "Plumber, approved" });
+    expect(StyleSheet.flatten(button.props.style)).toMatchObject({ minHeight: size.tapTarget, minWidth: size.tapTarget });
+    expect(button.props.hitSlop).toBeUndefined();
+    expect(screen.getByText("Plumber")).toBeOnTheScreen();
+    expect(screen.queryByText("Approved")).toBeNull();
+    const pill = () => StyleSheet.flatten(screen.getByText("Plumber").parent!.props.style);
+    expect(pill().backgroundColor).toBe(color.light.successSubtle);
+    expect(pill().outlineWidth).toBeUndefined();
+    await fireEvent(button, "focus");
+    expect(pill()).toMatchObject({ outlineWidth: 3, outlineColor: color.light.focusRing });
+    await fireEvent(button, "blur");
+    expect(pill().outlineWidth).toBeUndefined();
+  });
+
+  it("keeps the last known badges when a refresh fails", async () => {
+    await profileWith(APPROVED_PLUMBER);
+    await screen.findByRole("button", { name: "Plumber, approved" });
     handyman.applications.mockRejectedValue(OFFLINE);
     const calls = handyman.applications.mock.calls.length;
     await refocus();
     expect(handyman.applications.mock.calls.length).toBeGreaterThan(calls);
-    expect(card("Plumber")).toBeOnTheScreen();
+    expect(badge("Plumber")).toBeOnTheScreen();
     expect(screen.queryByRole("link", { name: /Couldn’t load/ })).toBeNull();
   });
 });

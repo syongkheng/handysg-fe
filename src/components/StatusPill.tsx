@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { View, type StyleProp, type ViewStyle } from "react-native";
 import { radius, size, space, useTheme, type ThemeColors } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon, type IconName } from "./Icon";
@@ -14,25 +14,28 @@ const toneTokens: Record<PillTone, { bg: keyof ThemeColors; fg: keyof ThemeColor
 };
 
 /** Short status noun on a tinted pill. Always has words, so colour is never the only signal. */
-export function StatusPill({ label, tone = "neutral", icon }: { label: string; tone?: PillTone; icon?: IconName }) {
+export function StatusPill({ label, tone = "neutral", icon, style }: { label: string; tone?: PillTone; icon?: IconName; style?: StyleProp<ViewStyle> }) {
   const { color } = useTheme();
   const t = toneTokens[tone];
   return (
     <View
-      style={{
-        alignSelf: "flex-start",
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space[1],
-        backgroundColor: color[t.bg],
-        borderRadius: radius.full,
-        paddingVertical: space[1],
-        // 4px × 10px is the pill recipe in the design-system README; 10 sits between space-2 and space-3.
-        paddingHorizontal: 10,
-      }}
+      style={[
+        {
+          alignSelf: "flex-start",
+          flexDirection: "row",
+          alignItems: "center",
+          gap: space[1],
+          backgroundColor: color[t.bg],
+          borderRadius: radius.full,
+          paddingVertical: space[1],
+          // 4px × 10px is the pill recipe in the design-system README; 10 sits between space-2 and space-3.
+          paddingHorizontal: 10,
+        },
+        style,
+      ]}
     >
       {icon ? <Icon name={icon} size={size.iconXs} color={color[t.fg]} /> : null}
-      <AppText variant="xs" weight={600} tone={t.fg}>
+      <AppText variant="xs" weight={600} tone={t.fg} style={{ flexShrink: 1 }}>
         {label}
       </AppText>
     </View>

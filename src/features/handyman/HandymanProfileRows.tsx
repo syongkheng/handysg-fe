@@ -9,11 +9,11 @@ import { SettingsGroup } from "@/features/settings/SettingsGroup";
 import { space } from "@/theme";
 import { APPLICATION_STATUS } from "./applicationStatus";
 import { openTrades } from "./applyRules";
-import { ApprovedTradeCard } from "./ApprovedTradeCard";
+import { ApprovedTradeBadge } from "./ApprovedTradeBadge";
 import { useHandymanApplications } from "./useHandymanApplications";
 
 /**
- * Profile's handyman section. Each approved trade gets a card that opens its details. Below, the way
+ * Profile's handyman section. Each approved trade gets a badge that opens its details. Below, the way
  * into /handyman: guests are invited to apply and sent to log in first; customers see the invitation,
  * a row per application that isn't approved, or, with only approvals, a way to apply for another
  * trade while one is open. Other account types see nothing.
@@ -46,9 +46,11 @@ export function HandymanProfileRows() {
   return (
     <>
       {approved.length > 0 ? (
-        <View style={{ gap: space[3] }}>
+        // No row gap: each badge's 44px box already spaces wrapped lines. The negative margin takes
+        // back some of that invisible padding, so the badges sit close under the name.
+        <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space[2], marginVertical: -space[2] }}>
           {approved.map(({ trade }) => (
-            <ApprovedTradeCard key={trade.id} trade={trade} onPress={() => router.push({ pathname: "/handyman/[trade]", params: { trade: trade.id.toLowerCase() } })} />
+            <ApprovedTradeBadge key={trade.id} trade={trade} onPress={() => router.push({ pathname: "/handyman/[trade]", params: { trade: trade.id.toLowerCase() } })} />
           ))}
         </View>
       ) : null}
