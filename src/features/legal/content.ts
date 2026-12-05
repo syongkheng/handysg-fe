@@ -36,7 +36,7 @@ export const MESSAGES: LegalSection = {
 
 export const JOB_UPDATES: LegalSection = {
   title: "Updates about your jobs",
-  body: "We tell you about changes to your jobs and new messages with notifications in the app and by email. These emails name only the trade and ask you to open the app. You can’t turn them off yet.",
+  body: "We tell you about changes to your jobs and new messages with notifications in the app and by email. These emails name only the trade and ask you to open the app. You can’t turn them off yet. We also email a handyman when staff suspend or reinstate them.",
 };
 
 export const PROBLEM_REPORTS: LegalSection = {
