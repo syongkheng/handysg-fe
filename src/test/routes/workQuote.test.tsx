@@ -113,3 +113,18 @@ describe("sending a quote", () => {
     expect(screen.queryByLabelText("Labour (S$)")).toBeNull();
   });
 });
+
+describe("a declined extra quote", () => {
+  const events = [
+    { type: "QUOTE_SENT" as const, by: "HANDYMAN" as const, reasonCode: null, note: null, at: "2026-11-22T11:48:00+08:00" },
+    { type: "QUOTE_DECLINED" as const, by: "CUSTOMER" as const, reasonCode: null, note: null, at: "2026-11-22T11:50:00+08:00" },
+  ];
+
+  it("is said while the work goes on, and not once it's marked done", async () => {
+    await open(handymanJob({ status: "IN_PROGRESS", events, actions: ["DONE"] }));
+    expect(screen.getByText("Your quote was declined")).toBeOnTheScreen();
+    screen.unmount();
+    await open(handymanJob({ status: "DONE", events, actions: [] }));
+    expect(screen.queryByText("Your quote was declined")).toBeNull();
+  });
+});

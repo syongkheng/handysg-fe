@@ -17,7 +17,8 @@ export function AssignedJob({ job }: { job: HandymanJob }) {
   const quote = job.quote ?? job.approvedQuote;
   const notDone = job.status === "IN_PROGRESS" ? lastEvent(job.events, "NOT_DONE", "DONE") : undefined;
   const answered = lastEvent(job.events, "QUOTE_SENT", "QUOTE_DECLINED", "QUOTE_APPROVED");
-  const declined = !isFinished(job.status) && answered?.type === "QUOTE_DECLINED";
+  // Old news once the work is marked done.
+  const declined = !isFinished(job.status) && job.status !== "DONE" && answered?.type === "QUOTE_DECLINED";
   const travelLater = job.visitStatus === "NONE" && ["ACCEPTED", "QUOTED", "CONFIRMED"].includes(job.status) && !job.actions.includes("ON_THE_WAY") && job.urgency === "SCHEDULED" && !!job.scheduledDate && job.scheduledDate > sgDate();
 
   return (
