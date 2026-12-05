@@ -26,16 +26,20 @@ const tokens = (n = 1): AuthTokens => ({
     email: "t***@gmail.com",
     emailVerified: true,
     status: "ACTIVE",
+    ageStatus: "OK",
     createdAt: "2026-11-21T00:00:00.000Z",
   },
 });
 
-const SIGNED_IN_USER = { publicId: "aZ3kP9qL", username: "tan_ah_kow", type: "CUSTOMER" };
+const SIGNED_IN_USER = { publicId: "aZ3kP9qL", username: "tan_ah_kow", type: "CUSTOMER", ageStatus: "OK" };
 
 const wrapper = (initialSession?: Session) =>
   function Wrapper({ children }: { children: ReactNode }) {
     return <SessionProvider initialSession={initialSession}>{children}</SessionProvider>;
   };
+
+/** Log-in is opened a tick after the session is dropped. */
+const tick = () => act(() => new Promise<void>((done) => setTimeout(done, 5)));
 
 const useBoth = () => ({ session: useSession(), actions: useSessionActions() });
 
@@ -79,7 +83,7 @@ describe("SessionProvider restore on launch", () => {
 
   it("skips the restore when an initial session is given", async () => {
     await store.set("saved-refresh");
-    const initial: Session = { status: "signedIn", user: { publicId: "x", username: "u", type: "CUSTOMER" } };
+    const initial: Session = { status: "signedIn", user: { publicId: "x", username: "u", type: "CUSTOMER", ageStatus: "OK" } };
     const { result } = await renderHook(useBoth, { wrapper: wrapper(initial) });
     await act(async () => {});
     expect(store.get).not.toHaveBeenCalled();
@@ -249,6 +253,7 @@ describe("renewing an expired access token (API client 401)", () => {
     expect(result.current.session).toEqual({ status: "guest" });
     expect(result.current.actions.getAccessToken()).toBeNull();
     await expect(store.get()).resolves.toBeNull();
+    await tick();
     expect(push).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith(EXPIRED_LOGIN);
   });
@@ -272,6 +277,7 @@ describe("renewing an expired access token (API client 401)", () => {
     expect(result.current.session).toEqual({ status: "signedIn", user: SIGNED_IN_USER });
     expect(result.current.actions.getAccessToken()).toBe("access-1");
     await expect(store.get()).resolves.toBe("refresh-1");
+    await tick();
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -299,6 +305,7 @@ describe("renewing an expired access token (API client 401)", () => {
     });
     expect(refresh).not.toHaveBeenCalled();
     expect(result.current.session).toEqual({ status: "guest" });
+    await tick();
     expect(push).toHaveBeenCalledWith(EXPIRED_LOGIN);
   });
 
@@ -315,6 +322,7 @@ describe("renewing an expired access token (API client 401)", () => {
       await both;
     });
     expect(refresh).toHaveBeenCalledTimes(1);
+    await tick();
     expect(push).toHaveBeenCalledTimes(1);
   });
 
@@ -325,6 +333,7 @@ describe("renewing an expired access token (API client 401)", () => {
     await act(async () => {
       await api.get("/a", { token: "access-1" }).catch(() => {});
     });
+    await tick();
     expect(push).toHaveBeenCalledTimes(1);
     // A second call sent with access-1 before the expiry answers 401 only now.
     unauthorized();
@@ -333,6 +342,7 @@ describe("renewing an expired access token (API client 401)", () => {
       err = await api.get("/b", { token: "access-1" }).catch((e) => e);
     });
     expect(err).toMatchObject({ httpStatus: 401 });
+    await tick();
     expect(push).toHaveBeenCalledTimes(1);
   });
 
@@ -360,5 +370,45 @@ describe("renewing an expired access token (API client 401)", () => {
     expect(err).toMatchObject({ httpStatus: 401 });
     expect(refresh).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a call turned down for the account's age", () => {
+  async function signedIn() {
+    const { result } = await renderHook(useBoth, { wrapper: wrapper() });
+    await act(() => result.current.actions.signIn(tokens()));
+    return result;
+  }
+  const refuse = (code: string) =>
+    jest.spyOn(globalThis, "fetch").mockImplementation(async () => ({ ok: false, status: 403, json: async () => ({ data: { code, message: "no" } }) }) as Response);
+  const call = (token: string) => act(() => api.get("/jobs", { token }).catch(() => {}) as Promise<void>);
+  const ageStatus = (session: Session) => (session.status === "signedIn" ? session.user.ageStatus : session.status);
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    ["dob_required", "REQUIRED"],
+    ["under_age", "BLOCKED"],
+    ["forbidden_access", "OK"],
+  ])("403 %s leaves the session %s", async (code, expected) => {
+    const result = await signedIn();
+    refuse(code);
+    await call("access-1");
+    expect(ageStatus(result.current.session)).toBe(expected);
+  });
+
+  it("ignores an answer to someone else's token", async () => {
+    const result = await signedIn();
+    refuse("dob_required");
+    await call("another");
+    expect(ageStatus(result.current.session)).toBe("OK");
+  });
+
+  it("updateUser takes in a fresh copy of the same user only", async () => {
+    const result = await signedIn();
+    await act(async () => result.current.actions.updateUser({ ...tokens().user, id: "someone", ageStatus: "BLOCKED" }));
+    expect(ageStatus(result.current.session)).toBe("OK");
+    await act(async () => result.current.actions.updateUser({ ...tokens().user, ageStatus: "BLOCKED" }));
+    expect(ageStatus(result.current.session)).toBe("BLOCKED");
   });
 });

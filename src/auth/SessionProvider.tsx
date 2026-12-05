@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { router } from "expo-router";
 import { ApiError } from "@/api/ApiError";
-import { authApi, type ApiUser, type AuthTokens } from "@/api/auth";
-import { setSessionRecovery } from "@/api/client";
+import { authApi, type AgeStatus, type ApiUser, type AuthTokens } from "@/api/auth";
+import { setAgeGateListener, setSessionRecovery } from "@/api/client";
 import { tokenStore } from "./tokenStore";
 
 export type UserType = "CUSTOMER" | "TECHNICIAN" | "ADMIN";
@@ -11,6 +11,8 @@ export interface SessionUser {
   publicId: string;
   username: string;
   type: UserType;
+  /** Anything but "OK" shuts the app behind the date of birth page (see src/app/_layout.tsx). */
+  ageStatus: AgeStatus;
 }
 
 /**
@@ -26,14 +28,16 @@ interface SessionActions {
   signOut: () => Promise<void>;
   /** The current access token, for authenticated API calls. Null when signed out. */
   getAccessToken: () => string | null;
+  /** Takes in a fresh copy of the signed-in user. Ignored if it is someone else's. */
+  updateUser: (user: ApiUser) => void;
 }
 
 const GUEST: Session = { status: "guest" };
 const SessionContext = createContext<Session>(GUEST);
 const noop = async () => {};
-const ActionsContext = createContext<SessionActions>({ signIn: noop, signOut: noop, getAccessToken: () => null });
+const ActionsContext = createContext<SessionActions>({ signIn: noop, signOut: noop, getAccessToken: () => null, updateUser: () => {} });
 
-const toSessionUser = (u: ApiUser): SessionUser => ({ publicId: u.id, username: u.username, type: u.type });
+const toSessionUser = (u: ApiUser): SessionUser => ({ publicId: u.id, username: u.username, type: u.type, ageStatus: u.ageStatus });
 
 /**
  * Holds the session. The refresh token is kept in secure storage (tokenStore); on launch it is
@@ -75,6 +79,16 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
     };
   }, [initialSession, apply]);
 
+  // Asks to log in again after a session expires. Pushed a tick after the app has re-rendered as a
+  // guest: from the date of birth page, log-in is only reachable then, and the redirect off that
+  // page (src/app/_layout.tsx) would otherwise replace it.
+  const [expiries, setExpiries] = useState(0);
+  useEffect(() => {
+    if (!expiries) return;
+    const timer = setTimeout(() => router.push({ pathname: "/login", params: { reason: "continue", expired: "1" } }), 0);
+    return () => clearTimeout(timer);
+  }, [expiries]);
+
   // Renewing an expired access token (registered with the API client, which calls it on a 401).
   // Calls that expire together share one renewal: the server rotates the refresh token, so a second
   // concurrent refresh with the old one would be refused.
@@ -86,7 +100,7 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
       ownTokens.current = new Set();
       setSession(GUEST);
       await tokenStore.clear().catch(() => {});
-      router.push({ pathname: "/login", params: { reason: "continue", expired: "1" } });
+      setExpiries((n) => n + 1);
     };
     setSessionRecovery(async (rejected) => {
       // Already signed out (e.g. a late 401 after the session expired): log-in is already open.
@@ -117,6 +131,21 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
     return () => setSessionRecovery(null);
   }, [initialSession, apply]);
 
+  // A call turned down for the account's age: the open session is out of date, so shut the app.
+  useEffect(() => {
+    setAgeGateListener((token, code) => {
+      // Only for a call from this log-in, never a late answer to someone else's.
+      if (!ownTokens.current.has(token)) return;
+      const ageStatus = code === "under_age" ? "BLOCKED" : "REQUIRED";
+      setSession((s) => (s.status === "signedIn" && s.user.ageStatus !== ageStatus ? { status: "signedIn", user: { ...s.user, ageStatus } } : s));
+    });
+    return () => setAgeGateListener(null);
+  }, []);
+
+  const updateUser = useCallback((user: ApiUser) => {
+    setSession((s) => (s.status === "signedIn" && s.user.publicId === user.id ? { status: "signedIn", user: toSessionUser(user) } : s));
+  }, []);
+
   const signOut = useCallback(async () => {
     const saved = await tokenStore.get().catch(() => null);
     accessToken.current = null;
@@ -126,7 +155,10 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
     if (saved) await authApi.logout(saved).catch(() => {});
   }, []);
 
-  const actions = useMemo<SessionActions>(() => ({ signIn: (tokens) => apply(tokens), signOut, getAccessToken: () => accessToken.current }), [apply, signOut]);
+  const actions = useMemo<SessionActions>(
+    () => ({ signIn: (tokens) => apply(tokens), signOut, getAccessToken: () => accessToken.current, updateUser }),
+    [apply, signOut, updateUser],
+  );
 
   return (
     <ActionsContext.Provider value={actions}>

@@ -78,16 +78,16 @@ describe("Verify (log-in)", () => {
 });
 
 describe("Verify (sign-up)", () => {
-  it("shows step 3 of 4, then a correct code signs in and moves on to the address step", async () => {
+  it("shows step 4 of 5, then a correct code signs in and moves on to the address step", async () => {
     api.verifyOtp.mockResolvedValue(tokens());
     await renderRouter(appRoutes, { initialUrl: REGISTER_URL });
     expect(await screen.findByRole("header", { name: "Check your email" })).toBeOnTheScreen();
-    expect(screen.getByText("Step 3 of 4")).toBeOnTheScreen();
+    expect(screen.getByText("Step 4 of 5")).toBeOnTheScreen();
     await fireEvent.changeText(await codeInput(), "654321");
     expect(api.verifyOtp).toHaveBeenCalledWith("ch_reg1", "654321");
     expect(await screen.findByText("Email verified")).toBeOnTheScreen();
     expect(screen).toHavePathname("/register/address");
-    expect(screen.getByText("Step 4 of 4")).toBeOnTheScreen();
+    expect(screen.getByText("Step 5 of 5")).toBeOnTheScreen();
     await expect(tokenStore.get()).resolves.toBe("refresh-1");
   });
 });

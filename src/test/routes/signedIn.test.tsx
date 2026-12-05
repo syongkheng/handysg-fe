@@ -33,7 +33,7 @@ jest.mock("@/api/auth", () => {
 jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn().mockResolvedValue([]), apply: jest.fn() } }));
 const getConnectivityMock = getConnectivity as jest.MockedFunction<typeof getConnectivity>;
 
-const SIGNED_IN: Session = { status: "signedIn", user: { publicId: "aZ3kP9qL", username: "tan_ah_kow", type: "CUSTOMER" } };
+const SIGNED_IN: Session = { status: "signedIn", user: { publicId: "aZ3kP9qL", username: "tan_ah_kow", type: "CUSTOMER", ageStatus: "OK" } };
 
 function SignedInLayout() {
   return (

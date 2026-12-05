@@ -4,7 +4,7 @@ import { Pressable, View } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { authApi, type AddressMatch, type SgAddress } from "@/api/auth";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
-import { AppBar, AppText, Button, Icon, Screen, TextField, TextLink } from "@/components";
+import { AppBar, AppText, Button, Checkbox, Screen, TextField, TextLink } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { FLOOR_PATTERN, POSTAL_CODE_PATTERN, UNIT_PATTERN } from "@/features/auth/passwordRules";
@@ -20,7 +20,7 @@ type AddressForm = Required<Omit<SgAddress, "line2" | "floor" | "unit">> & { lin
 const EMPTY: AddressForm = { postalCode: "", line1: "", line2: "", floor: "", unit: "", landed: false };
 
 /**
- * Sign-up step 4 of 4 (the user is already signed in, email verified): the service address, in
+ * Sign-up step 5 of 5 (the user is already signed in, email verified): the service address, in
  * Singapore's structured format. Typing the 6-digit postal code fills in the street (in capitals)
  * and building from OneMap, both editable. Floor and unit (#05-123) are required for a flat and
  * optional for landed property.
@@ -237,28 +237,7 @@ export default function RegisterAddressStep() {
             error={shown("line2")}
           />
 
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: a.landed }}
-            onPress={() => set({ landed: !a.landed })}
-            style={{ minHeight: size.tapTarget, flexDirection: "row", alignItems: "center", gap: space[3] }}
-          >
-            <View
-              style={{
-                width: size.iconLg,
-                height: size.iconLg,
-                borderRadius: radius.sm / 2,
-                borderWidth: 2,
-                borderColor: a.landed ? color.primary : color.borderStrong,
-                backgroundColor: a.landed ? color.primary : color.surface,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {a.landed ? <Icon name="check" size={size.iconSm} color={color.onPrimary} /> : null}
-            </View>
-            <AppText style={{ flex: 1 }}>Landed property (house)</AppText>
-          </Pressable>
+          <Checkbox label="Landed property (house)" checked={a.landed} onChange={(landed) => set({ landed })} />
 
           <View style={{ gap: space[1] }}>
             <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[2] }}>

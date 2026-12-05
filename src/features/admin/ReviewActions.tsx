@@ -1,10 +1,10 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Keyboard, View } from "react-native";
-import { adminApi, adminErrorMessage, isAccessRefused, REASON_MESSAGES, reasonError, REJECT_REASON_MAX_LENGTH, type AdminApplication, type AdminApplicationDetail } from "@/api/admin";
+import { adminApi, adminErrorMessage, isAccessRefused, NO_NAME_REASON, REASON_MESSAGES, reasonError, REJECT_REASON_MAX_LENGTH, type AdminApplication, type AdminApplicationDetail } from "@/api/admin";
 import { ApiError, CLIENT_ERROR } from "@/api/ApiError";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { Button, Card, Section, TextField } from "@/components";
+import { Button, Card, Checkbox, Section, TextField } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { OptionCard } from "@/features/account/OptionCard";
 import { Notice } from "@/features/auth/Notice";
@@ -23,12 +23,14 @@ const TIMED_OUT = "HandySG didn’t answer in time, so your decision may not hav
 function approvalBlock(a: AdminApplicationDetail): string | undefined {
   if (a.profileStatus === "SUSPENDED") return "You can’t approve this: the handyman profile is suspended.";
   if (a.licenceType !== "NONE" && !a.hasDocument) return "You can’t approve this: there’s no licence file.";
+  if (!a.realName) return "You can’t approve this: there’s no full name. Reject it so they can apply again.";
   return undefined;
 }
 
 /**
  * Approving or rejecting a pending application: the admin chooses one (nothing is chosen for them),
- * only its panel is shown, and either is confirmed before it's sent. The choice is dropped when the
+ * only its panel is shown, and either is confirmed before it's sent. A plumber or electrician is
+ * only approved once the admin ticks that the full name matches the licence. The choice is dropped when the
  * page is left; a typed reason lasts as long as the page does. Stays on the page once decided, so
  * what happened (including "someone else got there first") can still be said.
  */
@@ -50,7 +52,10 @@ export function ReviewActions({
 }) {
   const { getAccessToken } = useSessionActions();
   const [choice, setChoice] = useState<Decision>();
-  const [reason, setReason] = useState("");
+  // An application with no full name can only be rejected, so the reason to send is filled in.
+  const [reason, setReason] = useState(a.realName ? "" : NO_NAME_REASON);
+  // Never carried over: ticked afresh each time Approve is chosen.
+  const [nameMatches, setNameMatches] = useState(false);
   const [tried, setTried] = useState(false);
   const [refusedReason, setRefusedReason] = useState<string>();
   const [confirming, setConfirming] = useState<Decision>();
@@ -64,6 +69,7 @@ export function ReviewActions({
 
   const clearChoice = useCallback(() => {
     setChoice(undefined);
+    setNameMatches(false);
     setConfirming(undefined);
     setTried(false);
     revealPending.current = false;
@@ -83,6 +89,7 @@ export function ReviewActions({
   const trimmed = reason.trim();
   const reasonProblem = !trimmed ? REASON_MESSAGES.mandatory : trimmed.length > REJECT_REASON_MAX_LENGTH ? REASON_MESSAGES.length : undefined;
   const blocked = approvalBlock(a);
+  const needsTick = a.licenceType !== "NONE";
   const trade = tradeName(a.trade).toLowerCase();
   const asTrade = TRADES.find((t) => t.id === a.trade)?.withArticle;
 
@@ -95,6 +102,7 @@ export function ReviewActions({
   function choose(next: Decision) {
     if (next === choice) return;
     setChoice(next);
+    setNameMatches(false);
     setTried(false);
     setOutcome(undefined);
     revealPending.current = true;
@@ -117,7 +125,7 @@ export function ReviewActions({
     setRefusedReason(undefined);
     try {
       const token = getAccessToken();
-      const answer = decision === "approve" ? await adminApi.approve(a.id, token) : await adminApi.reject(a.id, trimmed, token);
+      const answer = decision === "approve" ? await adminApi.approve(a.id, token, needsTick && nameMatches) : await adminApi.reject(a.id, trimmed, token);
       decided(answer);
       setOutcome({ tone: "success", title: decision === "approve" ? "Application approved" : "Application rejected" });
     } catch (e) {
@@ -166,8 +174,9 @@ export function ReviewActions({
           <OptionCard title="Reject" hint="Give a reason the applicant will see" selected={choice === "reject"} onPress={() => choose("reject")} disabled={!!sending} />
         </View>
         {choice === "approve" ? (
-          <View key="approve" testID="decision-panel" onLayout={panelLaidOut}>
-            <Button label="Approve application" onPress={() => setConfirming("approve")} disabled={!!sending} loading={sending === "approve"} />
+          <View key="approve" testID="decision-panel" onLayout={panelLaidOut} style={{ gap: space[2] }}>
+            {needsTick ? <Checkbox label="The full name matches the licence" checked={nameMatches} onChange={setNameMatches} disabled={!!sending} /> : null}
+            <Button label="Approve application" onPress={() => setConfirming("approve")} disabled={!!sending || (needsTick && !nameMatches)} loading={sending === "approve"} />
           </View>
         ) : choice === "reject" ? (
           <View key="reject" testID="decision-panel" onLayout={panelLaidOut}>

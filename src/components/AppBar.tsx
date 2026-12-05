@@ -13,8 +13,8 @@ export interface AppBarProps {
    * and used in the back button's label ("Back to Profile").
    */
   parent?: string;
-  /** "back" (chevron) for pushed pages, "close" (X) for modals. */
-  action?: "back" | "close";
+  /** "back" (chevron) for pushed pages, "close" (X) for modals, "none" for a page there is no leaving. */
+  action?: "back" | "close" | "none";
   /** Where to go when there is no history to go back to (opened from a deep link). Defaults to "/". */
   fallbackHref?: Href;
   /** Replaces the default back/close behaviour (e.g. closing a whole multi-step flow). */
@@ -51,21 +51,26 @@ export function AppBar({ title, parent, action = "back", fallbackHref = "/", onB
           borderBottomColor: color.border,
         }}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          onPress={goBack}
-          hitSlop={4}
-          style={({ pressed }) => ({
-            width: size.tapTarget,
-            height: size.tapTarget,
-            alignItems: "center",
-            justifyContent: "center",
-            opacity: pressed ? 0.6 : 1,
-          })}
-        >
-          <Icon name={action === "close" ? "close" : "chevronLeft"} size={22} color={color.text} />
-        </Pressable>
+        {action === "none" ? (
+          // Keeps the title in line with the page's content, and the bar its usual height.
+          <View style={{ width: space[3], height: size.tapTarget }} />
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={goBack}
+            hitSlop={4}
+            style={({ pressed }) => ({
+              width: size.tapTarget,
+              height: size.tapTarget,
+              alignItems: "center",
+              justifyContent: "center",
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Icon name={action === "close" ? "close" : "chevronLeft"} size={22} color={color.text} />
+          </Pressable>
+        )}
         <View style={{ flex: 1 }}>
           {parent ? (
             <AppText variant="xs" tone="textMuted" numberOfLines={1}>

@@ -16,6 +16,7 @@ describe("adminApi", () => {
     ["applications", () => adminApi.applications("EXPIRED", "t1"), "GET", "/admin/handyman/applications?status=EXPIRED", undefined],
     ["application", () => adminApi.application("Ap12abCD", "t1"), "GET", "/admin/handyman/applications/Ap12abCD", undefined],
     ["approve", () => adminApi.approve("Ap12abCD", "t1"), "POST", "/admin/handyman/applications/Ap12abCD/approve", undefined],
+    ["approve with the name checked", () => adminApi.approve("Ap12abCD", "t1", true), "POST", "/admin/handyman/applications/Ap12abCD/approve", JSON.stringify({ nameMatchesLicence: true })],
     ["reject", () => adminApi.reject("Ap12abCD", "Blurry", "t1"), "POST", "/admin/handyman/applications/Ap12abCD/reject", '{"reason":"Blurry"}'],
   ])("%s calls the right endpoint with the token and returns the data", async (_name, call, method, path, body) => {
     ok({ id: "x" });

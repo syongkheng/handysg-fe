@@ -8,6 +8,7 @@ import { useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, Button, Card, Icon, Screen, TextField, TextLink } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
+import { useSettingsParent } from "@/features/age/useSettingsParent";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { OtpInput, OTP_LENGTH } from "@/features/auth/OtpInput";
@@ -18,7 +19,7 @@ type Phase = "review" | "password" | "code" | "done";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
-const WHAT_GOES = ["Your username, email and password", "Your saved addresses", "Your sign-ins on every device"];
+const WHAT_GOES = ["Your username, email, password and date of birth", "Your saved addresses", "Your sign-ins on every device"];
 
 /**
  * Delete account: review what's removed → a danger dialog to confirm → password → the 6-digit
@@ -28,6 +29,7 @@ const WHAT_GOES = ["Your username, email and password", "Your saved addresses", 
 export default function DeleteAccountScreen() {
   const router = useRouter();
   const { color } = useTheme();
+  const settings = useSettingsParent();
   const { getAccessToken, signOut } = useSessionActions();
   const [phase, setPhase] = useState<Phase>("review");
   const [dialog, setDialog] = useState(false);
@@ -110,7 +112,7 @@ export default function DeleteAccountScreen() {
   }
 
   return (
-    <Screen header={<AppBar title="Delete account" parent="Profile" fallbackHref="/profile" />} gap={space[6]}>
+    <Screen header={<AppBar title="Delete account" {...settings} />} gap={space[6]}>
       <SignedInOnly>
         {phase === "review" ? (
           <>

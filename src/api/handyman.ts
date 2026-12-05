@@ -11,6 +11,8 @@ export interface HandymanApplication {
   trade: TradeId;
   licenceType: LicenceType;
   licenceNo: string | null;
+  /** The applicant's full name. Null on applications made before it was asked for. */
+  realName: string | null;
   status: LicenceStatus;
   /** ISO 8601, Singapore time. */
   createdAt: string;
@@ -23,16 +25,18 @@ export interface HandymanApplication {
   canReapply: boolean;
 }
 
+/** `realName` is the applicant's full name, asked for in every trade. */
 export type ApplyInput =
   /** Locksmiths have no licence to number or show: the API refuses either. */
-  | { trade: "LOCKSMITH" }
+  | { trade: "LOCKSMITH"; realName: string }
   /** `licenceFile` is one JPG, PNG or PDF: an expo-file-system File on iOS and Android, the picker's File on web. */
-  | { trade: "PLUMBER" | "ELECTRICIAN"; licenceNo: string; licenceFile: Blob };
+  | { trade: "PLUMBER" | "ELECTRICIAN"; realName: string; licenceNo: string; licenceFile: Blob };
 
-function applyBody(input: ApplyInput): FormData | { trade: "LOCKSMITH" } {
-  if (input.trade === "LOCKSMITH") return { trade: input.trade };
+function applyBody(input: ApplyInput): FormData | { trade: "LOCKSMITH"; realName: string } {
+  if (input.trade === "LOCKSMITH") return { trade: input.trade, realName: input.realName };
   const form = new FormData();
   form.append("trade", input.trade);
+  form.append("realName", input.realName);
   form.append("licenceNo", input.licenceNo);
   // The file object itself: the global fetch (expo/fetch) rejects React Native's { uri, name, type } parts.
   form.append("licenceFile", input.licenceFile);

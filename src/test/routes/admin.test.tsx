@@ -43,6 +43,7 @@ const DETAIL: AdminApplicationDetail = {
   applicant: { ...ROW.applicant, email: "tan@example.test" },
   profileStatus: "PENDING_REVIEW",
   document: PDF,
+  realName: "Tan Ah Kow",
 };
 const detail = (over: Partial<AdminApplicationDetail> = {}): AdminApplicationDetail => ({ ...DETAIL, ...over });
 const ROW_NAME = "tan_ah_kow. Plumber · Applied 3 Dec 2026, 9:02am. Pending review";
@@ -394,8 +395,10 @@ describe("reviewing", () => {
     await arm();
     await fireEvent.press(button(name));
   }
+  const nameTick = () => screen.getByRole("checkbox", { name: "The full name matches the licence" });
   async function askToApprove() {
     await fireEvent.press(approveCard());
+    await fireEvent.press(nameTick());
     await fireEvent.press(button("Approve application"));
   }
   async function reject(reason: string) {
@@ -411,7 +414,7 @@ describe("reviewing", () => {
     expect(screen.getByText("tan_ah_kow will be approved as a plumber. This can’t be undone in the app.")).toBeOnTheScreen();
     expect(admin.approve).not.toHaveBeenCalled();
     await confirm("Yes, approve");
-    expect(admin.approve).toHaveBeenCalledWith("Ap12abCD", "access-1");
+    expect(admin.approve).toHaveBeenCalledWith("Ap12abCD", "access-1", true);
     expect(screen.getByText("Application approved")).toBeOnTheScreen();
     expect(screen.getByText("Approved")).toBeOnTheScreen();
     fact("Email", "tan@example.test");
@@ -420,6 +423,48 @@ describe("reviewing", () => {
     expect(screen.queryByRole("radio")).toBeNull();
     expect(panel()).toBeNull();
     expect(admin.application).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the full name, and approves a plumber only once it is ticked as matching the licence", async () => {
+    await openDetail();
+    fact("Full name", "Tan Ah Kow");
+    await fireEvent.press(approveCard());
+    expect(nameTick()).not.toBeChecked();
+    expect(button("Approve application")).toBeDisabled();
+    await fireEvent.press(button("Approve application"));
+    expect(screen.queryByText("Approve this application?")).toBeNull();
+    await fireEvent.press(nameTick());
+    expect(button("Approve application")).toBeEnabled();
+    // Choosing again starts unticked.
+    await fireEvent.press(rejectCard());
+    await fireEvent.press(approveCard());
+    expect(nameTick()).not.toBeChecked();
+    expect(button("Approve application")).toBeDisabled();
+  });
+
+  it("asks for no tick for a locksmith", async () => {
+    await openDetail({ trade: "LOCKSMITH", licenceType: "NONE", licenceNo: null, hasDocument: false, document: null });
+    admin.approve.mockResolvedValue(APPROVED);
+    await fireEvent.press(approveCard());
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    await fireEvent.press(button("Approve application"));
+    await confirm("Yes, approve");
+    expect(admin.approve).toHaveBeenCalledWith("Ap12abCD", "access-1", false);
+  });
+
+  it.each([
+    ["a plumber", {}],
+    ["a locksmith", { trade: "LOCKSMITH", licenceType: "NONE", licenceNo: null, hasDocument: false, document: null }],
+  ] as const)("can't approve %s without a full name, and has the reason to reject it ready", async (_what, over) => {
+    await openDetail({ ...over, realName: null });
+    fact("Full name", "Not given");
+    expect(screen.getByRole("radio", { name: "Approve. You can’t approve this: there’s no full name. Reject it so they can apply again." })).toBeDisabled();
+    await fireEvent.press(rejectCard());
+    expect(reasonField().props.value).toBe("Please apply again with your full name");
+    admin.reject.mockResolvedValue(REJECTED);
+    await fireEvent.press(button("Reject application"));
+    await confirm("Yes, reject");
+    expect(admin.reject).toHaveBeenCalledWith("Ap12abCD", "Please apply again with your full name", "access-1");
   });
 
   it("a suspended profile can't be approved but can be rejected", async () => {
@@ -484,6 +529,7 @@ describe("reviewing", () => {
     await fireEvent.press(approveCard());
     expect(approveCard()).toBeChecked();
     expect(rejectCard()).not.toBeChecked();
+    await fireEvent.press(nameTick());
     expect(button("Approve application")).toBeEnabled();
     expect(screen.queryByLabelText("Reason for rejection")).toBeNull();
     expect(screen.queryByRole("button", { name: "Reject application" })).toBeNull();

@@ -10,7 +10,7 @@ jest.mock("expo-router", () => ({ router: {}, useFocusEffect: (effect: () => voi
 jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn(), apply: jest.fn() } }));
 const load = handymanApi.applications as jest.MockedFunction<typeof handymanApi.applications>;
 
-const session = (publicId: string, type: UserType = "CUSTOMER"): Session => ({ status: "signedIn", user: { publicId, username: publicId, type } });
+const session = (publicId: string, type: UserType = "CUSTOMER"): Session => ({ status: "signedIn", user: { publicId, username: publicId, type, ageStatus: "OK" } });
 const wrapper =
   (s: Session) =>
   function Wrapper({ children }: { children: ReactNode }) {
@@ -22,6 +22,7 @@ const PENDING: HandymanApplication = {
   id: "aZ3kP9qL",
   trade: "PLUMBER",
   licenceType: "PUB",
+  realName: "Tan Ah Kow",
   licenceNo: "ABC-123",
   status: "PENDING",
   createdAt: "2026-12-03T09:02:03.004+08:00",

@@ -1,89 +1,50 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
-import { AppBar, AppText, Button, Screen, TextField } from "@/components";
-import { PasswordChecklist } from "@/features/auth/PasswordChecklist";
-import { PASSWORD_MAX_LENGTH, passwordMeetsRules } from "@/features/auth/passwordRules";
+import { AppBar, Button, Screen } from "@/components";
+import { isAdult, readDateOfBirth, UNDER_AGE_MESSAGE } from "@/features/age/dateOfBirth";
+import { DateOfBirthField } from "@/features/age/DateOfBirthField";
 import { registerStep, useRegisterDraft } from "@/features/auth/RegisterDraft";
+import { StartAtLogin } from "@/features/auth/StartAtLogin";
 import { StepHeader } from "@/features/auth/StepHeader";
 import { UsernameRow } from "@/features/auth/UsernameRow";
 import { space } from "@/theme";
 
-/** Sign-up step 1 of 4: choose a password (live checklist) and confirm it. */
-export default function RegisterPasswordStep() {
+/**
+ * Sign-up step 1 of 5: the date of birth, asked first so that someone under 18 stops here with
+ * nothing sent or stored. The server checks it again when the account is created.
+ */
+export default function RegisterDateOfBirthStep() {
   const router = useRouter();
   const { draft, update } = useRegisterDraft();
-  const [password, setPassword] = useState(draft.password);
-  const [confirm, setConfirm] = useState(draft.password);
+  const [tried, setTried] = useState(false);
 
-  // Opened without a username (deep link, or the app was reloaded mid-flow): start at log-in.
-  if (!draft.username) {
-    return (
-      <Screen header={<AppBar title="Create account" parent="Log in" />}>
-        <AppText tone="textMuted">Start by entering a username on the log-in screen.</AppText>
-        <Button label="Go to log in" onPress={() => router.replace("/login")} />
-      </Screen>
-    );
-  }
+  if (!draft.username) return <StartAtLogin />;
 
-  const strong = passwordMeetsRules(password);
-  const matches = confirm.length > 0 && confirm === password;
-  // Only judge the confirmation once it's as long as the password, so it isn't red from the first character.
-  const confirmNote = !confirm
-    ? undefined
-    : matches
-      ? "Passwords match"
-      : confirm.length >= password.length
-        ? "Passwords don't match"
-        : undefined;
+  const { iso, error } = readDateOfBirth(draft.dateOfBirth);
+  const underAge = !!iso && !isAdult(iso);
 
   function onContinue() {
-    update({ password });
-    router.push("/register/email");
+    setTried(true);
+    if (iso && !underAge) router.push("/register/password");
   }
 
   return (
-    <Screen header={<AppBar title="Create account" parent="Log in" step={registerStep("Password")} />} gap={space[6]}>
-      <StepHeader icon="lock" title="Create a password">
-        You’ll use it with your username to log in.
-      </StepHeader>
+    <Screen header={<AppBar title="Create account" parent="Log in" step={registerStep("Date of birth")} />} gap={space[6]}>
+      <StepHeader icon="calendar" title="What’s your date of birth?" lines={["HandySG is for people aged 18 and over.", "Don’t worry, we keep it encrypted."]} />
 
       <UsernameRow username={draft.username} onChange={() => router.back()} />
 
-      <View style={{ gap: space[3] }}>
-        <TextField
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          secureToggle
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="new-password"
-          textContentType="newPassword"
-          passwordRules="minlength: 8; maxlength: 64; required: upper; required: lower; required: digit; required: special;"
-          maxLength={PASSWORD_MAX_LENGTH}
-          autoFocus
-        />
-        <PasswordChecklist password={password} />
-      </View>
-
-      <TextField
-        label="Confirm password"
-        value={confirm}
-        onChangeText={setConfirm}
-        secureToggle
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="new-password"
-        textContentType="newPassword"
-        maxLength={PASSWORD_MAX_LENGTH}
-        error={confirmNote && !matches ? confirmNote : undefined}
-        helper={matches ? "Passwords match" : undefined}
-        returnKeyType="next"
-        onSubmitEditing={() => strong && matches && onContinue()}
+      <DateOfBirthField
+        value={draft.dateOfBirth}
+        onChange={(dateOfBirth) => {
+          setTried(false);
+          update({ dateOfBirth });
+        }}
+        error={tried ? (error ?? (underAge ? UNDER_AGE_MESSAGE : undefined)) : undefined}
+        autoFocus
       />
 
-      <Button label="Continue" onPress={onContinue} disabled={!strong || !matches} />
+      <Button label="Continue" onPress={onContinue} />
     </Screen>
   );
 }

@@ -6,6 +6,7 @@ import { useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, Button, Screen } from "@/components";
 import { OptionCard } from "@/features/account/OptionCard";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
+import { useSettingsParent } from "@/features/age/useSettingsParent";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { StepHeader } from "@/features/auth/StepHeader";
@@ -18,6 +19,7 @@ import { space } from "@/theme";
 export default function ExportScreen() {
   const router = useRouter();
   const { getAccessToken } = useSessionActions();
+  const settings = useSettingsParent();
   const [format, setFormat] = useState<ExportFormat>("READABLE");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -36,7 +38,7 @@ export default function ExportScreen() {
   }
 
   return (
-    <Screen header={<AppBar title="Export my data" parent="Profile" fallbackHref="/profile" />} gap={space[6]}>
+    <Screen header={<AppBar title="Export my data" {...settings} />} gap={space[6]}>
       <SignedInOnly>
         <StepHeader icon="mail" title="Get a copy of your data">
           Everything HandySG stores about your account, as files sent to your email.
@@ -47,7 +49,7 @@ export default function ExportScreen() {
             <Notice tone="success" title="Export requested">
               {`We’re preparing your export and will email it to ${done.sentTo}. A large one may arrive as several emails. It can take a while, so check back later (and your spam folder).`}
             </Notice>
-            <Button label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace("/profile"))} />
+            <Button label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace(settings.fallbackHref))} />
           </>
         ) : (
           <>

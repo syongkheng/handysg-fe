@@ -44,6 +44,7 @@ const PENDING: HandymanApplication = {
   trade: "PLUMBER",
   licenceType: "PUB",
   licenceNo: "ABC-123",
+  realName: "Tan Ah Kow",
   status: "PENDING",
   createdAt: "2026-12-03T09:02:03.004+08:00",
   hasDocument: true,
@@ -135,6 +136,20 @@ describe("/handyman", () => {
     expect(screen.queryByText("Reason")).toBeNull();
   });
 
+  it("shows the full name sent, and no line for an application without one", async () => {
+    await signedIn();
+    handyman.applications.mockResolvedValue([PENDING]);
+    await open();
+    expect(await screen.findByLabelText("Full name: Tan Ah Kow")).toBeOnTheScreen();
+    await screen.unmount();
+    await tokenStore.clear();
+    await signedIn();
+    handyman.applications.mockResolvedValue([{ ...PENDING, realName: null }]);
+    await open();
+    expect(await screen.findByLabelText("Trade: Plumber")).toBeOnTheScreen();
+    expect(screen.queryByText("Full name")).toBeNull();
+  });
+
   it("shows no licence line for a locksmith", async () => {
     await signedIn();
     handyman.applications.mockResolvedValue([LOCKSMITH]);
@@ -158,6 +173,12 @@ describe("/handyman", () => {
 
 const trade = (name: "Plumber" | "Electrician" | "Locksmith") => screen.getByRole("radio", { name: new RegExp(`^${name}\\.`) });
 const submit = () => fireEvent.press(screen.getByRole("button", { name: "Submit application" }));
+const nameField = () => screen.getByLabelText(/^Full name( \(as on your licence\))?$/);
+/** Picks a trade and, unless one is filled in already, gives a name. */
+async function pick(name: "Plumber" | "Electrician" | "Locksmith") {
+  await fireEvent.press(trade(name));
+  if (!nameField().props.value) await fireEvent.changeText(nameField(), "Tan Ah Kow");
+}
 
 /** The form: the page itself with nothing applied for, otherwise opened with the given application's "Apply again". */
 async function openForm(current?: HandymanApplication) {
@@ -181,28 +202,28 @@ describe("/handyman application form", () => {
     await openForm();
     await submit();
     expect(screen.getByText("Choose a trade.")).toBeOnTheScreen();
-    await fireEvent.press(trade("Locksmith"));
+    await pick("Locksmith");
     expect(screen.queryByText("Choose a trade.")).toBeNull();
     expect(handyman.apply).not.toHaveBeenCalled();
   });
 
   it("asks plumbers for a PUB number and electricians for an EMA one, and locksmiths for none", async () => {
     await openForm();
-    await fireEvent.press(trade("Plumber"));
+    await pick("Plumber");
     expect(screen.getByLabelText("PUB licence number")).toBeOnTheScreen();
     await submit();
     expect(screen.getByText("Enter your PUB licence number.")).toBeOnTheScreen();
-    await fireEvent.press(trade("Electrician"));
+    await pick("Electrician");
     expect(screen.queryByText("Enter your PUB licence number.")).toBeNull();
     expect(screen.getByLabelText("EMA licence number")).toBeOnTheScreen();
-    await fireEvent.press(trade("Locksmith"));
+    await pick("Locksmith");
     expect(screen.queryByLabelText(/licence number/)).toBeNull();
     expect(handyman.apply).not.toHaveBeenCalled();
   });
 
   it("reports a blank or too long number without cutting it", async () => {
     await openForm();
-    await fireEvent.press(trade("Electrician"));
+    await pick("Electrician");
     const field = screen.getByLabelText("EMA licence number");
     await fireEvent.changeText(field, "   ");
     await submit();
@@ -216,15 +237,65 @@ describe("/handyman application form", () => {
     expect(handyman.apply).not.toHaveBeenCalled();
   });
 
-  it("sends a locksmith's trade only, then shows the pending application", async () => {
+  it("asks for the full name in every trade, labelled for the licence where there is one", async () => {
+    await openForm();
+    expect(screen.queryByLabelText(/^Full name/)).toBeNull();
+    await fireEvent.press(trade("Plumber"));
+    expect(screen.getByLabelText("Full name (as on your licence)")).toBeOnTheScreen();
+    await fireEvent.press(trade("Locksmith"));
+    expect(screen.getByLabelText("Full name")).toBeOnTheScreen();
+    await submit();
+    expect(screen.getByText("Enter your full name.")).toBeOnTheScreen();
+    expect(handyman.apply).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["A", "Use 2 to 100 characters."],
+    ["a".repeat(101), "Use 2 to 100 characters."],
+    ["Tan \u202eKow", "That name has characters that can’t be used. Type it again."],
+  ])("refuses the name %j without cutting it", async (value, message) => {
+    await openForm();
+    await fireEvent.press(trade("Locksmith"));
+    await fireEvent.changeText(nameField(), value);
+    await submit();
+    expect(screen.getByText(message)).toBeOnTheScreen();
+    expect(nameField().props.value).toBe(value);
+    expect(handyman.apply).not.toHaveBeenCalled();
+  });
+
+  it("keeps the name across trades, trims it, and takes any script", async () => {
     await openForm();
     handyman.apply.mockResolvedValue(LOCKSMITH);
     await fireEvent.press(trade("Plumber"));
-    await fireEvent.changeText(screen.getByLabelText("PUB licence number"), "typed-earlier");
+    await fireEvent.changeText(nameField(), "  Siva s/o Raman 陈 ");
     await fireEvent.press(trade("Locksmith"));
     await submit();
+    expect(handyman.apply).toHaveBeenCalledWith({ trade: "LOCKSMITH", realName: "Siva s/o Raman 陈" }, "access-1");
+  });
+
+  it("shows the server's complaint about the name on its field", async () => {
+    await openForm();
+    handyman.apply.mockRejectedValue(new ApiError(400, "invalid_request_realName", "Invalid length - realName", "realName", "length"));
+    await pick("Locksmith");
+    await submit();
+    expect(await screen.findByText("Use 2 to 100 characters.")).toBeOnTheScreen();
+    expect(screen.queryByText(/Invalid/)).toBeNull();
+  });
+
+  it("fills in the name from an earlier application when applying again", async () => {
+    await openForm(REJECTED);
+    expect(nameField().props.value).toBe("Tan Ah Kow");
+  });
+
+  it("sends a locksmith's trade and name only, then shows the pending application", async () => {
+    await openForm();
+    handyman.apply.mockResolvedValue(LOCKSMITH);
+    await pick("Plumber");
+    await fireEvent.changeText(screen.getByLabelText("PUB licence number"), "typed-earlier");
+    await pick("Locksmith");
+    await submit();
     expect(handyman.apply).toHaveBeenCalledTimes(1);
-    expect(handyman.apply).toHaveBeenCalledWith({ trade: "LOCKSMITH" }, "access-1");
+    expect(handyman.apply).toHaveBeenCalledWith({ trade: "LOCKSMITH", realName: "Tan Ah Kow" }, "access-1");
     expect(await screen.findByText("Pending review")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Submit application" })).toBeNull();
     expect(screen.queryByText(/licence number/)).toBeNull();
@@ -234,7 +305,7 @@ describe("/handyman application form", () => {
     await openForm();
     let answer: (a: HandymanApplication) => void = () => {};
     handyman.apply.mockReturnValue(new Promise((resolve) => (answer = resolve)));
-    await fireEvent.press(trade("Locksmith"));
+    await pick("Locksmith");
     await submit();
     expect(screen.getByRole("button", { name: "Submit application" })).toBeBusy();
     await submit();
@@ -252,7 +323,7 @@ describe("/handyman application form", () => {
   ])("shows %s in a notice, keeps the choice and lets them send again", async (_what, error, message) => {
     await openForm();
     handyman.apply.mockRejectedValueOnce(error).mockResolvedValue(LOCKSMITH);
-    await fireEvent.press(trade("Locksmith"));
+    await pick("Locksmith");
     await submit();
     expect(await screen.findByText(message)).toBeOnTheScreen();
     expect(trade("Locksmith")).toBeChecked();
@@ -263,7 +334,7 @@ describe("/handyman application form", () => {
   it("puts a refused trade under the trades, in plain words", async () => {
     await openForm();
     handyman.apply.mockRejectedValue(new ApiError(400, "invalid_request_trade", "Invalid format - trade", "trade", "format"));
-    await fireEvent.press(trade("Locksmith"));
+    await pick("Locksmith");
     await submit();
     expect(await screen.findByText("Choose a trade.")).toBeOnTheScreen();
     expect(screen.queryByText(/Invalid format/)).toBeNull();
@@ -274,7 +345,7 @@ describe("/handyman application form", () => {
     handyman.apply.mockRejectedValue(new ApiError(409, "conflict", "You have already applied for this trade"));
     let answer: (a: HandymanApplication) => void = () => {};
     handyman.applications.mockReturnValue(new Promise((resolve) => (answer = (a) => resolve([a]))));
-    await fireEvent.press(trade("Locksmith"));
+    await pick("Locksmith");
     await submit();
     expect(await screen.findByText("Loading your applications…")).toBeOnTheScreen();
     expect(screen.queryByText("You’ve already applied for this trade")).toBeNull();
@@ -289,7 +360,7 @@ describe("/handyman application form", () => {
     await openForm(REJECTED);
     handyman.apply.mockRejectedValue(new ApiError(409, "conflict", "Your handyman profile is suspended"));
     handyman.applications.mockResolvedValue([{ ...REJECTED, canReapply: false }]);
-    await fireEvent.press(trade("Locksmith"));
+    await pick("Locksmith");
     await submit();
     expect(await screen.findByText("Your handyman profile is suspended")).toBeOnTheScreen();
     expect(screen.getByText("Couldn’t send your application")).toBeOnTheScreen();
@@ -300,7 +371,7 @@ describe("/handyman application form", () => {
     await openForm();
     handyman.apply.mockRejectedValue(new ApiError(409, "conflict", "You have already applied for this trade"));
     handyman.applications.mockRejectedValue(new ApiError(0, "network_error", "offline"));
-    await fireEvent.press(trade("Locksmith"));
+    await pick("Locksmith");
     await submit();
     expect(await screen.findByText("Couldn’t load your applications")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Try again" })).toBeOnTheScreen();
@@ -325,10 +396,10 @@ describe("/handyman application form", () => {
   it("can't change trade while sending", async () => {
     await openForm();
     handyman.apply.mockReturnValue(new Promise(() => {}));
-    await fireEvent.press(trade("Locksmith"));
+    await pick("Locksmith");
     await submit();
     for (const name of ["Plumber", "Electrician", "Locksmith"] as const) expect(trade(name)).toBeDisabled();
-    await fireEvent.press(trade("Plumber"));
+    await pick("Plumber");
     expect(trade("Locksmith")).toBeChecked();
   });
 
@@ -338,7 +409,7 @@ describe("/handyman application form", () => {
     await choose("Choose file");
     expect(await screen.findByText("licence.pdf")).toBeOnTheScreen();
 
-    await fireEvent.press(trade("Electrician"));
+    await pick("Electrician");
     expect(screen.getByLabelText("EMA licence number").props.value).toBe("");
     expect(screen.queryByText("licence.pdf")).toBeNull();
     await fireEvent.changeText(screen.getByLabelText("EMA licence number"), "E-1");
@@ -346,10 +417,10 @@ describe("/handyman application form", () => {
     expect(screen.getByText("Add a photo or file of your licence.")).toBeOnTheScreen();
     expect(handyman.apply).not.toHaveBeenCalled();
 
-    await fireEvent.press(trade("Plumber"));
+    await pick("Plumber");
     expect(screen.getByLabelText("PUB licence number").props.value).toBe("ABC-123");
     expect(screen.getByText("licence.pdf")).toBeOnTheScreen();
-    await fireEvent.press(trade("Electrician"));
+    await pick("Electrician");
     expect(screen.getByLabelText("EMA licence number").props.value).toBe("E-1");
   });
 
@@ -402,7 +473,7 @@ describe("/handyman with applications", () => {
     expect(trade("Locksmith")).toBeEnabled();
     expect(screen.queryByLabelText(/licence number/)).toBeNull();
     handyman.apply.mockResolvedValue(LOCKSMITH);
-    await fireEvent.press(trade("Locksmith"));
+    await pick("Locksmith");
     await submit();
     expect(await screen.findByLabelText("Trade: Locksmith")).toBeOnTheScreen();
     expect(screen.getAllByLabelText(/^Trade: /)).toHaveLength(3);
@@ -422,7 +493,7 @@ describe("/handyman with applications", () => {
   it("lets go of the picked trade when a refresh shows it held, keeping the form and all three trades", async () => {
     await openList(ELECTRICIAN);
     await another();
-    await fireEvent.press(trade("Plumber"));
+    await pick("Plumber");
     await fireEvent.changeText(screen.getByLabelText("PUB licence number"), "TYPED-1");
     handyman.applications.mockResolvedValue([PENDING, ELECTRICIAN]);
     await act(async () => router.push("/privacy"));
@@ -453,7 +524,7 @@ describe("/handyman with applications", () => {
     await another();
     handyman.apply.mockRejectedValue(new ApiError(409, "conflict", "You have already applied for this trade"));
     handyman.applications.mockResolvedValue([ELECTRICIAN, LOCKSMITH]);
-    await fireEvent.press(trade("Locksmith"));
+    await pick("Locksmith");
     await submit();
     expect(await screen.findByText("You’ve already applied for this trade")).toBeOnTheScreen();
     await another();
@@ -467,7 +538,7 @@ describe("/handyman with applications", () => {
     expect(screen.getAllByRole("radio")).toHaveLength(3);
     expect(trade("Plumber")).not.toBeChecked();
     handyman.apply.mockResolvedValue(LOCKSMITH);
-    await fireEvent.press(trade("Locksmith"));
+    await pick("Locksmith");
     await submit();
     expect(await screen.findByText("Pending review")).toBeOnTheScreen();
     expect(screen.getByText("Rejected")).toBeOnTheScreen();
@@ -481,7 +552,7 @@ describe("/handyman with applications", () => {
     expect(handyman.apply).not.toHaveBeenCalled();
     await another();
     handyman.apply.mockReturnValue(new Promise(() => {}));
-    await fireEvent.press(trade("Locksmith"));
+    await pick("Locksmith");
     await submit();
     expect(screen.getByRole("button", { name: "Back to my applications" })).toBeDisabled();
   });
@@ -512,7 +583,7 @@ describe("/handyman with applications", () => {
     await openForm();
     let refuse: (e: Error) => void = () => {};
     handyman.apply.mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)));
-    await fireEvent.press(trade("Locksmith"));
+    await pick("Locksmith");
     await submit();
     await fireEvent.press(screen.getByRole("button", { name: "Back to Profile" }));
     expect(await screen.findByRole("link", { name: "Apply to be a handyman" })).toBeOnTheScreen();
@@ -524,7 +595,7 @@ describe("/handyman with applications", () => {
   it("says the trade is already applied for when a timed-out upload is sent again", async () => {
     await openForm();
     documents.mockResolvedValue(pickedFile());
-    await fireEvent.press(trade("Plumber"));
+    await pick("Plumber");
     await fireEvent.changeText(screen.getByLabelText("PUB licence number"), "ABC-123");
     await fireEvent.press(screen.getByRole("button", { name: "Choose file" }));
     await screen.findByText("licence.pdf");
@@ -545,7 +616,7 @@ const number = () => screen.getByLabelText("PUB licence number");
 
 async function plumberForm() {
   await openForm();
-  await fireEvent.press(trade("Plumber"));
+  await pick("Plumber");
   await fireEvent.changeText(number(), "  ABC-123  ");
 }
 
@@ -553,16 +624,16 @@ describe("/handyman licence file", () => {
   it("is asked of plumbers and electricians only", async () => {
     await openForm();
     expect(screen.queryByText("Licence document")).toBeNull();
-    await fireEvent.press(trade("Electrician"));
+    await pick("Electrician");
     expect(screen.getByText("Licence document")).toBeOnTheScreen();
     expect(screen.getByText("One JPG, PNG or PDF, up to 10 MB.")).toBeOnTheScreen();
-    await fireEvent.press(trade("Locksmith"));
+    await pick("Locksmith");
     expect(screen.queryByText("Licence document")).toBeNull();
   });
 
   it("is required: both missing things are pointed out and nothing is sent", async () => {
     await openForm();
-    await fireEvent.press(trade("Plumber"));
+    await pick("Plumber");
     await submit();
     expect(screen.getByText("Enter your PUB licence number.")).toBeOnTheScreen();
     expect(screen.getByText("Add a photo or file of your licence.")).toBeOnTheScreen();
@@ -578,7 +649,7 @@ describe("/handyman licence file", () => {
     expect(await screen.findByText("IMG_0001.jpg")).toBeOnTheScreen();
     expect(screen.getByText("2.4 MB")).toBeOnTheScreen();
     await submit();
-    expect(handyman.apply).toHaveBeenCalledWith({ trade: "PLUMBER", licenceNo: "ABC-123", licenceFile: expect.objectContaining({ uri: "file:///cache/a1.jpg" }) }, "access-1");
+    expect(handyman.apply).toHaveBeenCalledWith({ trade: "PLUMBER", realName: "Tan Ah Kow", licenceNo: "ABC-123", licenceFile: expect.objectContaining({ uri: "file:///cache/a1.jpg" }) }, "access-1");
     expect(await screen.findByText("Pending review")).toBeOnTheScreen();
   });
 
@@ -700,6 +771,7 @@ describe("Profile's handyman row", () => {
     await fireEvent.press(await screen.findByRole("link", { name: "Apply to be a handyman" }));
     expect(screen).toHavePathname("/handyman");
     await fireEvent.press(await screen.findByRole("radio", { name: /^Locksmith\./ }));
+    await fireEvent.changeText(nameField(), "Tan Ah Kow");
     // From here the server would answer with the application, but Profile mustn't have to wait for it.
     handyman.applications.mockReturnValue(new Promise(() => {}));
     await submit();

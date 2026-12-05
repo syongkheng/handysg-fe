@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { EMPTY_DATE, type DateParts } from "@/features/age/dateOfBirth";
 
 /**
  * What the customer has typed so far in sign-up, shared by the steps so Back keeps it.
@@ -6,11 +7,12 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
  */
 export interface RegisterDraft {
   username: string;
+  dateOfBirth: DateParts;
   password: string;
   email: string;
 }
 
-const EMPTY: RegisterDraft = { username: "", password: "", email: "" };
+const EMPTY: RegisterDraft = { username: "", dateOfBirth: EMPTY_DATE, password: "", email: "" };
 
 interface DraftContext {
   draft: RegisterDraft;
@@ -43,7 +45,7 @@ export function useRegisterDraft(): DraftContext {
  * Sign-up steps, for the progress bar in the App bar. The account is created at "Email", the
  * code proves the email, and the address is saved last, once the user is signed in.
  */
-export const REGISTER_STEPS = ["Password", "Email", "Verify email", "Address"] as const;
+export const REGISTER_STEPS = ["Date of birth", "Password", "Email", "Verify email", "Address"] as const;
 export const registerStep = (name: (typeof REGISTER_STEPS)[number]) => ({
   current: REGISTER_STEPS.indexOf(name) + 1,
   total: REGISTER_STEPS.length,
