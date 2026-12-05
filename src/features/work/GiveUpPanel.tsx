@@ -16,13 +16,23 @@ const REASONS: readonly { value: ReleaseReason; title: string; hint: string }[] 
 ];
 
 /** Giving up an accepted job before work starts: a reason (nothing preselected), then a confirmation. */
-export function GiveUpPanel({ busy, onGiveUp }: { busy: boolean; onGiveUp: (reason: ReleaseReason, note: string | undefined) => void }) {
-  const [open, setOpen] = useState(false);
+export function GiveUpPanel({
+  open,
+  onOpenChange,
+  busy,
+  onGiveUp,
+}: {
+  /** Held by the page, which puts its own main action away while this is open. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  busy: boolean;
+  onGiveUp: (reason: ReleaseReason, note: string | undefined) => void;
+}) {
   const [reason, setReason] = useState<ReleaseReason>();
   const [note, setNote] = useState("");
   const [confirming, setConfirming] = useState(false);
 
-  if (!open) return <Button label="Give up this job" variant="warning" onPress={() => setOpen(true)} disabled={busy} />;
+  if (!open) return <Button label="Give up this job" variant="warning" onPress={() => onOpenChange(true)} disabled={busy} />;
 
   return (
     <Section title="Why are you giving it up?">
@@ -49,7 +59,7 @@ export function GiveUpPanel({ busy, onGiveUp }: { busy: boolean; onGiveUp: (reas
         label="Keep this job"
         variant="secondary"
         onPress={() => {
-          setOpen(false);
+          onOpenChange(false);
           setReason(undefined);
         }}
         disabled={busy}

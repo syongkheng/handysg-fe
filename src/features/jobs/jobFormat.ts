@@ -145,9 +145,10 @@ export function jobStageLabel(job: Parameters<typeof jobStepIndex>[0]): string {
   return job.status === "CANCELLED" ? `Stopped at step ${i + 1} · ${JOB_STEPS[i]}` : `Step ${i + 1} of ${JOB_STEPS.length} · ${JOB_STEPS[i]}`;
 }
 
-/** 100 → "S$1.00", 3050 → "S$30.50". */
+/** 100 → "S$1.00", 1000000 → "S$10,000.00". Grouped by hand: not every device's number formatting can. */
 export function formatFee(cents: number): string {
-  return `S$${(cents / 100).toFixed(2)}`;
+  const [dollars, fraction] = (cents / 100).toFixed(2).split(".");
+  return `S$${dollars.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${fraction}`;
 }
 
 export function tradeName(id: TradeId): string {

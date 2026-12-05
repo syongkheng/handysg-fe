@@ -21,6 +21,7 @@ export function AppearancePicker() {
             key={o.value}
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
+            aria-checked={selected}
             accessibilityLabel={o.label}
             onPress={() => setPreference(o.value)}
             style={{

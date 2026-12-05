@@ -161,6 +161,15 @@ describe("giving a job up", () => {
     expect(screen.queryByRole("radio")).toBeNull();
   });
 
+  it("puts the page's main action away while it's open", async () => {
+    await open(handymanJob({ actions: ["ON_THE_WAY", "RELEASE"] }));
+    await press("Give up this job");
+    expect(button("I’m on my way")).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Arrival estimate" })).toBeNull();
+    await press("Keep this job");
+    expect(screen.getByRole("button", { name: "I’m on my way" })).toBeOnTheScreen();
+  });
+
   it("closes the job when no one is home", async () => {
     work.release.mockResolvedValue({ released: true });
     await open(handymanJob({ visitStatus: "ARRIVED", actions: ["SEND_QUOTE", "RELEASE", "CUSTOMER_NOT_HOME"] }));

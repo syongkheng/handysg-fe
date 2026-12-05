@@ -104,6 +104,7 @@ function AddressCard({ address: a, busy, onPress, onEdit }: { address: SavedAddr
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: a.isDefault, busy }}
+      aria-checked={a.isDefault}
       accessibilityLabel={`${a.label}, ${formatAddress(a)}${a.isDefault ? ", default" : ""}`}
       accessibilityHint={a.isDefault ? undefined : "Makes this your default address"}
       onPress={onPress}

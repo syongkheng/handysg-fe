@@ -4,7 +4,8 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo } from "react";
 import { SessionProvider, useSession } from "@/auth/SessionProvider";
-import { fontAssets, ThemeProvider, useTheme } from "@/theme";
+import { LaunchPage } from "@/hooks/useGoBack";
+import { fontAssets, ThemeProvider, useTheme, WebKeyboard } from "@/theme";
 
 // Whatever URL the app opens at, the tabs sit underneath, so modals like log-in always have something to close back to.
 export const unstable_settings = { anchor: "(tabs)" };
@@ -24,6 +25,7 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
+      <WebKeyboard />
       <SessionProvider>
         <AppStack />
       </SessionProvider>
@@ -50,38 +52,40 @@ function AppStack() {
   return (
     <NavigationThemeProvider value={navTheme}>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-      <Stack
-        screenOptions={{
-          contentStyle: { backgroundColor: color.bg },
-          // No native headers anywhere: every page draws its own <AppBar /> (see CLAUDE.md, App rules).
-          headerShown: false,
-        }}
-      >
-        <Stack.Protected guard={gated} redirectTo="/">
-          <Stack.Screen name="date-of-birth" options={{ gestureEnabled: false }} />
-        </Stack.Protected>
-        <Stack.Protected guard={!gated} redirectTo="/date-of-birth">
-          <Stack.Screen name="(tabs)" />
-          {/* Log-in and sign-up: one modal with its own stack inside (src/app/(auth)/_layout.tsx). */}
-          <Stack.Screen name="(auth)" options={{ presentation: "modal" }} />
-          <Stack.Screen name="diagnostics" />
-          <Stack.Screen name="data-usage" />
-          <Stack.Screen name="language" />
-          {/* Post a job: a modal over Home, like the wireframe's full-screen booking sheet. */}
-          <Stack.Screen name="book/[trade]" options={{ presentation: "modal" }} />
-          <Stack.Screen name="job/[id]" />
-          <Stack.Screen name="work/[id]" />
-          <Stack.Screen name="addresses" />
-          <Stack.Screen name="handyman" />
-          <Stack.Screen name="handyman/[trade]" />
-          <Stack.Screen name="admin/[id]" />
-        </Stack.Protected>
-        {/* Open to everyone, locked or not: the legal pages and the account's PDPA rights. */}
-        <Stack.Screen name="terms" />
-        <Stack.Screen name="privacy" />
-        <Stack.Screen name="account/export" />
-        <Stack.Screen name="account/delete" options={{ gestureEnabled: false }} />
-      </Stack>
+      <LaunchPage>
+        <Stack
+          screenOptions={{
+            contentStyle: { backgroundColor: color.bg },
+            // No native headers anywhere: every page draws its own <AppBar /> (see CLAUDE.md, App rules).
+            headerShown: false,
+          }}
+        >
+          <Stack.Protected guard={gated} redirectTo="/">
+            <Stack.Screen name="date-of-birth" options={{ gestureEnabled: false }} />
+          </Stack.Protected>
+          <Stack.Protected guard={!gated} redirectTo="/date-of-birth">
+            <Stack.Screen name="(tabs)" />
+            {/* Log-in and sign-up: one modal with its own stack inside (src/app/(auth)/_layout.tsx). */}
+            <Stack.Screen name="(auth)" options={{ presentation: "modal" }} />
+            <Stack.Screen name="diagnostics" />
+            <Stack.Screen name="data-usage" />
+            <Stack.Screen name="language" />
+            {/* Post a job: a modal over Home, like the wireframe's full-screen booking sheet. */}
+            <Stack.Screen name="book/[trade]" options={{ presentation: "modal" }} />
+            <Stack.Screen name="job/[id]" />
+            <Stack.Screen name="work/[id]" />
+            <Stack.Screen name="addresses" />
+            <Stack.Screen name="handyman" />
+            <Stack.Screen name="handyman/[trade]" />
+            <Stack.Screen name="admin/[id]" />
+          </Stack.Protected>
+          {/* Open to everyone, locked or not: the legal pages and the account's PDPA rights. */}
+          <Stack.Screen name="terms" />
+          <Stack.Screen name="privacy" />
+          <Stack.Screen name="account/export" />
+          <Stack.Screen name="account/delete" options={{ gestureEnabled: false }} />
+        </Stack>
+      </LaunchPage>
     </NavigationThemeProvider>
   );
 }

@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { accountApi, type ExportAccepted, type ExportFormat } from "@/api/account";
@@ -10,6 +9,7 @@ import { useSettingsParent } from "@/features/age/useSettingsParent";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { StepHeader } from "@/features/auth/StepHeader";
+import { useGoBack } from "@/hooks/useGoBack";
 import { space } from "@/theme";
 
 /**
@@ -17,9 +17,9 @@ import { space } from "@/theme";
  * and emailed to their verified address (over several emails if large), so this page only starts it.
  */
 export default function ExportScreen() {
-  const router = useRouter();
   const { getAccessToken } = useSessionActions();
   const settings = useSettingsParent();
+  const leave = useGoBack(settings.fallbackHref);
   const [format, setFormat] = useState<ExportFormat>("READABLE");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -49,7 +49,7 @@ export default function ExportScreen() {
             <Notice tone="success" title="Export requested">
               {`We’re preparing your export and will email it to ${done.sentTo}. A large one may arrive as several emails. It can take a while, so check back later (and your spam folder).`}
             </Notice>
-            <Button label="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace(settings.fallbackHref))} />
+            <Button label="Done" onPress={leave} />
           </>
         ) : (
           <>

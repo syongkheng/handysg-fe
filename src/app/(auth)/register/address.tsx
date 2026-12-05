@@ -193,6 +193,7 @@ export default function RegisterAddressStep() {
                     key={`${m.line1}|${m.building ?? ""}`}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: selected }}
+                    aria-checked={selected}
                     onPress={() => choose(m)}
                     style={{
                       minHeight: size.tapTarget,

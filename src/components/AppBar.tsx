@@ -1,7 +1,8 @@
-import { useRouter, type Href } from "expo-router";
+import type { Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { Animated, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useGoBack } from "@/hooks/useGoBack";
 import { size, space, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon } from "./Icon";
@@ -15,7 +16,7 @@ export interface AppBarProps {
   parent?: string;
   /** "back" (chevron) for pushed pages, "close" (X) for modals, "none" for a page there is no leaving. */
   action?: "back" | "close" | "none";
-  /** Where to go when there is no history to go back to (opened from a deep link). Defaults to "/". */
+  /** The page back leads to when there is no history of the person's own (opened from a link). Defaults to "/". */
   fallbackHref?: Href;
   /** Replaces the default back/close behaviour (e.g. closing a whole multi-step flow). */
   onBack?: () => void;
@@ -29,10 +30,10 @@ export interface AppBarProps {
  * 1px bottom color-border, 44px back button, title text-xl/600.
  */
 export function AppBar({ title, parent, action = "back", fallbackHref = "/", onBack, step }: AppBarProps) {
-  const router = useRouter();
+  const leave = useGoBack(fallbackHref);
   const insets = useSafeAreaInsets();
   const { color } = useTheme();
-  const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace(fallbackHref)));
+  const goBack = onBack ?? leave;
   const label = action === "close" ? "Close" : parent ? `Back to ${parent}` : "Back";
 
   return (

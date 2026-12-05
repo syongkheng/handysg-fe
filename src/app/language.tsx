@@ -19,6 +19,7 @@ export default function LanguageScreen() {
                 key={lang.code}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
+                aria-checked={selected}
                 accessibilityLabel={lang.label}
                 style={{
                   minHeight: size.tapTarget,

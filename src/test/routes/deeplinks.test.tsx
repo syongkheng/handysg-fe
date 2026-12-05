@@ -1,7 +1,9 @@
 // Route tests live outside src/app/: Expo Router would treat any file there as a screen.
-import { fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
+import { router } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { getConnectivity } from "@/api/connectivity";
+import * as Root from "@/app/_layout";
 import { appRoutes } from "./routes";
 
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
@@ -52,5 +54,27 @@ describe("Pages opened directly (deep links, no history)", () => {
   it("/privacy?from=data-usage shows the Data Usage Guide as the parent", async () => {
     await renderRouter(appRoutes, { initialUrl: "/privacy?from=data-usage" });
     expect(await screen.findByRole("button", { name: "Back to Data Usage Guide" })).toBeOnTheScreen();
+  });
+});
+
+// With the root layout's anchor, as in the real app: a link puts Home underneath the page it opens.
+describe("Back from a page a link opened", () => {
+  const anchored = { ...appRoutes, _layout: Root } as unknown as typeof appRoutes;
+
+  it.each([
+    ["/language", "Back to Profile", "/profile"],
+    ["/privacy?from=data-usage", "Back to Data Usage Guide", "/data-usage"],
+    ["/job/abcd1234", "Back to Jobs", "/jobs"],
+  ])("%s goes where its button says", async (url, label, path) => {
+    await renderRouter(anchored, { initialUrl: url });
+    await fireEvent.press(await screen.findByRole("button", { name: label }));
+    expect(screen).toHavePathname(path);
+  });
+
+  it("keeps the app's own history after that", async () => {
+    await renderRouter(anchored, { initialUrl: "/" });
+    await act(async () => router.push("/language"));
+    await fireEvent.press(await screen.findByRole("button", { name: "Back to Profile" }));
+    expect(screen).toHavePathname("/");
   });
 });

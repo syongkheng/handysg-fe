@@ -33,7 +33,7 @@ export const color = {
     "badgeApproved": "#5CCB8F",
     "badgeApprovedBg": "#10291C",
     "scrim": "rgba(16, 32, 58, 0.48)",
-    "focusRing": "rgba(31, 95, 214, 0.4)"
+    "focusRing": "rgba(31, 95, 214, 0.8)"
   },
   "dark": {
     "bg": "#0B1220",
@@ -66,7 +66,7 @@ export const color = {
     "badgeApproved": "#5CCB8F",
     "badgeApprovedBg": "#10291C",
     "scrim": "rgba(0, 0, 0, 0.6)",
-    "focusRing": "rgba(126, 166, 244, 0.5)"
+    "focusRing": "rgba(126, 166, 244, 0.8)"
   }
 } as const;
 

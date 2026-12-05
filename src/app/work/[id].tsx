@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from "react";
 import { View, type ScrollViewInstance } from "react-native";
 import { ApiError } from "@/api/ApiError";
@@ -18,6 +18,7 @@ import { confirmCopy, nextStep, STEP_LABEL, type ConfirmedAction } from "@/featu
 import { WorkGate } from "@/features/work/WorkGate";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { isFinished } from "@/features/jobs/jobFormat";
+import { useGoBack } from "@/hooks/useGoBack";
 import { space } from "@/theme";
 
 function JobFrame({ children, footer, scrollRef }: { children: ReactNode; footer?: ReactNode; scrollRef?: Ref<ScrollViewInstance> }) {
@@ -64,7 +65,6 @@ const FAILED: Record<Busy, string> = {
 const ETA_OPTIONS = ETA_MINUTES.map((m) => ({ value: m, label: `${m} min` }));
 
 function WorkJob({ id }: { id: string }) {
-  const router = useRouter();
   const { getAccessToken } = useSessionActions();
   /** Someone else got it as we tried, or we gave it up: nothing left to do here. */
   const [left, setLeft] = useState<{ title: string; message: string; back: string }>();
@@ -77,6 +77,7 @@ function WorkJob({ id }: { id: string }) {
   const [error, setError] = useState<{ title: string; message: string }>();
   const [eta, setEta] = useState<EtaMinutes>();
   const [quoting, setQuoting] = useState(false);
+  const [givingUp, setGivingUp] = useState(false);
   /** The quote form was open when the job stopped taking quotes. */
   const [formClosed, setFormClosed] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -88,7 +89,7 @@ function WorkJob({ id }: { id: string }) {
   // Set at once, unlike state: a second tap must never send a second request.
   const inFlight = useRef(false);
 
-  const leave = () => (router.canGoBack() ? router.back() : router.replace("/work"));
+  const leave = useGoBack("/work");
 
   async function run(action: Busy, send: () => Promise<void>) {
     setConfirming(undefined);
@@ -181,7 +182,9 @@ function WorkJob({ id }: { id: string }) {
   }
   // A question about something the job no longer allows is dropped, not saved for later.
   if (confirming && confirming !== "accept" && confirming !== "pass" && confirming !== "release" && !job.actions.includes(confirming)) setConfirming(undefined);
+  if (givingUp && !job.actions.includes("RELEASE")) setGivingUp(false);
   const startQuote = () => {
+    setGivingUp(false);
     setQuoting(true);
     setFormClosed(false);
     setError(undefined);
@@ -194,7 +197,8 @@ function WorkJob({ id }: { id: string }) {
     const step = nextStep(job.actions);
     // With nothing to do on the visit and no quote yet, quoting is the page's main action.
     const quoteFirst = !step && canQuote && !job.quote;
-    const bar = !quoting && (!!step || quoteFirst);
+    // While giving up, the page's main action is put away: one thing to decide at a time.
+    const bar = !quoting && !givingUp && (!!step || quoteFirst);
     const asking = confirming && confirming !== "accept" && confirming !== "pass" && confirming !== "release" ? confirming : undefined;
     const copy = asking ? confirmCopy(asking, eta) : undefined;
     const content = (
@@ -205,7 +209,7 @@ function WorkJob({ id }: { id: string }) {
             Your quote form was closed, as this job can’t take a quote now.
           </Notice>
         ) : null}
-        {bar ? null : failure}
+        {bar || givingUp ? null : failure}
         {quoting ? (
           <QuoteForm
             job={job}
@@ -226,7 +230,8 @@ function WorkJob({ id }: { id: string }) {
         {!quoting && job.actions.includes("CUSTOMER_NOT_HOME") ? (
           <Button label="Customer not home" variant="warning" onPress={() => setConfirming("CUSTOMER_NOT_HOME")} disabled={!!busy} loading={busy === "CUSTOMER_NOT_HOME"} />
         ) : null}
-        {!quoting && job.actions.includes("RELEASE") ? <GiveUpPanel busy={!!busy} onGiveUp={(reason, note) => void giveUp(reason, note)} /> : null}
+        {givingUp ? failure : null}
+        {!quoting && job.actions.includes("RELEASE") ? <GiveUpPanel open={givingUp} onOpenChange={setGivingUp} busy={!!busy} onGiveUp={(reason, note) => void giveUp(reason, note)} /> : null}
         <DangerDialog
           visible={!!asking}
           tone={copy?.tone}
