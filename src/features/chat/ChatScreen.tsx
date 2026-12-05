@@ -60,10 +60,14 @@ export function Chat({ side, jobId }: { side: JobSide; jobId: string }) {
   /** Something new to show: go to the end once it has been laid out. */
   const follow = useRef(true);
   const scroll = useRef<ScrollViewInstance>(null);
+  const [sent, setSent] = useState<Message[]>([]);
 
   const load = useCallback(
     async (signal: AbortSignal) => {
-      const page = await messagesApi.list(side, jobId, held.current?.messages.at(-1)?.id, getAccessToken(), signal);
+      const after = held.current?.messages.at(-1)?.id;
+      const page = await messagesApi.list(side, jobId, after, getAccessToken(), signal);
+      // A different thread (the job reopened or changed hands): what was sent belongs to the old one.
+      if (page.replace && (after || !page.canSend)) setSent([]);
       const next = mergePage(held.current, page);
       if (page.messages.length) follow.current = true;
       held.current = next;
@@ -73,7 +77,6 @@ export function Chat({ side, jobId }: { side: JobSide; jobId: string }) {
   );
   const { state, refresh, reload } = useLiveData(load, (t) => (t.canSend ? CHAT_POLL_MS : CHAT_CLOSED_POLL_MS));
 
-  const [sent, setSent] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();

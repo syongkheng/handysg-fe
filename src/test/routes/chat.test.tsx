@@ -80,6 +80,21 @@ describe("job messages", () => {
     expect(screen.getByLabelText("Message").props.value).toBe("");
   });
 
+  it("drops what was shown, sent messages too, when the job gets a new thread", async () => {
+    chat.list.mockResolvedValueOnce(thread([message("Ms000001", "Old hello")])).mockResolvedValue(thread([], true, false));
+    chat.send.mockResolvedValue(message("Ms000003", "Old reply", true));
+    await open();
+    await fireEvent.changeText(await screen.findByLabelText("Message"), "Old reply");
+    await fireEvent.press(screen.getByRole("button", { name: "Send" }));
+    await screen.findByText("Old reply");
+    chat.list.mockResolvedValue(thread([], false));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(CHAT_POLL_MS);
+    });
+    expect(screen.queryByText("Old hello")).toBeNull();
+    expect(screen.queryByText("Old reply")).toBeNull();
+  });
+
   it("keeps the draft when sending fails", async () => {
     chat.list.mockResolvedValue(thread([]));
     chat.send.mockRejectedValue(new ApiError(0, "network_error", "Can't reach HandySG."));
