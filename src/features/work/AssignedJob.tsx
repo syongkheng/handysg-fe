@@ -65,9 +65,8 @@ export function AssignedJob({ job }: { job: HandymanJob }) {
         </Notice>
       ) : null}
 
-      {job.canMessage || finished ? (
-        <MessagesRow label={job.canMessage ? "Message the customer" : "Read your messages"} unread={job.unreadMessages ?? 0} onPress={() => open({ pathname: "/work/[id]/messages", params: { id: job.id } })} />
-      ) : null}
+      {/* Always there: while nothing can be sent, the history stays readable. */}
+      <MessagesRow label={job.canMessage ? "Message the customer" : "Read your messages"} unread={job.unreadMessages ?? 0} onPress={() => open({ pathname: "/work/[id]/messages", params: { id: job.id } })} />
 
       <Section title="Address">
         {job.address ? (

@@ -279,9 +279,8 @@ function JobDetail() {
       {job.handyman ? (
         <Section title="Your handyman">
           <HandymanCard handyman={job.handyman} />
-          {job.canMessage || finished ? (
-            <MessagesRow label={job.canMessage ? `Message your ${trade}` : "Read your messages"} unread={job.unreadMessages ?? 0} onPress={() => open({ pathname: "/job/[id]/messages", params: { id: job.id } })} />
-          ) : null}
+          {/* Always there: while nothing can be sent (finished, or the handyman suspended) the history stays readable. */}
+          <MessagesRow label={job.canMessage ? `Message your ${trade}` : "Read your messages"} unread={job.unreadMessages ?? 0} onPress={() => open({ pathname: "/job/[id]/messages", params: { id: job.id } })} />
         </Section>
       ) : null}
 

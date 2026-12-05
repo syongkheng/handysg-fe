@@ -48,6 +48,13 @@ describe("job messages", () => {
     expect(chat.list).toHaveBeenCalledWith(side, "Jb12abCD", undefined, "access-1", expect.anything());
   });
 
+  it("keeps the history readable while the handyman on an unfinished job can't act", async () => {
+    const job = customerJob({ status: "IN_PROGRESS", canMessage: false });
+    jobs.get.mockResolvedValue({ ...job, handyman: { ...customerJob({ status: "ACCEPTED" }).handyman!, available: false } });
+    await renderRouter(appRoutes, { initialUrl: "/job/Jb12abCD" });
+    expect(await screen.findByRole("button", { name: "Read your messages" })).toBeOnTheScreen();
+  });
+
   it("offers no chat on an open job", async () => {
     jobs.get.mockResolvedValue(customerJob());
     await renderRouter(appRoutes, { initialUrl: "/job/Jb12abCD" });
