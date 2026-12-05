@@ -32,6 +32,8 @@ import HandymanScreen from "@/app/handyman";
 import ApprovedTradeScreen from "@/app/handyman/[trade]";
 import JobDetailScreen from "@/app/job/[id]";
 import PrivacyScreen from "@/app/privacy";
+import HandymanReportScreen from "@/app/work/[id]/report";
+import CustomerReportScreen from "@/app/job/[id]/report";
 import NotificationsScreen from "@/app/notifications";
 import CustomerMessagesScreen from "@/app/job/[id]/messages";
 import HandymanMessagesScreen from "@/app/work/[id]/messages";
@@ -67,8 +69,10 @@ export const appRoutes = {
   handyman: HandymanScreen,
   "handyman/[trade]": ApprovedTradeScreen,
   "job/[id]": JobDetailScreen,
+  "job/[id]/report": CustomerReportScreen,
   "job/[id]/messages": CustomerMessagesScreen,
   "work/[id]": WorkJobScreen,
+  "work/[id]/report": HandymanReportScreen,
   "work/[id]/messages": HandymanMessagesScreen,
   "admin/[id]": AdminApplicationScreen,
   diagnostics: DiagnosticsScreen,

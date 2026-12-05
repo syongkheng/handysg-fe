@@ -7,6 +7,7 @@ import { useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, BottomBar, Button, FilterChips, Screen } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { authErrorMessage } from "@/features/auth/authErrors";
+import { ReportEntry } from "@/features/report/ReportEntry";
 import { Notice } from "@/features/auth/Notice";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
@@ -67,7 +68,7 @@ const ETA_OPTIONS = ETA_MINUTES.map((m) => ({ value: m, label: `${m} min` }));
 function WorkJob({ id }: { id: string }) {
   const { getAccessToken } = useSessionActions();
   /** Someone else got it as we tried, or we gave it up: nothing left to do here. */
-  const [left, setLeft] = useState<{ title: string; message: string; back: string }>();
+  const [left, setLeft] = useState<{ title: string; message: string; back: string; /** I held it, so I can still report it. */ held?: boolean }>();
   const { state, refresh, reload, apply } = useLiveData(
     useCallback((signal: AbortSignal) => handymanJobsApi.get(id, getAccessToken(), signal), [id, getAccessToken]),
     (job) => (left || isFinished(job.status) ? undefined : JOB_POLL_MS),
@@ -122,14 +123,14 @@ function WorkJob({ id }: { id: string }) {
   const giveUp = (reason: ReleaseReason, note?: string) =>
     run("release", async () => {
       await handymanJobsApi.release(id, reason, note, getAccessToken());
-      setLeft({ title: "You gave up this job", message: "It’s back with other handymen. Thanks for letting the customer know.", back: "Go to Work" });
+      setLeft({ title: "You gave up this job", message: "It’s back with other handymen. Thanks for letting the customer know.", back: "Go to Work", held: true });
     });
   const confirmed = (action: ConfirmedAction) =>
     run(action, async () => {
       const token = getAccessToken();
       if (action === "CUSTOMER_NOT_HOME") {
         await handymanJobsApi.release(id, "CUSTOMER_NOT_HOME", undefined, token);
-        setLeft({ title: "Job closed", message: "You closed it because no one was home. The customer is told why.", back: "Go to Work" });
+        setLeft({ title: "Job closed", message: "You closed it because no one was home. The customer is told why.", back: "Go to Work", held: true });
       } else if (action === "ON_THE_WAY") apply(await handymanJobsApi.onTheWay(id, eta, token));
       else if (action === "ARRIVED") apply(await handymanJobsApi.arrived(id, token));
       else if (action === "START") apply(await handymanJobsApi.start(id, token));
@@ -143,6 +144,7 @@ function WorkJob({ id }: { id: string }) {
           {left.message}
         </Notice>
         <Button label={left.back} onPress={leave} />
+        {left.held ? <ReportEntry side="HANDYMAN" jobId={id} reported={false} /> : null}
       </>,
     );
   }
@@ -232,6 +234,7 @@ function WorkJob({ id }: { id: string }) {
         ) : null}
         {givingUp ? failure : null}
         {!quoting && job.actions.includes("RELEASE") ? <GiveUpPanel open={givingUp} onOpenChange={setGivingUp} busy={!!busy} onGiveUp={(reason, note) => void giveUp(reason, note)} /> : null}
+        {quoting ? null : <ReportEntry side="HANDYMAN" jobId={job.id} reported={job.reportOpen} />}
         <DangerDialog
           visible={!!asking}
           tone={copy?.tone}

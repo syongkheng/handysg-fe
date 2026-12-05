@@ -14,6 +14,7 @@ import { AddressPicker } from "@/features/jobs/AddressPicker";
 import { CancelJob } from "@/features/jobs/CancelJob";
 import { DoneDecision } from "@/features/jobs/DoneDecision";
 import { lastEvent } from "@/features/jobs/events";
+import { ReportEntry } from "@/features/report/ReportEntry";
 import { ReleasedNotice } from "@/features/jobs/ReleasedNotice";
 import { HandymanCard } from "@/features/jobs/HandymanCard";
 import { cancellationMessage, formatAddress, formatFee, formatPostedAt, handymanName, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, tradeName, whenLabel } from "@/features/jobs/jobFormat";
@@ -109,6 +110,8 @@ function JobDetail() {
   const handover = job.status === "OPEN" ? lastEvent(job.events, "RELEASED", "ACCEPTED") : undefined;
   const released = handover?.type === "RELEASED" ? handover : undefined;
   const trade = tradeName(job.trade).toLowerCase();
+  // Anyone ever accepted it? Only then is there something to report.
+  const reportable = !!job.handyman || !!lastEvent(job.events, "ACCEPTED");
 
   function startEdit(field: EditField) {
     setEditing(field);
@@ -247,6 +250,12 @@ function JobDetail() {
 
       {error && !editing ? <Notice title="Couldn’t update the job">{error}</Notice> : null}
 
+      {!finished && job.handyman?.available === false ? (
+        <Notice tone="warning" title={`Your ${trade} can’t carry on right now`}>
+          If the job is stuck, use “Report a problem” below so HandySG staff can help.
+        </Notice>
+      ) : null}
+
       <VisitBanner job={job} />
 
       {job.actions.includes("CONFIRM_DONE") || job.actions.includes("NOT_DONE") ? (
@@ -363,6 +372,8 @@ function JobDetail() {
         // Keyed: a new handyman, or none any more, starts it afresh, with nothing half-chosen.
         <CancelJob key={job.handyman ? `held:${job.handyman.username}` : "open"} trade={trade} accepted={!!job.handyman} busy={cancelling} onCancel={(reason) => void cancelJob(reason)} />
       ) : null}
+
+      {reportable ? <ReportEntry side="CUSTOMER" jobId={job.id} reported={job.reportOpen} /> : null}
     </>
   );
 }
