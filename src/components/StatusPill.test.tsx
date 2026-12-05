@@ -25,6 +25,7 @@ describe("StatusPill", () => {
     ["danger", "dangerSubtle", "danger"],
     ["info", "primarySubtle", "link"],
     ["neutral", "surfaceMuted", "textMuted"],
+    ["approved", "badgeApprovedBg", "badgeApproved"],
   ])("renders the %s tone with its background and text tokens", async (tone, bg, fg) => {
     await renderWithTheme(<StatusPill label="Status" tone={tone} />);
     expect(pillColours("Status")).toEqual({ fg: color.light[fg], bg: color.light[bg] });
@@ -39,6 +40,11 @@ describe("StatusPill", () => {
   it("uses dark tokens in dark mode", async () => {
     await renderWithTheme(<StatusPill label="Done" tone="success" />, { preference: "dark" });
     expect(pillColours("Done")).toEqual({ fg: color.dark.successText, bg: color.dark.successSubtle });
+  });
+
+  it.each(["light", "dark"] as const)("gives the approved tone the same green in %s mode", async (preference) => {
+    await renderWithTheme(<StatusPill label="Plumber" tone="approved" />, { preference });
+    expect(pillColours("Plumber")).toEqual({ fg: "#5CCB8F", bg: "#10291C" });
   });
 
   describe("icon", () => {

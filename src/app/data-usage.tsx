@@ -24,7 +24,7 @@ const SECTIONS: readonly { title: string; body: string }[] = [
   },
   {
     title: "How we protect it",
-    body: "Your addresses are encrypted. Your password is stored only as a one-way hash. Licence documents are kept in private storage and opened only through short-lived links.",
+    body: "Your addresses are encrypted. Your password is stored only as a one-way hash. Licence documents are kept in private storage. Staff view them through short-lived links; a copy of your data includes them as email attachments.",
   },
   {
     title: "Where it is kept",

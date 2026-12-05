@@ -1,17 +1,22 @@
 import { useRouter } from "expo-router";
+import type { ReactNode } from "react";
+import { View } from "react-native";
 import { useSession } from "@/auth/SessionProvider";
 import { useRequireAuth } from "@/auth/useRequireAuth";
 import { TRADES } from "@/features/home/trades";
-import { tradeName } from "@/features/jobs/jobFormat";
 import { LinkRow } from "@/features/settings/LinkRow";
 import { SettingsGroup } from "@/features/settings/SettingsGroup";
+import { space } from "@/theme";
 import { APPLICATION_STATUS } from "./applicationStatus";
+import { openTrades } from "./applyRules";
+import { ApprovedTradeBadge } from "./ApprovedTradeBadge";
 import { useHandymanApplications } from "./useHandymanApplications";
 
 /**
- * Profile's way into /handyman. Guests are invited to apply and sent to log in first; customers see
- * the invitation or a row per trade saying where that application stands; other account types see
- * nothing.
+ * Profile's handyman section. Each approved trade gets a badge that opens its details. Below, the way
+ * into /handyman: guests are invited to apply and sent to log in first; customers see the invitation,
+ * a row per application that isn't approved, or, with only approvals, a way to apply for another
+ * trade while one is open. Other account types see nothing.
  */
 export function HandymanProfileRows() {
   const session = useSession();
@@ -22,19 +27,34 @@ export function HandymanProfileRows() {
 
   const open = () => requireAuth("apply to be a handyman", () => router.push("/handyman"));
   const applications = state.status === "done" ? state.applications : [];
+  const inOrder = TRADES.flatMap((trade) => applications.filter((a) => a.trade === trade.id).map((a) => ({ trade, status: a.status })));
+  const approved = inOrder.filter((a) => a.status === "APPROVED");
+  const others = inOrder.filter((a) => a.status !== "APPROVED");
+
+  let rows: ReactNode;
+  if (others.length > 0) {
+    rows = others.map(({ trade, status }) => <LinkRow key={trade.id} label={`${trade.name} application`} value={APPLICATION_STATUS[status].label} onPress={open} />);
+  } else if (approved.length > 0) {
+    rows = openTrades(applications).length > 0 ? <LinkRow label="Apply for another trade" onPress={open} /> : null;
+  } else if (session.status === "guest" || state.status === "done") {
+    // Invite only when we know there's no application: never while loading, or after a failed load.
+    rows = <LinkRow label="Apply to be a handyman" onPress={open} />;
+  } else {
+    rows = <LinkRow label="Handyman application" value={state.status === "error" ? "Couldn’t load" : undefined} onPress={open} />;
+  }
 
   return (
-    <SettingsGroup title="Handyman">
-      {applications.length > 0 ? (
-        TRADES.flatMap((t) => applications.filter((a) => a.trade === t.id)).map((a) => (
-          <LinkRow key={a.trade} label={`${tradeName(a.trade)} application`} value={APPLICATION_STATUS[a.status].label} onPress={open} />
-        ))
-      ) : // Invite only when we know there's no application: never while loading, or after a failed load.
-      session.status === "guest" || state.status === "done" ? (
-        <LinkRow label="Apply to be a handyman" onPress={open} />
-      ) : (
-        <LinkRow label="Handyman application" value={state.status === "error" ? "Couldn’t load" : undefined} onPress={open} />
-      )}
-    </SettingsGroup>
+    <>
+      {approved.length > 0 ? (
+        // No row gap: each badge's 44px box already spaces wrapped lines. The negative margin takes
+        // back some of that invisible padding, so the badges sit close under the name.
+        <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space[2], marginVertical: -space[2] }}>
+          {approved.map(({ trade }) => (
+            <ApprovedTradeBadge key={trade.id} trade={trade} onPress={() => router.push({ pathname: "/handyman/[trade]", params: { trade: trade.id.toLowerCase() } })} />
+          ))}
+        </View>
+      ) : null}
+      {rows ? <SettingsGroup title="Handyman">{rows}</SettingsGroup> : null}
+    </>
   );
 }

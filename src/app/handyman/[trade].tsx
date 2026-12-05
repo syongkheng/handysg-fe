@@ -1,0 +1,82 @@
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { View } from "react-native";
+import { useSession } from "@/auth/SessionProvider";
+import { AppBar, AppText, Button, Card, Screen, StatusPill } from "@/components";
+import { SignedInOnly } from "@/features/account/SignedInOnly";
+import { Notice } from "@/features/auth/Notice";
+import { APPLICATION_STATUS } from "@/features/handyman/applicationStatus";
+import { Detail } from "@/features/handyman/Detail";
+import { TradeIconChip } from "@/features/handyman/TradeIconChip";
+import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
+import { TRADES, type Trade } from "@/features/home/trades";
+import { formatDate } from "@/features/jobs/jobFormat";
+import { space } from "@/theme";
+
+/**
+ * One trade the customer is approved for, opened from its card on Profile as /handyman/plumber,
+ * /handyman/electrician or /handyman/locksmith. Only customer accounts have approvals; a guest
+ * (deep link) is asked to log in.
+ */
+export default function ApprovedTradeScreen() {
+  const { trade: param } = useLocalSearchParams<{ trade: string }>();
+  const trade = TRADES.find((t) => t.id.toLowerCase() === String(param).toLowerCase());
+  const session = useSession();
+  const router = useRouter();
+  return (
+    // dismissTo, not back: opened from a link there may be only Home underneath.
+    <Screen header={<AppBar title="Handyman approval" parent="Profile" onBack={() => router.dismissTo("/profile")} />} gap={space[6]}>
+      <SignedInOnly reason="see your handyman approval">
+        {session.status === "signedIn" && session.user.type !== "CUSTOMER" ? (
+          <Notice tone="info" title="Customer accounts only">
+            Only customer accounts can be approved as a handyman.
+          </Notice>
+        ) : !trade ? (
+          <NotFound />
+        ) : (
+          // Keyed by account, so nothing shown carries over to another one.
+          <Approval key={session.status === "signedIn" ? session.user.publicId : ""} trade={trade} />
+        )}
+      </SignedInOnly>
+    </Screen>
+  );
+}
+
+function NotFound() {
+  return <Notice title="Approval not found">You don’t have an approval for this trade.</Notice>;
+}
+
+function Approval({ trade }: { trade: Trade }) {
+  const state = useHandymanApplications();
+  if (state.status === "loading") return <AppText tone="textMuted">Loading your approval…</AppText>;
+  if (state.status === "error") {
+    return (
+      <>
+        <Notice title="Couldn’t load your approval">{state.message}</Notice>
+        <Button label="Try again" variant="secondary" onPress={state.reload} />
+      </>
+    );
+  }
+
+  const a = state.applications.find((x) => x.trade === trade.id && x.status === "APPROVED");
+  if (!a) return <NotFound />;
+  const status = APPLICATION_STATUS.APPROVED;
+  return (
+    <Card>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+        <TradeIconChip trade={trade} />
+        <View style={{ flex: 1, gap: space[1] }}>
+          <AppText variant="md" weight={600} accessibilityRole="header">
+            {trade.name}
+          </AppText>
+          <StatusPill label={status.label} tone={status.tone} icon={status.icon} />
+        </View>
+      </View>
+      {a.reviewedAt ? <Detail label="Date approved" value={formatDate(a.reviewedAt)} /> : null}
+      {a.licenceType === "NONE" ? (
+        <AppText tone="textMuted">No licence needed</AppText>
+      ) : a.licenceNo ? (
+        <Detail label={`${a.licenceType} licence number`} value={a.licenceNo} />
+      ) : null}
+    </Card>
+  );
+}
