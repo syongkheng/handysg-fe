@@ -75,6 +75,7 @@ function AppStack() {
             <Stack.Screen name="job/[id]" />
             <Stack.Screen name="work/[id]" />
             <Stack.Screen name="addresses" />
+            <Stack.Screen name="account/password" />
             <Stack.Screen name="handyman" />
             <Stack.Screen name="handyman/[trade]" />
             <Stack.Screen name="admin/[id]" />

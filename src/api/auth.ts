@@ -79,6 +79,13 @@ export const authApi = {
   refresh: (refreshToken: string) => api.post<AuthTokens>("/auth/refresh", { refreshToken }),
   me: (token: string | null) => api.get<ApiUser>("/auth/me", { token }),
   logout: (refreshToken: string) => api.post<{ loggedOut: true }>("/auth/logout", { refreshToken }),
+  /**
+   * Emails a reset code, if the account can be reset. The answer is the same either way, and never
+   * says where it went. Calling it again sends a new code and cancels the earlier ones.
+   */
+  forgotPassword: (username: string) => api.post<{ challengeId: string; expiresInSeconds: number }>("/auth/password/forgot", { username }),
+  /** Sets the new password and signs out every device. It doesn't log in. */
+  resetPassword: (challengeId: string, code: string, newPassword: string) => api.post<{ reset: true }>("/auth/password/reset", { challengeId, code, newPassword }),
   /** `label` names the address ("Home", "Office"); the server defaults it to "Home". */
   addAddress: (address: SgAddress, token: string | null, label?: string) =>
     api.post<SavedAddress>("/address", label ? { address, label } : { address }, { token }),
