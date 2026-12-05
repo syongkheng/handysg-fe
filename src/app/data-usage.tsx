@@ -1,7 +1,19 @@
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 import { AppBar, AppText, Screen } from "@/components";
-import { HOW_WE_PROTECT, PAYMENT, WHAT_CUSTOMERS_SEE, WHAT_WE_COLLECT, WHO_SEES_ADDRESS, WHO_SEES_APPLICATION, type LegalSection } from "@/features/legal/content";
+import {
+  HOW_WE_PROTECT,
+  JOB_UPDATES,
+  MESSAGES,
+  PAYMENT,
+  PROBLEM_REPORTS,
+  STAFF_ACTIONS,
+  WHAT_CUSTOMERS_SEE,
+  WHAT_WE_COLLECT,
+  WHO_SEES_ADDRESS,
+  WHO_SEES_APPLICATION,
+  type LegalSection,
+} from "@/features/legal/content";
 import { LegalSections } from "@/features/legal/LegalSections";
 import { space } from "@/theme";
 
@@ -17,10 +29,14 @@ const SECTIONS: readonly LegalSection[] = [
   WHO_SEES_ADDRESS,
   WHAT_CUSTOMERS_SEE,
   WHO_SEES_APPLICATION,
+  MESSAGES,
+  PROBLEM_REPORTS,
+  STAFF_ACTIONS,
+  JOB_UPDATES,
   HOW_WE_PROTECT,
   PAYMENT,
   { title: "Where it is kept", body: "Your data is stored in Singapore." },
-  { title: "Your choices", body: "You can ask us to delete your account or send you a copy of your personal data." },
+  { title: "Your choices", body: "You can ask us to delete your account or send you a copy of your personal data. You can also delete saved addresses, and change or reset your password." },
 ];
 
 export default function DataUsageScreen() {

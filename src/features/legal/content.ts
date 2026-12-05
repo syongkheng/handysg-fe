@@ -11,12 +11,12 @@ export interface LegalSection {
 
 const INTERIM: LegalSection = {
   title: "Interim version",
-  body: "This is an interim version, dated 5 December 2026. It may change. HandySG operates this app. Contact details: to be confirmed.",
+  body: "This is an interim version, dated 6 December 2026. It may change. HandySG operates this app. Contact details: to be confirmed.",
 };
 
 export const WHAT_WE_COLLECT: LegalSection = {
   title: "What we collect",
-  body: "Your username, email and password, your date of birth, the addresses you save, and the details you add to a job. As a job goes on we also collect quotes, notes, reasons for cancelling or giving up a job, and a record of who did what and when. If you apply to be a handyman, we also collect your full name, the trades you apply for and, for plumbers and electricians, your licence numbers and copies of your licences.",
+  body: "Your username, email and password, your date of birth, the addresses you save, and the details you add to a job. As a job goes on we also collect quotes, notes, messages, problem reports, reasons for cancelling or giving up a job, and a record of who did what and when. If you apply to be a handyman, we also collect your full name, the trades you apply for and, for plumbers and electricians, your licence numbers and copies of your licences.",
 };
 
 export const WHO_SEES_ADDRESS: LegalSection = {
@@ -27,6 +27,26 @@ export const WHO_SEES_ADDRESS: LegalSection = {
 export const WHAT_CUSTOMERS_SEE: LegalSection = {
   title: "What customers see about a handyman",
   body: "When you accept a job, that customer can see your username, full name, trade, licence type and number, whether your name was checked against your licence, and how many jobs you’ve completed. Your full name and licence number are hidden from them once the job is completed or cancelled. They also see your quotes, arrival estimate and notes, including your reason and note if you give up their job.",
+};
+
+export const MESSAGES: LegalSection = {
+  title: "Messages",
+  body: "Once a handyman accepts your job, you and they can message each other in the app until it is completed or cancelled. If the job goes back to open, the next handyman starts a new conversation. We hide phone numbers, email addresses, postal codes and unit numbers typed into a message where we recognise them, though not every one. Messages are stored encrypted and staff screens in the app don’t show them. They are kept after the job closes, and removed when the person who wrote them, or the customer who posted the job, deletes their account.",
+};
+
+export const JOB_UPDATES: LegalSection = {
+  title: "Updates about your jobs",
+  body: "We tell you about changes to your jobs and new messages with notifications in the app and by email. These emails name only the trade and ask you to open the app. You can’t turn them off yet.",
+};
+
+export const PROBLEM_REPORTS: LegalSection = {
+  title: "Problem reports",
+  body: "If you report a problem with a job, we collect the category you pick, what you write, which job it is and when you sent it. What you write is stored encrypted. In the app only HandySG staff can read it, not the other person on the job. It is removed if you delete your account.",
+};
+
+export const STAFF_ACTIONS: LegalSection = {
+  title: "What HandySG staff can see and do",
+  body: "Staff can see a job’s details, including its description, quotes, history and notes, and the usernames of the people on it, but not its address. They can close a job a handyman has accepted, as completed or cancelled, and their reason is shown to both the customer and the handyman. They can suspend a handyman, who is shown the reason. What staff view and decide is recorded.",
 };
 
 export const PAYMENT: LegalSection = {
@@ -41,7 +61,7 @@ export const WHO_SEES_APPLICATION: LegalSection = {
 
 export const HOW_WE_PROTECT: LegalSection = {
   title: "How we protect it",
-  body: "Your addresses, date of birth and full name are encrypted. Your password is stored only as a one-way hash. Licence documents are kept in private storage. Staff view them through short-lived links; a copy of your data includes them as email attachments.",
+  body: "Your addresses, date of birth, full name, messages and what you write in problem reports are encrypted. Your password is stored only as a one-way hash. Licence documents are kept in private storage. Staff view them through short-lived links; a copy of your data includes them as email attachments.",
 };
 
 export const TERMS: readonly LegalSection[] = [
@@ -51,6 +71,7 @@ export const TERMS: readonly LegalSection[] = [
     body: "You must be at least 18 years old to create or use a HandySG account. When you sign up, you confirm that the date of birth you give is true and that you are 18 or older. We may block or close an account if the holder is under 18.",
   },
   PAYMENT,
+  STAFF_ACTIONS,
   { title: "Your personal data", body: "How we use your personal data is explained in our Privacy policy." },
 ];
 
@@ -68,10 +89,14 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
   WHO_SEES_ADDRESS,
   WHAT_CUSTOMERS_SEE,
   WHO_SEES_APPLICATION,
+  MESSAGES,
+  PROBLEM_REPORTS,
+  STAFF_ACTIONS,
+  JOB_UPDATES,
   HOW_WE_PROTECT,
   { title: "Records of agreement", body: "We record which version of the Terms and privacy policy you accepted, and when." },
   {
     title: "Your choices",
-    body: "You can ask for a copy of your data or delete your account in the app. A readable copy shows your date of birth and name unencrypted. Deleting your account removes your details from your account records, queues your licence files for removal and cancels your unfinished jobs. As a handyman, jobs you haven’t started go back to other handymen and started ones are cancelled. Job records stay without your address, description or notes. We keep records that identify no one by name, such as when a request was made.",
+    body: "You can edit or delete your saved addresses; jobs you’ve already posted keep their own copy. You can change your password, which signs out your other devices, or reset a forgotten one with a code emailed to you, which signs out all of them. You can ask for a copy of your data or delete your account in the app. A copy includes your messages, every message on jobs you posted, and your problem reports. A readable copy shows your date of birth and name unencrypted. Deleting your account removes your details from your account records, queues your licence files for removal and cancels your unfinished jobs. As a handyman, jobs you haven’t started go back to other handymen and started ones are cancelled. Job records stay without your address, description or notes. Messages you wrote, every message on jobs you posted and what you wrote in problem reports are removed. We keep records that identify no one by name, such as when a request was made.",
   },
 ];
