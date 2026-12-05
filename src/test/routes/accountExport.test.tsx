@@ -90,7 +90,7 @@ describe("Export my data", () => {
     await renderRouter(appRoutes, { initialUrl: "/account/export" });
     await fireEvent.press(await emailButton());
     expect(await screen.findByText("Couldn’t start the export")).toBeOnTheScreen();
-    expect(screen.getByText("Too many attempts. Wait a few minutes and try again.")).toBeOnTheScreen();
+    expect(screen.getByText("Too many attempts. Please try again later.")).toBeOnTheScreen();
     expect(screen.queryByText("Export requested")).toBeNull();
 
     account.requestExport.mockResolvedValueOnce(ACCEPTED);

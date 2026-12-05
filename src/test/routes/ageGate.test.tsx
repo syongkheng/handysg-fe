@@ -178,7 +178,7 @@ describe("An account without a date of birth", () => {
     expect(screen.getByRole("header", { name: "This will lock your account" })).toBeOnTheScreen();
     expect(
       screen.getByText(
-        `You entered 1 January ${year}, which makes you 10 years old. HandySG is only for people aged 18 and over, so if you confirm, your account will be locked and any open jobs cancelled. This can’t be undone in the app. If that’s a typo, go back and correct it.`,
+        `You entered 1 January ${year}, which makes you 10 years old. HandySG is only for people aged 18 and over, so if you confirm, your account will be locked and any unfinished jobs closed. This can’t be undone in the app. If that’s a typo, go back and correct it.`,
       ),
     ).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Yes, that’s right" })).toBeNull();

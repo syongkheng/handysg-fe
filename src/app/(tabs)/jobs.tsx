@@ -1,11 +1,13 @@
 import { View } from "react-native";
-import type { CustomerJob, JobStatus } from "@/api/jobs";
+import type { CustomerJob } from "@/api/jobs";
 import { useRouter } from "expo-router";
 import { useSession } from "@/auth/SessionProvider";
 import { AppText, Button, Screen } from "@/components";
 import { GuestTab } from "@/features/auth/GuestTab";
 import { Notice } from "@/features/auth/Notice";
+import { isFinished } from "@/features/jobs/jobFormat";
 import { JobRow } from "@/features/jobs/JobRow";
+import { StaleNote } from "@/features/jobs/StaleNote";
 import { useMyJobs } from "@/features/jobs/useMyJobs";
 import { space } from "@/theme";
 
@@ -32,6 +34,7 @@ function MyJobs() {
           <Button label="Try again" variant="secondary" onPress={jobs.reload} />
         </>
       ) : null}
+      {jobs.status === "done" && jobs.stale ? <StaleNote onRetry={jobs.refresh} /> : null}
       {jobs.status === "done" && jobs.jobs.length === 0 ? (
         <>
           <AppText tone="textMuted">No jobs yet. Book a plumber, electrician or locksmith from Home.</AppText>
@@ -40,17 +43,15 @@ function MyJobs() {
       ) : null}
       {jobs.status === "done" && jobs.jobs.length > 0 ? (
         <>
-          <JobGroup title="Active" jobs={jobs.jobs.filter((j) => !FINISHED.includes(j.status))} />
-          <JobGroup title="Past" jobs={jobs.jobs.filter((j) => FINISHED.includes(j.status))} />
+          <JobGroup title="Active" jobs={jobs.jobs.filter((j) => !isFinished(j.status))} />
+          <JobGroup title="Past" jobs={jobs.jobs.filter((j) => isFinished(j.status))} />
         </>
       ) : null}
     </Screen>
   );
 }
 
-/** Done and cancelled jobs go under "Past", so live jobs stay at the top. */
-const FINISHED: readonly JobStatus[] = ["COMPLETED", "CANCELLED"];
-
+/** Completed and cancelled jobs go under "Past", so live jobs stay at the top. */
 function JobGroup({ title, jobs }: { title: string; jobs: CustomerJob[] }) {
   const router = useRouter();
   if (jobs.length === 0) return null;

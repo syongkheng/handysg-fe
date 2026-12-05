@@ -316,7 +316,7 @@ describe("/handyman application form", () => {
 
   it.each([
     ["a network error", new ApiError(0, "network_error", "Can't reach HandySG. Check your connection and try again."), "Can't reach HandySG. Check your connection and try again."],
-    ["too many requests", new ApiError(429, "too_many_requests", "Too many requests."), "Too many attempts. Wait a few minutes and try again."],
+    ["too many requests", new ApiError(429, "too_many_requests", "Too many requests."), "Too many attempts. Please try again later."],
     ["no file storage", new ApiError(503, "storage_unavailable", "File uploads and downloads aren't available right now"), "File uploads and downloads aren't available right now"],
     ["a refused account type", new ApiError(403, "forbidden_access", "Forbidden"), "Only customer accounts can apply to be a handyman."],
     ["an unnamed bad request", new ApiError(400, "invalid_request", "Invalid request"), "HandySG couldn’t accept your application. Check your details and try again."],

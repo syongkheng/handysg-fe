@@ -130,6 +130,13 @@ const glyphs = {
   refresh: <Path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />,
   /** Gate or grille */
   gate: <Path d="M4 21V5M10 21V5M14 21V5M20 21V5M2 9h20M2 17h20" />,
+  /** Work tab (briefcase) */
+  briefcase: (
+    <>
+      <Rect x="2" y="7" width="20" height="14" rx="2" />
+      <Path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+    </>
+  ),
   /** Calendar (review: when) */
   calendar: (
     <>
