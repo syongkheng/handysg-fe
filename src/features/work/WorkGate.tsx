@@ -44,7 +44,7 @@ function WorkersOnly({ frame, children, whenSuspended }: { frame: Frame; childre
     return frame(
       <>
         <Notice tone="warning" title="Your handyman access is suspended">
-          You can’t see or take jobs for now.
+          You can’t take or work on jobs for now.
         </Notice>
         <Button label="See why" onPress={() => router.push("/handyman")} />
         {whenSuspended}

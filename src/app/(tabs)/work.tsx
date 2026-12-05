@@ -5,6 +5,7 @@ import { Notice } from "@/features/auth/Notice";
 import { handymanAccess } from "@/features/handyman/access";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
 import { AvailableList } from "@/features/work/AvailableList";
+import { HeldJobs } from "@/features/work/HeldJobs";
 import { MyWorkList } from "@/features/work/MyWorkList";
 import { WorkGate } from "@/features/work/WorkGate";
 
@@ -49,7 +50,7 @@ export default function WorkScreen() {
     </Screen>
   );
   return (
-    <WorkGate frame={frame}>
+    <WorkGate frame={frame} whenSuspended={<HeldJobs />}>
       {frame(<Jobs view={view} onView={setView} />)}
     </WorkGate>
   );

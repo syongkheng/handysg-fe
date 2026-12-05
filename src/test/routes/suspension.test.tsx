@@ -71,6 +71,25 @@ describe("a suspended handyman", () => {
     expect(work.available).not.toHaveBeenCalled();
   });
 
+  it("lists the jobs still held and those staff closed, with the reason", async () => {
+    work.held.mockResolvedValue([
+      { id: "Jb12abCD", trade: "PLUMBER", status: "IN_PROGRESS", statusChangedAt: "2026-11-22T10:00:00+08:00", reportOpen: false, staffClose: null },
+      { id: "Jb99abCD", trade: "PLUMBER", status: "CANCELLED", statusChangedAt: "2026-11-22T10:00:00+08:00", reportOpen: true, staffClose: { reason: "Customer asked us to.", at: "2026-11-22T10:00:00+08:00" } },
+    ]);
+    await renderRouter(appRoutes, { initialUrl: "/handyman" });
+    expect(await screen.findByRole("header", { name: "Still assigned to you" })).toBeOnTheScreen();
+    expect(screen.getByText("Reason from HandySG: “Customer asked us to.”")).toBeOnTheScreen();
+    expect(screen.getAllByRole("button", { name: "Report a problem" })).toHaveLength(1);
+    expect(screen.getByText("Problem reported to HandySG")).toBeOnTheScreen();
+  });
+
+  it("doesn't offer a second report on a job's page", async () => {
+    work.held.mockResolvedValue([{ id: "Jb12abCD", trade: "PLUMBER", status: "IN_PROGRESS", statusChangedAt: "2026-11-22T10:00:00+08:00", reportOpen: true, staffClose: null }]);
+    await renderRouter(appRoutes, { initialUrl: "/work/Jb12abCD" });
+    expect(await screen.findByText("Problem reported to HandySG")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Report a problem" })).toBeNull();
+  });
+
   it("can still report a job", async () => {
     await renderRouter(appRoutes, { initialUrl: "/work/Jb12abCD" });
     await fireEvent.press(await screen.findByRole("button", { name: "Report a problem" }));

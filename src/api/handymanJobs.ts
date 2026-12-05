@@ -45,6 +45,17 @@ export interface HandymanJob extends AvailableJob {
   reportOpen: boolean;
 }
 
+/** A job still on me, or one staff closed: all a suspended handyman can see. Never an address, description or customer. */
+export interface HeldJob {
+  id: string;
+  trade: TradeId;
+  status: JobStatus;
+  statusChangedAt: string;
+  reportOpen: boolean;
+  /** Set once staff closed it. `reason` is null if since removed. */
+  staffClose: { reason: string | null; at: string } | null;
+}
+
 export interface AvailableJobs {
   approvedTrades: TradeId[];
   jobs: AvailableJob[];
@@ -72,6 +83,8 @@ export const handymanJobsApi = {
   /** Jobs I hold or held: active first, then past. */
   list: (token: string | null, signal?: AbortSignal) => api.get<HandymanJob[]>("/handyman/jobs", { token, signal }),
   get: (id: string, token: string | null, signal?: AbortSignal) => api.get<HandymanJob>(path(id), { token, signal }),
+  /** Unfinished jobs on me and ones staff closed, latest first. Works while suspended. */
+  held: (token: string | null, signal?: AbortSignal) => api.get<HeldJob[]>("/handyman/jobs/held", { token, signal }),
   /** 409 "job_taken", "job_unavailable" or "too_many_active_jobs". */
   accept: (id: string, token: string | null) => api.post<HandymanJob>(path(id, "accept"), undefined, { token }),
   /** Hides an open job from me for good. */

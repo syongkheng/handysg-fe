@@ -9,6 +9,7 @@ import { ApplyForm } from "@/features/handyman/ApplyForm";
 import { openTrades } from "@/features/handyman/applyRules";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
 import { TRADES, type TradeId } from "@/features/home/trades";
+import { HeldJobs } from "@/features/work/HeldJobs";
 import { space } from "@/theme";
 
 /**
@@ -100,6 +101,7 @@ function CustomerApplications() {
       {applications && !form ? (
         <>
           <SuspendedNotice applications={applications} />
+          {applications.some((a) => a.suspended) ? <HeldJobs /> : null}
           {TRADES.flatMap((t) => applications.filter((a) => a.trade === t.id)).map((a) => (
             <ApplicationView key={a.trade} application={a} onReapply={() => openForm(a.trade)} />
           ))}

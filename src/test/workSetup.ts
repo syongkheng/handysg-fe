@@ -43,6 +43,7 @@ export async function resetWork() {
   (jobsApi.list as jest.Mock).mockResolvedValue([]);
   work.available.mockResolvedValue({ approvedTrades: ["PLUMBER"], jobs: [availableJob()] });
   work.list.mockResolvedValue([]);
+  work.held.mockResolvedValue([]);
   work.get.mockResolvedValue(handymanJob());
   (getConnectivity as jest.Mock).mockResolvedValue({ status: "ok", color: "绿", timestamp: "t" });
   await tokenStore.clear();

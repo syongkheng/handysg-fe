@@ -12,6 +12,7 @@ import { Notice } from "@/features/auth/Notice";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { AssignedJob } from "@/features/work/AssignedJob";
+import { HeldJobs } from "@/features/work/HeldJobs";
 import { GiveUpPanel } from "@/features/work/GiveUpPanel";
 import { PreviewJob } from "@/features/work/PreviewJob";
 import { QuoteForm } from "@/features/work/QuoteForm";
@@ -47,8 +48,8 @@ const frame = (content: ReactNode, footer?: ReactNode) => <JobFrame footer={foot
 export default function WorkJobScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    // Suspended or not, a job they held can still be reported.
-    <WorkGate frame={frame} whenSuspended={<ReportEntry side="HANDYMAN" jobId={id ?? ""} reported={false} />}>
+    // Suspended, they still see where it stands, any reason staff gave, and can report it.
+    <WorkGate frame={frame} whenSuspended={<HeldJobs key={id} only={id ?? ""} />}>
       <WorkJob key={id} id={id ?? ""} />
     </WorkGate>
   );
