@@ -41,7 +41,7 @@ export interface AdminJobDetail extends AdminJob {
   cancellation: Cancellation | null;
   quotes: Quote[];
   events: JobEvent[];
-  reports: { id: string; status: ReportStatus; category: ReportCategory; createdAt: string }[];
+  reports: { id: string; status: ReportStatus; category: ReportCategory; createdAt: string; reporterRole: JobSide }[];
   actions: AdminJobAction[];
 }
 

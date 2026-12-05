@@ -46,7 +46,7 @@ const detail = (over: Partial<AdminJobDetail> = {}): AdminJobDetail => ({
   cancellation: null,
   quotes: [],
   events: [{ type: "DONE", by: "HANDYMAN", reasonCode: null, note: null, at: AT }],
-  reports: [{ id: "Rp000001", status: "OPEN", category: "PRICE", createdAt: AT }],
+  reports: [{ id: "Rp000001", status: "OPEN", category: "PRICE", createdAt: AT, reporterRole: "HANDYMAN" }],
   actions: ["CLOSE"],
   ...over,
 });

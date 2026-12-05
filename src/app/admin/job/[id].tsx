@@ -71,8 +71,9 @@ function Job({ id }: { id: string }) {
         <Section title="Reports">
           {data.reports.map((r) => {
             const p = reportPill(r.status);
-            const title = categoryTitle(r.category, "CUSTOMER");
-            const meta = `Sent ${formatWhen(r.createdAt)}`;
+            // Each side picks from its own wording, so the title and who sent it go together.
+            const title = categoryTitle(r.category, r.reporterRole);
+            const meta = `From the ${r.reporterRole === "HANDYMAN" ? "handyman" : "customer"} · ${formatWhen(r.createdAt)}`;
             return (
               <AdminRow key={r.id} title={title} meta={meta} label={`Report: ${title}. ${meta}. ${p.label}`} onPress={() => open({ pathname: "/admin/report/[id]", params: { id: r.id } })}>
                 <StatusPill label={p.label} tone={p.tone} icon={p.icon} />
