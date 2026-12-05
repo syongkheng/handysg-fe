@@ -41,11 +41,12 @@ export function ProposeTime({
   const [closed, setClosed] = useState(false);
   const allowed = job.actions.includes("PROPOSE_TIME");
 
-  // Adjusted while rendering, so a form that can no longer be sent is never shown.
-  if (open && !allowed && !sending) {
-    onOpenChange(false);
-    setClosed(true);
-    setConfirming(false);
+  // The page closes the form once the job stops allowing it: say so here. Adjusted while rendering.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (!open && !allowed) setClosed(true);
+    if (!open) setConfirming(false);
   }
 
   async function load() {

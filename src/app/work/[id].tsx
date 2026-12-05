@@ -205,6 +205,7 @@ function WorkJob({ id }: { id: string }) {
   // A question about something the job no longer allows is dropped, not saved for later.
   if (confirming && confirming !== "accept" && confirming !== "pass" && confirming !== "release" && !job.actions.includes(confirming)) setConfirming(undefined);
   if (givingUp && !job.actions.includes("RELEASE")) setGivingUp(false);
+  if (proposing && !job.actions.includes("PROPOSE_TIME")) setProposing(false);
   const startQuote = () => {
     setGivingUp(false);
     setProposing(false);

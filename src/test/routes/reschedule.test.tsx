@@ -82,6 +82,19 @@ describe("the customer", () => {
     expect(screen.queryByRole("button", { name: "Yes, send it" })).toBeNull();
   });
 
+  it("closes the form, and says so, once the job no longer allows it", async () => {
+    jobs.get.mockResolvedValue(accepted);
+    jobs.proposeTime.mockRejectedValue(new ApiError(409, "job_started", "x"));
+    await open("/job/Jb12abCD");
+    await press("Propose a new time");
+    await choose("12pm – 3pm");
+    await press("Send proposal");
+    jobs.get.mockResolvedValue(customerJob({ status: "IN_PROGRESS", actions: [] }));
+    await confirm("Yes, send it");
+    expect(await screen.findByText("The new time form was closed, as the time can’t be changed now.")).toBeOnTheScreen();
+    expect(screen.getByText("Work has started, so the time can’t be changed now.")).toBeOnTheScreen();
+  });
+
   it("accepts the handyman's proposal only after choosing and confirming", async () => {
     const asked = { ...accepted, actions: ["ACCEPT_TIME" as const, "DECLINE_TIME" as const], timeChange: proposal("HANDYMAN") };
     jobs.get.mockResolvedValue(asked);

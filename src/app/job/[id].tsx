@@ -111,6 +111,9 @@ function JobDetail() {
     );
   }
 
+  // A form for something the job no longer allows is closed (it says so itself).
+  if (proposing && !state.data.actions.includes("PROPOSE_TIME")) setProposing(false);
+
   const job = state.data;
   const pill = jobStatusPill(job);
   const editable = job.actions.includes("EDIT");

@@ -63,7 +63,7 @@ export function PhotoTiles({
             })}
           >
             {adding ? <ActivityIndicator color={color.textMuted} /> : <Icon name="plus" color={color.link} />}
-            <AppText variant="xs" weight={600} tone={adding ? "textMuted" : "link"} style={{ textAlign: "center" }}>
+            <AppText variant="xs" weight={600} tone={adding ? "textMuted" : "link"} maxFontSizeMultiplier={1.4} style={{ textAlign: "center" }}>
               {adding ? "Adding…" : "Add photo"}
             </AppText>
           </Pressable>
