@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useRef, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { useCallback, useRef, useState, type ReactNode, type Ref } from "react";
+import { View, type ScrollViewInstance } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { handymanJobsApi, type EtaMinutes, ETA_MINUTES, type HandymanJob, type ReleaseReason } from "@/api/handymanJobs";
 import { useSessionActions } from "@/auth/SessionProvider";
@@ -13,23 +13,29 @@ import { useLiveData } from "@/features/jobs/useLiveData";
 import { AssignedJob } from "@/features/work/AssignedJob";
 import { GiveUpPanel } from "@/features/work/GiveUpPanel";
 import { PreviewJob } from "@/features/work/PreviewJob";
+import { QuoteForm } from "@/features/work/QuoteForm";
 import { confirmCopy, nextStep, STEP_LABEL, type ConfirmedAction } from "@/features/work/stepActions";
 import { WorkGate } from "@/features/work/WorkGate";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { space } from "@/theme";
 
-const frame = (content: ReactNode, footer?: ReactNode) => (
-  <Screen
-    header={<AppBar title="Job" parent="Work" fallbackHref="/work" />}
-    gap={space[6]}
-    edges={footer ? ["left", "right"] : undefined}
-    footer={footer}
-    footerFlush
-    keyboardInsets
-  >
-    {content}
-  </Screen>
-);
+function JobFrame({ children, footer, scrollRef }: { children: ReactNode; footer?: ReactNode; scrollRef?: Ref<ScrollViewInstance> }) {
+  return (
+    <Screen
+      scrollRef={scrollRef}
+      header={<AppBar title="Job" parent="Work" fallbackHref="/work" />}
+      gap={space[6]}
+      edges={footer ? ["left", "right"] : undefined}
+      footer={footer}
+      footerFlush
+      keyboardInsets
+    >
+      {children}
+    </Screen>
+  );
+}
+
+const frame = (content: ReactNode, footer?: ReactNode) => <JobFrame footer={footer}>{content}</JobFrame>;
 
 /** One job as a handyman sees it: an open one to accept or hide, or one they hold. */
 export default function WorkJobScreen() {
@@ -66,6 +72,10 @@ function WorkJob({ id }: { id: string }) {
   /** Someone else got it as we tried, or we gave it up: nothing left to do here. */
   const [left, setLeft] = useState<{ title: string; message: string; back: string }>();
   const [eta, setEta] = useState<EtaMinutes>();
+  const [quoting, setQuoting] = useState(false);
+  /** The quote form was open when the job stopped taking quotes. */
+  const [formClosed, setFormClosed] = useState(false);
+  const scroll = useRef<ScrollViewInstance>(null);
   // Set at once, unlike state: a second tap must never send a second request.
   const inFlight = useRef(false);
 
@@ -147,24 +157,60 @@ function WorkJob({ id }: { id: string }) {
   }
 
   const job: HandymanJob = state.data;
+  const canQuote = job.actions.includes("SEND_QUOTE");
+  // Adjusted while rendering, so a form that can no longer be sent is never shown.
+  if (quoting && !canQuote) {
+    setQuoting(false);
+    setFormClosed(true);
+  }
+  const startQuote = () => {
+    setQuoting(true);
+    setFormClosed(false);
+    setError(undefined);
+    scroll.current?.scrollTo({ y: 0, animated: true });
+  };
   const stale = state.stale ? <StaleNote onRetry={refresh} /> : null;
   // Shown where the tap was: in the bottom bar when there is one, else at the top.
   const failure = error ? <Notice title={error.title}>{error.message}</Notice> : null;
 
   if (job.status !== "OPEN") {
     const step = nextStep(job.actions);
+    // With nothing to do on the visit and no quote yet, quoting is the page's main action.
+    const quoteFirst = !step && canQuote && !job.quote;
+    const bar = !quoting && (!!step || quoteFirst);
     // A dialog for something the job no longer allows (it changed meanwhile) never stays up.
     const asking = confirming && confirming !== "accept" && confirming !== "pass" && confirming !== "release" && job.actions.includes(confirming) ? confirming : undefined;
     const copy = asking ? confirmCopy(asking, eta) : undefined;
-    return frame(
+    const content = (
       <>
         {stale}
-        {step ? null : failure}
+        {formClosed ? (
+          <Notice tone="info" title="The job changed">
+            Your quote form was closed, as this job can’t take a quote now.
+          </Notice>
+        ) : null}
+        {bar ? null : failure}
+        {quoting ? (
+          <QuoteForm
+            job={job}
+            onClose={() => setQuoting(false)}
+            onSend={async (input) => {
+              try {
+                apply(await handymanJobsApi.quote(id, input, getAccessToken()));
+                setQuoting(false);
+              } catch (e) {
+                if (e instanceof ApiError && (e.httpStatus === 409 || e.httpStatus === 404)) void refresh();
+                throw e;
+              }
+            }}
+          />
+        ) : null}
         <AssignedJob job={job} />
-        {job.actions.includes("CUSTOMER_NOT_HOME") ? (
+        {!quoting && canQuote && !quoteFirst ? <Button label={job.quote ? "Revise quote" : "Send a quote"} variant="secondary" onPress={startQuote} disabled={!!busy} /> : null}
+        {!quoting && job.actions.includes("CUSTOMER_NOT_HOME") ? (
           <Button label="Customer not home" variant="warning" onPress={() => setConfirming("CUSTOMER_NOT_HOME")} disabled={!!busy} loading={busy === "CUSTOMER_NOT_HOME"} />
         ) : null}
-        {job.actions.includes("RELEASE") ? <GiveUpPanel busy={!!busy} onGiveUp={(reason, note) => void giveUp(reason, note)} /> : null}
+        {!quoting && job.actions.includes("RELEASE") ? <GiveUpPanel busy={!!busy} onGiveUp={(reason, note) => void giveUp(reason, note)} /> : null}
         <DangerDialog
           visible={!!asking}
           tone={copy?.tone}
@@ -176,21 +222,30 @@ function WorkJob({ id }: { id: string }) {
           onConfirm={() => asking && void confirmed(asking)}
           onCancel={() => setConfirming(undefined)}
         />
-      </>,
-      step ? (
-        <BottomBar>
-          {failure}
-          {step === "ON_THE_WAY" ? (
-            <View style={{ gap: space[2] }}>
-              <AppText variant="xs" tone="textMuted">
-                When will you get there? (optional)
-              </AppText>
-              <FilterChips label="Arrival estimate" options={ETA_OPTIONS} value={eta} onChange={(m) => setEta((was) => (was === m ? undefined : m))} disabled={!!busy} />
-            </View>
-          ) : null}
+      </>
+    );
+    const footer = bar ? (
+      <BottomBar>
+        {failure}
+        {step === "ON_THE_WAY" ? (
+          <View style={{ gap: space[2] }}>
+            <AppText variant="xs" tone="textMuted">
+              When will you get there? (optional)
+            </AppText>
+            <FilterChips label="Arrival estimate" options={ETA_OPTIONS} value={eta} onChange={(m) => setEta((was) => (was === m ? undefined : m))} disabled={!!busy} />
+          </View>
+        ) : null}
+        {step ? (
           <Button label={STEP_LABEL[step]} onPress={() => setConfirming(step)} disabled={!!busy} loading={busy === step} />
-        </BottomBar>
-      ) : undefined,
+        ) : (
+          <Button label="Send quote" onPress={startQuote} disabled={!!busy} />
+        )}
+      </BottomBar>
+    ) : undefined;
+    return (
+      <JobFrame scrollRef={scroll} footer={footer}>
+        {content}
+      </JobFrame>
     );
   }
 
