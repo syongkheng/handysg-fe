@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { createRef } from "react";
+import { StyleSheet, type ScrollViewInstance } from "react-native";
 import { renderWithTheme } from "@/test/render";
 import { color, space } from "@/theme/tokens.generated";
 import { AppText } from "./AppText";
@@ -75,6 +76,16 @@ describe("Screen", () => {
       </Screen>,
     );
     expect(JSON.parse(screen.getByTestId("safe-area").props.accessibilityHint)).toEqual(["top", "left"]);
+  });
+
+  it("hands its ScrollView to `scrollRef`", async () => {
+    const ref = createRef<ScrollViewInstance>();
+    await renderWithTheme(
+      <Screen scrollRef={ref}>
+        <AppText>Body</AppText>
+      </Screen>,
+    );
+    expect(ref.current?.scrollToEnd).toEqual(expect.any(Function));
   });
 
   it("pins the footer outside the scroll area and uses a custom gap", async () => {

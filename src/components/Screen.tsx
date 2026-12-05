@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import type { ReactNode, Ref } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import { space, useTheme } from "@/theme";
 
@@ -17,21 +17,23 @@ export interface ScreenProps {
   footer?: ReactNode;
   /** Draw the footer edge to edge, without the side padding (a bottom action bar with its own background and border). */
   footerFlush?: boolean;
-  /** Pages with a field low down: iOS scrolls it clear of the keyboard. */
+  /** Pages with a field low down: keeps it scrollable clear of the keyboard, on iOS and Android. */
   keyboardInsets?: boolean;
+  /** The ScrollView, for a page that has to bring something it just revealed into view. */
+  scrollRef?: Ref<ScrollViewInstance>;
   /** Space between the screen's direct children. Defaults to space-4; use space-6 or more between separate sections. */
   gap?: number;
 }
 
 /** A screen's outer frame: color-bg background, safe areas, and the 20px (space-5) side padding. */
-export function Screen({ children, scroll = true, edges = ["top", "bottom", "left", "right"], header, footer, footerFlush = false, keyboardInsets = false, gap = space[4] }: ScreenProps) {
+export function Screen({ children, scroll = true, edges = ["top", "bottom", "left", "right"], header, footer, footerFlush = false, keyboardInsets = false, scrollRef, gap = space[4] }: ScreenProps) {
   const { color } = useTheme();
   const content = { padding: space[5], gap } as const;
 
   const body = (
     <SafeAreaView edges={header ? edges.filter((e) => e !== "top") : edges} style={{ flex: 1, backgroundColor: color.bg }}>
       {scroll ? (
-        <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={keyboardInsets}>
+        <ScrollView ref={scrollRef} contentContainerStyle={content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={keyboardInsets}>
           {children}
         </ScrollView>
       ) : (
@@ -41,11 +43,22 @@ export function Screen({ children, scroll = true, edges = ["top", "bottom", "lef
     </SafeAreaView>
   );
 
-  if (!header) return body;
+  // Android apps are edge to edge, so the window doesn't shrink for the keyboard: make room ourselves.
+  // (iOS does it with the ScrollView's own insets, above.)
+  const page =
+    keyboardInsets && Platform.OS === "android" ? (
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: color.bg }}>
+        {body}
+      </KeyboardAvoidingView>
+    ) : (
+      body
+    );
+
+  if (!header) return page;
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
       {header}
-      {body}
+      {page}
     </View>
   );
 }

@@ -1,10 +1,12 @@
-import { useRef, useState } from "react";
-import { View } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Keyboard, View } from "react-native";
 import { adminApi, adminErrorMessage, isAccessRefused, REASON_MESSAGES, reasonError, REJECT_REASON_MAX_LENGTH, type AdminApplication, type AdminApplicationDetail } from "@/api/admin";
 import { ApiError, CLIENT_ERROR } from "@/api/ApiError";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { AppText, Button, Card, TextField } from "@/components";
+import { Button, Card, Section, TextField } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
+import { OptionCard } from "@/features/account/OptionCard";
 import { Notice } from "@/features/auth/Notice";
 import { TRADES } from "@/features/home/trades";
 import { tradeName } from "@/features/jobs/jobFormat";
@@ -22,14 +24,17 @@ function approvalBlock(a: AdminApplicationDetail): string | undefined {
 }
 
 /**
- * Approving or rejecting a pending application, each behind a confirmation. Stays on the page once
- * decided, so what happened (including "someone else got there first") can still be said.
+ * Approving or rejecting a pending application: the admin chooses one (nothing is chosen for them),
+ * only its panel is shown, and either is confirmed before it's sent. The choice is dropped when the
+ * page is left; a typed reason lasts as long as the page does. Stays on the page once decided, so
+ * what happened (including "someone else got there first") can still be said.
  */
 export function ReviewActions({
   application: a,
   decided,
   reload,
   fail,
+  revealEnd,
 }: {
   application: AdminApplicationDetail;
   /** Shows the server's answer without loading again. */
@@ -37,8 +42,11 @@ export function ReviewActions({
   reload: () => void;
   /** Hands the page a failure that ends the review: gone, or no longer allowed. */
   fail: (e: unknown) => void;
+  /** Scrolls to the end of the page, where the chosen decision's panel is. */
+  revealEnd: () => void;
 }) {
   const { getAccessToken } = useSessionActions();
+  const [choice, setChoice] = useState<Decision>();
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
   const [refusedReason, setRefusedReason] = useState<string>();
@@ -47,11 +55,55 @@ export function ReviewActions({
   const [outcome, setOutcome] = useState<{ tone: "success" | "danger"; title: string; message?: string }>();
   // Set at once, unlike state: a second tap must never send a second decision.
   const inFlight = useRef(false);
+  // Only the admin's own choice scrolls the page, once its panel has been laid out.
+  const revealPending = useRef(false);
+  const typing = useRef(false);
+
+  const clearChoice = useCallback(() => {
+    setChoice(undefined);
+    setConfirming(undefined);
+    setTried(false);
+    revealPending.current = false;
+    typing.current = false;
+  }, []);
+  // The page can stay mounted behind another one: coming back to it starts the decision afresh.
+  useFocusEffect(useCallback(() => clearChoice, [clearChoice]));
+
+  // Once the keyboard is up there's less room: keep the reason and its button above it.
+  useEffect(() => {
+    const shown = Keyboard.addListener("keyboardDidShow", () => {
+      if (typing.current) requestAnimationFrame(revealEnd);
+    });
+    return () => shown.remove();
+  }, [revealEnd]);
 
   const trimmed = reason.trim();
   const reasonProblem = !trimmed ? REASON_MESSAGES.mandatory : trimmed.length > REJECT_REASON_MAX_LENGTH ? REASON_MESSAGES.length : undefined;
   const blocked = approvalBlock(a);
   const trade = tradeName(a.trade).toLowerCase();
+  const asTrade = TRADES.find((t) => t.id === a.trade)?.withArticle;
+
+  // A reload can make approving impossible: never leave it chosen, or its dialog open.
+  if (blocked && (choice === "approve" || confirming === "approve")) {
+    setChoice(undefined);
+    setConfirming(undefined);
+  }
+
+  function choose(next: Decision) {
+    if (next === choice) return;
+    setChoice(next);
+    setTried(false);
+    setOutcome(undefined);
+    revealPending.current = true;
+    typing.current = false;
+  }
+
+  /** The panel is new, or has grown (a long reason): bring its end into view if that's wanted. */
+  function panelLaidOut() {
+    if (!revealPending.current && !typing.current) return;
+    revealPending.current = false;
+    requestAnimationFrame(revealEnd);
+  }
 
   async function send(decision: Decision) {
     setConfirming(undefined);
@@ -73,7 +125,10 @@ export function ReviewActions({
         const message = e instanceof ApiError && e.code === CLIENT_ERROR.timeout ? TIMED_OUT : adminErrorMessage(e);
         setOutcome({ tone: "danger", title: decision === "approve" ? "Couldn’t approve" : "Couldn’t reject", message });
         // Someone decided it, or something about it changed: show it as it is now.
-        if (e instanceof ApiError && e.httpStatus === 409) reload();
+        if (e instanceof ApiError && e.httpStatus === 409) {
+          clearChoice();
+          reload();
+        }
       }
     } finally {
       inFlight.current = false;
@@ -96,40 +151,48 @@ export function ReviewActions({
   return (
     <>
       {notice}
-      <View style={{ gap: space[2] }}>
-        <Button
-          label="Approve"
-          accessibilityHint={blocked}
-          onPress={() => setConfirming("approve")}
-          disabled={!!blocked || !!sending}
-          loading={sending === "approve"}
-        />
-        {blocked ? (
-          <AppText variant="xs" tone="textMuted">
-            {blocked}
-          </AppText>
+      <Section title="Decision">
+        <View accessibilityRole="radiogroup" accessibilityLabel="Decision" style={{ gap: space[3] }}>
+          <OptionCard
+            title="Approve"
+            hint={blocked ?? `Their profile will show they’re approved as ${asTrade}`}
+            selected={choice === "approve"}
+            onPress={() => choose("approve")}
+            disabled={!!blocked || !!sending}
+          />
+          <OptionCard title="Reject" hint="Give a reason the applicant will see" selected={choice === "reject"} onPress={() => choose("reject")} disabled={!!sending} />
+        </View>
+        {choice === "approve" ? (
+          <View key="approve" testID="decision-panel" onLayout={panelLaidOut}>
+            <Button label="Approve application" onPress={() => setConfirming("approve")} disabled={!!sending} loading={sending === "approve"} />
+          </View>
+        ) : choice === "reject" ? (
+          <View key="reject" testID="decision-panel" onLayout={panelLaidOut}>
+            <Card>
+              <TextField
+                label="Reason for rejection"
+                value={reason}
+                onChangeText={(t) => {
+                  setReason(t);
+                  setRefusedReason(undefined);
+                }}
+                onFocus={() => (typing.current = true)}
+                onBlur={() => (typing.current = false)}
+                multiline
+                editable={!sending}
+                helper={`The applicant will see this. ${trimmed.length}/${REJECT_REASON_MAX_LENGTH}`}
+                error={refusedReason ?? (trimmed.length > REJECT_REASON_MAX_LENGTH || tried ? reasonProblem : undefined)}
+              />
+              <Button label="Reject application" variant="warning" onPress={askToReject} disabled={!!sending} loading={sending === "reject"} />
+            </Card>
+          </View>
         ) : null}
-      </View>
-      <Card>
-        <TextField
-          label="Reason for rejection"
-          value={reason}
-          onChangeText={(t) => {
-            setReason(t);
-            setRefusedReason(undefined);
-          }}
-          multiline
-          editable={!sending}
-          helper={`The applicant will see this. ${trimmed.length}/${REJECT_REASON_MAX_LENGTH}`}
-          error={refusedReason ?? (trimmed.length > REJECT_REASON_MAX_LENGTH || tried ? reasonProblem : undefined)}
-        />
-        <Button label="Reject application" variant="warning" onPress={askToReject} disabled={!!sending} loading={sending === "reject"} />
-      </Card>
+      </Section>
       <DangerDialog
         visible={confirming === "approve"}
         tone="primary"
         title="Approve this application?"
-        message={`${a.applicant.username} will be approved as ${TRADES.find((t) => t.id === a.trade)?.withArticle}. This can’t be undone in the app.`}
+        message={`${a.applicant.username} will be approved as ${asTrade}. This can’t be undone in the app.`}
         confirmLabel="Yes, approve"
         onConfirm={() => void send("approve")}
         onCancel={() => setConfirming(undefined)}
