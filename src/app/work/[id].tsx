@@ -145,7 +145,14 @@ function WorkJob({ id }: { id: string }) {
       </>,
     );
   }
-  if (state.status === "loading") return frame(<AppText tone="textMuted">Loading the job…</AppText>);
+  // With the ref from the first render: on the web a ScrollView ignores one given to it later.
+  if (state.status === "loading") {
+    return (
+      <JobFrame scrollRef={scroll}>
+        <AppText tone="textMuted">Loading the job…</AppText>
+      </JobFrame>
+    );
+  }
   if (state.status === "error") {
     const gone = state.error instanceof ApiError && (state.error.httpStatus === 404 || state.error.httpStatus === 400);
     return frame(
