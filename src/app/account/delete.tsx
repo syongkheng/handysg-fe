@@ -23,9 +23,9 @@ const RESEND_COOLDOWN_SECONDS = 60;
 const WHAT_GOES = [
   "Your username, email, password and date of birth",
   "Your saved addresses",
-  "The addresses and descriptions of jobs you posted, and notes on your jobs and quotes",
+  "The addresses, descriptions and photos of jobs you posted, and notes on your jobs and quotes",
   "Messages you wrote, every message on jobs you posted, and what you wrote in problem reports",
-  "If you applied as a handyman: your full name, licence numbers and licence files",
+  "If you applied as a handyman: your full name, licence numbers and licence files, and your standby and preferred districts",
   "Your notifications",
   "Your sign-ins on every device",
 ];
@@ -137,7 +137,7 @@ export default function DeleteAccountScreen() {
                 </View>
               ))}
               <AppText variant="xs" tone="textMuted">
-                Your username and email are freed, so they can be used to sign up again.
+                Star ratings you gave and received stay, without your details. Your username and email are freed, so they can be used to sign up again.
               </AppText>
             </Card>
             <LiveJobsWarning />
