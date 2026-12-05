@@ -2,7 +2,7 @@ import type { HandymanApplication } from "@/api/handyman";
 import { AppText, Button, Card, StatusPill } from "@/components";
 import { TRADES } from "@/features/home/trades";
 import { formatPostedAt, tradeName } from "@/features/jobs/jobFormat";
-import { APPLICATION_STATUS } from "./applicationStatus";
+import { APPLICATION_STATUS, SUSPENDED_STATUS } from "./applicationStatus";
 import { Detail } from "./Detail";
 
 /**
@@ -10,7 +10,7 @@ import { Detail } from "./Detail";
  * `onReapply` is offered when the server says they may apply again.
  */
 export function ApplicationView({ application: a, onReapply }: { application: HandymanApplication; onReapply?: () => void }) {
-  const status = APPLICATION_STATUS[a.status];
+  const status = a.suspended ? SUSPENDED_STATUS : APPLICATION_STATUS[a.status];
   const withArticle = TRADES.find((t) => t.id === a.trade)?.withArticle;
   return (
     <Card>

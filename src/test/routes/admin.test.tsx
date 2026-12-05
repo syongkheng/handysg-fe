@@ -34,6 +34,7 @@ const ROW: AdminApplication = {
   rejectReason: null,
   reviewedAt: null,
   applicant: { id: "user0001", username: "tan_ah_kow" },
+  suspended: false,
 };
 const row = (over: Partial<AdminApplication> = {}): AdminApplication => ({ ...ROW, ...over });
 const PDF: LicenceDocument = { url: "/files/tok1.sig", mime: "application/pdf", size: 340_000, expiresInSeconds: 300 };
@@ -42,6 +43,8 @@ const DETAIL: AdminApplicationDetail = {
   ...ROW,
   applicant: { ...ROW.applicant, email: "tan@example.test" },
   profileStatus: "PENDING_REVIEW",
+  suspendedAt: null,
+  suspendReason: null,
   document: PDF,
   realName: "Tan Ah Kow",
 };
@@ -258,7 +261,7 @@ describe("/admin/[id]", () => {
     fact("Date reviewed", "4 Dec 2026, 10:00am");
     fact("Rejection reason", "Too blurry");
     expect(screen.getByText("Rejected")).toBeOnTheScreen();
-    expect(screen.getByText("Profile suspended")).toBeOnTheScreen();
+    expect(screen.getByText("This handyman is suspended")).toBeOnTheScreen();
     expect(screen.getByText("PDF · 332 KB")).toBeOnTheScreen();
   });
 

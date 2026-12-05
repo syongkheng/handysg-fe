@@ -22,6 +22,8 @@ export const approval = (over: Partial<HandymanApplication> = {}): HandymanAppli
   rejectReason: null,
   reviewedAt: "2026-11-21T10:00:00+08:00",
   canReapply: false,
+  suspended: false,
+  suspendReason: null,
   ...over,
 });
 

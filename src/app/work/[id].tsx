@@ -16,6 +16,7 @@ import { GiveUpPanel } from "@/features/work/GiveUpPanel";
 import { PreviewJob } from "@/features/work/PreviewJob";
 import { QuoteForm } from "@/features/work/QuoteForm";
 import { confirmCopy, nextStep, STEP_LABEL, type ConfirmedAction } from "@/features/work/stepActions";
+import { useRecheckAccess } from "@/features/work/useRecheckAccess";
 import { WorkGate } from "@/features/work/WorkGate";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { isFinished } from "@/features/jobs/jobFormat";
@@ -44,7 +45,8 @@ const frame = (content: ReactNode, footer?: ReactNode) => <JobFrame footer={foot
 export default function WorkJobScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    <WorkGate frame={frame}>
+    // Suspended or not, a job they held can still be reported.
+    <WorkGate frame={frame} whenSuspended={<ReportEntry side="HANDYMAN" jobId={id ?? ""} reported={false} />}>
       <WorkJob key={id} id={id ?? ""} />
     </WorkGate>
   );
@@ -73,6 +75,7 @@ function WorkJob({ id }: { id: string }) {
     useCallback((signal: AbortSignal) => handymanJobsApi.get(id, getAccessToken(), signal), [id, getAccessToken]),
     (job) => (left || isFinished(job.status) ? undefined : JOB_POLL_MS),
   );
+  useRecheckAccess(state.status === "error" ? state.error : undefined);
   const [confirming, setConfirming] = useState<Busy>();
   const [busy, setBusy] = useState<Busy>();
   const [error, setError] = useState<{ title: string; message: string }>();

@@ -47,6 +47,11 @@ export function AssignedJob({ job }: { job: HandymanJob }) {
         </Card>
       )}
 
+      {job.approvalLapsed ? (
+        <Notice tone="warning" title="Your approval for this trade has lapsed">
+          You can’t quote, travel or start work on it. You can still finish up with what’s offered on this page.
+        </Notice>
+      ) : null}
       <StaffCloseNote events={job.events} />
 
       {notDone?.type === "NOT_DONE" ? (

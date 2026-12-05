@@ -23,6 +23,10 @@ export interface HandymanApplication {
   reviewedAt: string | null;
   /** True after REJECTED or EXPIRED, unless the handyman profile is suspended. */
   canReapply: boolean;
+  /** The whole handyman profile is suspended by staff (the same on every application). */
+  suspended: boolean;
+  /** The reason staff gave, which the handyman sees. */
+  suspendReason: string | null;
 }
 
 /** `realName` is the applicant's full name, asked for in every trade. */

@@ -5,6 +5,7 @@ import { AppBar, AppText, Button, Card, Screen, StatusPill } from "@/components"
 import { AdminOnly } from "@/features/admin/AdminOnly";
 import { LicenceDocumentView } from "@/features/admin/LicenceDocumentView";
 import { ReviewActions } from "@/features/admin/ReviewActions";
+import { Suspension } from "@/features/admin/Suspension";
 import { useAdminApplication } from "@/features/admin/useAdminApplication";
 import { Notice } from "@/features/auth/Notice";
 import { APPLICATION_STATUS } from "@/features/handyman/applicationStatus";
@@ -57,7 +58,6 @@ function Application({ id, revealEnd }: { id: string; revealEnd: () => void }) {
           <Button label="Try again" variant="secondary" onPress={retry} />
         </>
       ) : null}
-      {a.profileStatus === "SUSPENDED" ? <Notice title="Profile suspended">This person’s handyman profile is suspended.</Notice> : null}
       <Card>
         <StatusPill label={status.label} tone={status.tone} icon={status.icon} />
         <Detail label="Full name" value={a.realName ?? "Not given"} />
@@ -81,6 +81,7 @@ function Application({ id, revealEnd }: { id: string; revealEnd: () => void }) {
         )}
       </Card>
       <ReviewActions application={a} decided={decided} reload={() => load()} fail={fail} revealEnd={revealEnd} />
+      {a.profileStatus === "APPROVED" || a.profileStatus === "SUSPENDED" ? <Suspension application={a} reload={() => void load()} fail={fail} /> : null}
     </>
   );
 }

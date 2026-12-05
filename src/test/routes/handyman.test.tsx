@@ -51,6 +51,8 @@ const PENDING: HandymanApplication = {
   rejectReason: null,
   reviewedAt: null,
   canReapply: false,
+  suspended: false,
+  suspendReason: null,
 };
 const application = (over: Partial<HandymanApplication> = {}): HandymanApplication => ({ ...PENDING, ...over });
 const REJECTED = application({ status: "REJECTED", rejectReason: "The photo is too blurry to read.", reviewedAt: "2026-12-04T10:00:00.000+08:00", canReapply: true });

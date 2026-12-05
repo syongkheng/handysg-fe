@@ -1,7 +1,7 @@
 import { Pressable, View } from "react-native";
 import type { AdminApplication } from "@/api/admin";
 import { AppText, Icon, StatusPill } from "@/components";
-import { APPLICATION_STATUS } from "@/features/handyman/applicationStatus";
+import { APPLICATION_STATUS, SUSPENDED_STATUS } from "@/features/handyman/applicationStatus";
 import { formatPostedAt, tradeName } from "@/features/jobs/jobFormat";
 import { radius, size, space, useTheme } from "@/theme";
 
@@ -13,7 +13,7 @@ export function ApplicationRow({ application: a, onPress }: { application: Admin
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${a.applicant.username}. ${meta}. ${status.label}`}
+      accessibilityLabel={`${a.applicant.username}. ${meta}. ${status.label}${a.suspended ? ". Suspended" : ""}`}
       accessibilityHint="Opens the application"
       onPress={onPress}
       style={({ pressed }) => ({
@@ -36,7 +36,10 @@ export function ApplicationRow({ application: a, onPress }: { application: Admin
             {meta}
           </AppText>
         </View>
-        <StatusPill label={status.label} tone={status.tone} icon={status.icon} />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+          <StatusPill label={status.label} tone={status.tone} icon={status.icon} />
+          {a.suspended ? <StatusPill label={SUSPENDED_STATUS.label} tone={SUSPENDED_STATUS.tone} icon={SUSPENDED_STATUS.icon} /> : null}
+        </View>
       </View>
       <Icon name="chevronRight" size={size.iconMd} color={color.textMuted} />
     </Pressable>

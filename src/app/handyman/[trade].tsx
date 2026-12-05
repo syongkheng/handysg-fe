@@ -4,7 +4,7 @@ import { useSession } from "@/auth/SessionProvider";
 import { AppBar, AppText, Button, Card, Screen, StatusPill } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { Notice } from "@/features/auth/Notice";
-import { APPLICATION_STATUS } from "@/features/handyman/applicationStatus";
+import { APPLICATION_STATUS, SUSPENDED_STATUS } from "@/features/handyman/applicationStatus";
 import { Detail } from "@/features/handyman/Detail";
 import { TradeIconChip } from "@/features/handyman/TradeIconChip";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
@@ -59,7 +59,7 @@ function Approval({ trade }: { trade: Trade }) {
 
   const a = state.applications.find((x) => x.trade === trade.id && x.status === "APPROVED");
   if (!a) return <NotFound />;
-  const status = APPLICATION_STATUS.APPROVED;
+  const status = a.suspended ? SUSPENDED_STATUS : APPLICATION_STATUS.APPROVED;
   return (
     <Card>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>

@@ -30,6 +30,8 @@ const PENDING: HandymanApplication = {
   rejectReason: null,
   reviewedAt: null,
   canReapply: false,
+  suspended: false,
+  suspendReason: null,
 };
 
 const LOCKSMITH: HandymanApplication = { ...PENDING, id: "bZ3kP9qL", trade: "LOCKSMITH", licenceType: "NONE", licenceNo: null, hasDocument: false };
