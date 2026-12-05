@@ -10,6 +10,7 @@ import ProfileScreen from "@/app/(tabs)/profile";
 import WalletScreen from "@/app/(tabs)/wallet";
 import WorkScreen from "@/app/(tabs)/work";
 import WorkJobScreen from "@/app/work/[id]";
+import PreferencesScreen from "@/app/work/preferences";
 import DiagnosticsScreen from "@/app/diagnostics";
 import AuthLayout from "@/app/(auth)/_layout";
 import LoginScreen from "@/app/(auth)/login";
@@ -73,6 +74,7 @@ export const appRoutes = {
   "job/[id]": JobDetailScreen,
   "job/[id]/report": CustomerReportScreen,
   "job/[id]/messages": CustomerMessagesScreen,
+  "work/preferences": PreferencesScreen,
   "work/[id]": WorkJobScreen,
   "work/[id]/report": HandymanReportScreen,
   "work/[id]/messages": HandymanMessagesScreen,

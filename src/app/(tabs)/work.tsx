@@ -7,6 +7,7 @@ import { useHandymanApplications } from "@/features/handyman/useHandymanApplicat
 import { AvailableList } from "@/features/work/AvailableList";
 import { HeldJobs } from "@/features/work/HeldJobs";
 import { MyWorkList } from "@/features/work/MyWorkList";
+import { PreferencesRow } from "@/features/work/PreferencesRow";
 import { WorkGate } from "@/features/work/WorkGate";
 
 type WorkView = "available" | "mine";
@@ -33,7 +34,14 @@ function Jobs({ view, onView }: { view: WorkView; onView: (view: WorkView) => vo
   return (
     <>
       <FilterChips label="Which jobs" options={VIEWS} value={view} onChange={onView} />
-      {view === "available" ? <AvailableList /> : <MyWorkList />}
+      {view === "available" ? (
+        <>
+          <PreferencesRow />
+          <AvailableList />
+        </>
+      ) : (
+        <MyWorkList />
+      )}
     </>
   );
 }

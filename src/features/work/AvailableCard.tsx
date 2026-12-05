@@ -15,10 +15,11 @@ export function AvailableCard({ job, onPress }: { job: AvailableJob; onPress: ()
   const when = job.photoCount ? `${whenLabel(job)} · ${photoCountText(job.photoCount)}` : whenLabel(job);
   const fee = `Call-out fee ${formatFee(job.callOutFeeCents)}`;
   const urgent = job.urgency === "URGENT";
+  const preferred = job.preferred ? "In your preferred area" : "";
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${meta}. ${when}. ${fee}`}
+      accessibilityLabel={[title, meta, when, fee, preferred].filter(Boolean).join(". ")}
       accessibilityHint="Opens the job"
       onPress={onPress}
       style={({ pressed }) => ({
@@ -47,7 +48,10 @@ export function AvailableCard({ job, onPress }: { job: AvailableJob; onPress: ()
       </View>
       <View style={{ height: 1, backgroundColor: color.border }} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
-        {urgent ? <StatusPill label="Urgent" tone="warning" icon="bolt" /> : <StatusPill label="Scheduled" tone="neutral" icon="calendar" />}
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
+          {urgent ? <StatusPill label="Urgent" tone="warning" icon="bolt" /> : <StatusPill label="Scheduled" tone="neutral" icon="calendar" />}
+          {job.preferred ? <StatusPill label="Your area" tone="info" icon="pin" /> : null}
+        </View>
         <AppText variant="sm" weight={600}>
           {fee}
         </AppText>

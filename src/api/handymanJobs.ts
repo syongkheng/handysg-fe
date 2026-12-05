@@ -14,6 +14,9 @@ export interface AvailableJob {
   postalSector: string;
   /** The district, "Singapore" if unknown. */
   area: string;
+  district: number | null;
+  /** In one of my preferred districts (false while I've chosen none). */
+  preferred: boolean;
   callOutFeeCents: number;
   openSince: string;
   /** How many photos the customer added. They can be seen only once the job is mine. */

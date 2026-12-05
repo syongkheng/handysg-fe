@@ -70,6 +70,8 @@ export const availableJob = (over: Partial<AvailableJob> = {}): AvailableJob => 
   timeSlot: "MORNING",
   postalSector: "56",
   area: "Ang Mo Kio",
+  district: 20,
+  preferred: false,
   callOutFeeCents: 100,
   openSince: AT,
   photoCount: 0,

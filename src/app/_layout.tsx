@@ -75,6 +75,7 @@ function AppStack() {
             <Stack.Screen name="job/[id]" />
             <Stack.Screen name="job/[id]/messages" />
           <Stack.Screen name="job/[id]/report" options={{ presentation: "modal" }} />
+            <Stack.Screen name="work/preferences" />
             <Stack.Screen name="work/[id]" />
             <Stack.Screen name="work/[id]/messages" />
           <Stack.Screen name="work/[id]/report" options={{ presentation: "modal" }} />
