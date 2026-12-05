@@ -8,14 +8,17 @@ import { Notice } from "@/features/auth/Notice";
 import { isFinished } from "@/features/jobs/jobFormat";
 import { JobRow } from "@/features/jobs/JobRow";
 import { StaleNote } from "@/features/jobs/StaleNote";
-import { useLiveData } from "@/features/jobs/useLiveData";
+import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { space } from "@/theme";
 
 /** The jobs this handyman holds, then the ones that are over. */
 export function MyWorkList() {
   const { getAccessToken } = useSessionActions();
-  const { state, refresh, reload } = useLiveData(useCallback((signal: AbortSignal) => handymanJobsApi.list(getAccessToken(), signal), [getAccessToken]));
+  const { state, refresh, reload } = useLiveData(
+    useCallback((signal: AbortSignal) => handymanJobsApi.list(getAccessToken(), signal), [getAccessToken]),
+    (jobs) => (jobs.some((j) => !isFinished(j.status)) ? JOB_POLL_MS : undefined),
+  );
 
   if (state.status === "loading") return <AppText tone="textMuted">Loading your work…</AppText>;
   if (state.status === "error") {

@@ -18,7 +18,7 @@ import { cancellationMessage, formatAddress, formatFee, formatPostedAt, handyman
 import { QuoteSection, type QuoteAnswer } from "@/features/jobs/QuoteSection";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { Timeline } from "@/features/jobs/Timeline";
-import { useLiveData } from "@/features/jobs/useLiveData";
+import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { VisitBanner } from "@/features/jobs/VisitBanner";
 import { WhenPicker, type WhenValue } from "@/features/jobs/WhenPicker";
 import { size, space, useTheme } from "@/theme";
@@ -44,7 +44,10 @@ export default function JobDetailScreen() {
 function JobDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { getAccessToken } = useSessionActions();
-  const { state, refresh, reload, apply } = useLiveData(useCallback((signal: AbortSignal) => jobsApi.get(id ?? "", getAccessToken(), signal), [id, getAccessToken]));
+  const { state, refresh, reload, apply } = useLiveData(
+    useCallback((signal: AbortSignal) => jobsApi.get(id ?? "", getAccessToken(), signal), [id, getAccessToken]),
+    (job) => (isFinished(job.status) ? undefined : JOB_POLL_MS),
+  );
 
   // Editing: one field at a time. Options (slots, lengths) and saved addresses load on the first edit.
   const [editing, setEditing] = useState<EditField>();

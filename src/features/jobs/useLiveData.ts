@@ -1,12 +1,17 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { ApiError } from "@/api/ApiError";
+import { usePolling } from "@/hooks/usePolling";
 
 export type LiveState<T> =
   | { status: "loading" }
   /** `stale`: the last refresh failed, so this is what was loaded before. */
   | { status: "done"; data: T; stale: boolean }
   | { status: "error"; error: unknown };
+
+/** How often a job page or the Work tab asks again, and the customer's job lists. */
+export const JOB_POLL_MS = 10_000;
+export const LIST_POLL_MS = 20_000;
 
 /** The answers that mean "you can't see this (any more)": what was shown before must go. */
 const isGone = (e: unknown) => e instanceof ApiError && (e.httpStatus === 400 || e.httpStatus === 403 || e.httpStatus === 404);
@@ -15,9 +20,10 @@ const isGone = (e: unknown) => e instanceof ApiError && (e.httpStatus === 400 ||
  * Data a screen shows and keeps up to date: loaded when the screen comes into focus, replaced by
  * the answers of the user's own actions (`apply`). A refresh that fails keeps the last data, and an
  * answer to an older request never replaces a newer one, so a slow refresh can't undo an action.
- * `load` must be stable (useCallback): a new one is a new thing to show.
+ * `load` must be stable (useCallback): a new one is a new thing to show. `pollEvery` says how often
+ * to ask again while the screen is open, given what's shown; undefined once nothing more will change.
  */
-export function useLiveData<T>(load: (signal: AbortSignal) => Promise<T>) {
+export function useLiveData<T>(load: (signal: AbortSignal) => Promise<T>, pollEvery?: (data: T) => number | undefined) {
   const [held, setHeld] = useState<{ source: typeof load; state: LiveState<T> }>();
   const issued = useRef(0);
   const settled = useRef(0);
@@ -67,5 +73,7 @@ export function useLiveData<T>(load: (signal: AbortSignal) => Promise<T>) {
   }, [refresh]);
 
   const state: LiveState<T> = held?.source === load ? held.state : { status: "loading" };
+  usePolling(refresh, state.status === "done" ? pollEvery?.(state.data) : undefined);
+
   return { state, refresh, reload, apply };
 }

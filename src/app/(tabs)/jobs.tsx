@@ -7,6 +7,7 @@ import { GuestTab } from "@/features/auth/GuestTab";
 import { Notice } from "@/features/auth/Notice";
 import { isFinished } from "@/features/jobs/jobFormat";
 import { JobRow } from "@/features/jobs/JobRow";
+import { StaleNote } from "@/features/jobs/StaleNote";
 import { useMyJobs } from "@/features/jobs/useMyJobs";
 import { space } from "@/theme";
 
@@ -33,6 +34,7 @@ function MyJobs() {
           <Button label="Try again" variant="secondary" onPress={jobs.reload} />
         </>
       ) : null}
+      {jobs.status === "done" && jobs.stale ? <StaleNote onRetry={jobs.refresh} /> : null}
       {jobs.status === "done" && jobs.jobs.length === 0 ? (
         <>
           <AppText tone="textMuted">No jobs yet. Book a plumber, electrician or locksmith from Home.</AppText>

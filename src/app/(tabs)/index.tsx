@@ -12,6 +12,7 @@ import { TradeTiles } from "@/features/home/TradeTiles";
 import { useAddresses } from "@/features/address/useAddresses";
 import { formatAddress } from "@/features/jobs/jobFormat";
 import { JobRow } from "@/features/jobs/JobRow";
+import { StaleNote } from "@/features/jobs/StaleNote";
 import { useMyJobs } from "@/features/jobs/useMyJobs";
 import { space } from "@/theme";
 
@@ -82,6 +83,7 @@ function RecentJobs() {
   if (jobs.jobs.length === 0) return <AppText tone="textMuted">No jobs yet. Pick a trade above to book one.</AppText>;
   return (
     <View style={{ gap: space[3] }}>
+      {jobs.stale ? <StaleNote onRetry={jobs.refresh} /> : null}
       {jobs.jobs.slice(0, RECENT_JOBS).map((job) => (
         <JobRow key={job.id} job={job} onPress={() => router.push({ pathname: "/job/[id]", params: { id: job.id } })} />
       ))}

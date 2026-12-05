@@ -5,7 +5,7 @@ import { AppText, Button } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { StaleNote } from "@/features/jobs/StaleNote";
-import { useLiveData } from "@/features/jobs/useLiveData";
+import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { AvailableCard } from "./AvailableCard";
 
@@ -13,7 +13,10 @@ import { AvailableCard } from "./AvailableCard";
 export function AvailableList() {
   const { getAccessToken } = useSessionActions();
   const open = useOpenOnce();
-  const { state, refresh, reload } = useLiveData(useCallback((signal: AbortSignal) => handymanJobsApi.available(getAccessToken(), signal), [getAccessToken]));
+  const { state, refresh, reload } = useLiveData(
+    useCallback((signal: AbortSignal) => handymanJobsApi.available(getAccessToken(), signal), [getAccessToken]),
+    () => JOB_POLL_MS,
+  );
 
   if (state.status === "loading") return <AppText tone="textMuted">Loading open jobs…</AppText>;
   if (state.status === "error") {

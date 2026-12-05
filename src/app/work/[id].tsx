@@ -9,7 +9,7 @@ import { DangerDialog } from "@/features/account/DangerDialog";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { StaleNote } from "@/features/jobs/StaleNote";
-import { useLiveData } from "@/features/jobs/useLiveData";
+import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { AssignedJob } from "@/features/work/AssignedJob";
 import { GiveUpPanel } from "@/features/work/GiveUpPanel";
 import { PreviewJob } from "@/features/work/PreviewJob";
@@ -17,6 +17,7 @@ import { QuoteForm } from "@/features/work/QuoteForm";
 import { confirmCopy, nextStep, STEP_LABEL, type ConfirmedAction } from "@/features/work/stepActions";
 import { WorkGate } from "@/features/work/WorkGate";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
+import { isFinished } from "@/features/jobs/jobFormat";
 import { space } from "@/theme";
 
 function JobFrame({ children, footer, scrollRef }: { children: ReactNode; footer?: ReactNode; scrollRef?: Ref<ScrollViewInstance> }) {
@@ -65,12 +66,15 @@ const ETA_OPTIONS = ETA_MINUTES.map((m) => ({ value: m, label: `${m} min` }));
 function WorkJob({ id }: { id: string }) {
   const router = useRouter();
   const { getAccessToken } = useSessionActions();
-  const { state, refresh, reload, apply } = useLiveData(useCallback((signal: AbortSignal) => handymanJobsApi.get(id, getAccessToken(), signal), [id, getAccessToken]));
+  /** Someone else got it as we tried, or we gave it up: nothing left to do here. */
+  const [left, setLeft] = useState<{ title: string; message: string; back: string }>();
+  const { state, refresh, reload, apply } = useLiveData(
+    useCallback((signal: AbortSignal) => handymanJobsApi.get(id, getAccessToken(), signal), [id, getAccessToken]),
+    (job) => (left || isFinished(job.status) ? undefined : JOB_POLL_MS),
+  );
   const [confirming, setConfirming] = useState<Busy>();
   const [busy, setBusy] = useState<Busy>();
   const [error, setError] = useState<{ title: string; message: string }>();
-  /** Someone else got it as we tried, or we gave it up: nothing left to do here. */
-  const [left, setLeft] = useState<{ title: string; message: string; back: string }>();
   const [eta, setEta] = useState<EtaMinutes>();
   const [quoting, setQuoting] = useState(false);
   /** The quote form was open when the job stopped taking quotes. */
@@ -163,6 +167,8 @@ function WorkJob({ id }: { id: string }) {
     setQuoting(false);
     setFormClosed(true);
   }
+  // A question about something the job no longer allows is dropped, not saved for later.
+  if (confirming && confirming !== "accept" && confirming !== "pass" && confirming !== "release" && !job.actions.includes(confirming)) setConfirming(undefined);
   const startQuote = () => {
     setQuoting(true);
     setFormClosed(false);
@@ -178,8 +184,7 @@ function WorkJob({ id }: { id: string }) {
     // With nothing to do on the visit and no quote yet, quoting is the page's main action.
     const quoteFirst = !step && canQuote && !job.quote;
     const bar = !quoting && (!!step || quoteFirst);
-    // A dialog for something the job no longer allows (it changed meanwhile) never stays up.
-    const asking = confirming && confirming !== "accept" && confirming !== "pass" && confirming !== "release" && job.actions.includes(confirming) ? confirming : undefined;
+    const asking = confirming && confirming !== "accept" && confirming !== "pass" && confirming !== "release" ? confirming : undefined;
     const copy = asking ? confirmCopy(asking, eta) : undefined;
     const content = (
       <>
