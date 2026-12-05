@@ -10,6 +10,7 @@ import { jobsApi, type CustomerJob, type JobOptions } from "@/api/jobs";
 import { tokenStore } from "@/auth/tokenStore";
 import { tokens } from "@/test/authApiMock";
 import { appRoutes } from "./routes";
+import { customerJob } from "@/test/jobFixtures";
 
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
 jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMockFactory());
@@ -40,6 +41,7 @@ const HOME: SavedAddress = { id: "AdHome01", label: "Home", isDefault: true, pos
 const OFFICE: SavedAddress = { id: "AdOffc01", label: "Office", isDefault: false, postalCode: "018989", line1: "1 MARINA BOULEVARD", floor: "20", unit: "01" };
 
 const posted = (over: Partial<CustomerJob> = {}): CustomerJob => ({
+  ...customerJob({ status: over.status ?? "OPEN" }),
   id: "Jb12abCD",
   trade: "PLUMBER",
   description: "Leaking pipe.",

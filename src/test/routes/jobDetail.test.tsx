@@ -12,6 +12,7 @@ import { tokenStore } from "@/auth/tokenStore";
 import { tokens } from "@/test/authApiMock";
 import { color } from "@/theme/tokens.generated";
 import { appRoutes } from "./routes";
+import { customerJob } from "@/test/jobFixtures";
 
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
 jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMockFactory());
@@ -49,20 +50,7 @@ const HOME: SavedAddress = {
 };
 const OFFICE: SavedAddress = { id: "AdOffc01", label: "Office", isDefault: false, postalCode: "018989", line1: "1 MARINA BOULEVARD", floor: "20", unit: "01" };
 
-const job = (over: Partial<CustomerJob> = {}): CustomerJob => ({
-  id: "Jb12abCD",
-  trade: "PLUMBER",
-  description: "Leaking pipe. Under the kitchen sink.",
-  urgency: "SCHEDULED",
-  scheduledDate: "2030-01-08",
-  timeSlot: "MORNING",
-  status: "OPEN",
-  callOutFeeCents: 100,
-  address: HOME,
-  createdAt: "2026-11-22T11:48:07.749+08:00",
-  statusChangedAt: "2026-11-22T11:48:07.749+08:00",
-  ...over,
-});
+const job = (over: Partial<CustomerJob> = {}): CustomerJob => customerJob({ address: HOME, ...over });
 
 const URL = "/job/Jb12abCD";
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole("button", { name }));

@@ -1,6 +1,6 @@
 import type { SgAddress } from "@/api/auth";
-import type { CustomerJob, JobStatus, TimeSlot } from "@/api/jobs";
-import type { PillTone } from "@/components";
+import type { Cancellation, CustomerJob, JobHandyman, JobStatus, Quote, TimeSlot, VisitStatus } from "@/api/jobs";
+import type { IconName, PillTone } from "@/components";
 import { TRADES, type TradeId } from "@/features/home/trades";
 
 /** Matches the backend's TIME_SLOT_LABELS (backend/src/job/Job.ts). */
@@ -72,44 +72,77 @@ export function jobStatusTime(job: Pick<CustomerJob, "status" | "statusChangedAt
   return `${prefix} ${formatWhen(job.statusChangedAt, now)}`;
 }
 
-/** The job timeline's steps, and how far a job with this status has got (index of the current step). */
+/** Whose view of a job: the words differ ("Quote to approve" or "Waiting for approval"). */
+export type JobSide = "CUSTOMER" | "HANDYMAN";
+
+/** What the status words and the progress bar need, from either side's job. */
+export interface JobProgress {
+  status: JobStatus;
+  trade: TradeId;
+  visitStatus: VisitStatus;
+  cancellation: Cancellation | null;
+  approvedQuote: Quote | null;
+  /** Customer's job: set once someone has accepted. */
+  handyman?: object | null;
+  /** Handyman's job: set once I accepted. */
+  acceptedAt?: string | null;
+}
+
+/** Done or cancelled: nothing more will happen to it. */
+export const isFinished = (status: JobStatus): boolean => status === "COMPLETED" || status === "CANCELLED";
+
+/** The job timeline's steps, and how far a job has got (index of the current step). */
 export const JOB_STEPS = ["Posted", "Accepted", "Quote approved", "Done"] as const;
-export function jobStepIndex(status: JobStatus): number {
-  switch (status) {
+export function jobStepIndex(job: Pick<JobProgress, "status" | "approvedQuote" | "handyman" | "acceptedAt">): number {
+  switch (job.status) {
     case "OPEN":
-    case "CANCELLED":
       return 0;
     case "ACCEPTED":
     case "QUOTED":
       return 1;
+    case "CONFIRMED":
     case "IN_PROGRESS":
+    case "DONE":
       return 2;
     case "COMPLETED":
       return 3;
+    // A cancelled job stays where it stopped.
+    case "CANCELLED":
+      return job.approvedQuote ? 2 : job.handyman || job.acceptedAt ? 1 : 0;
   }
 }
 
-/** What the job's next step is waiting on ("Waiting for a plumber to accept"); none once it's done or cancelled. */
-export function jobWaitingFor(job: Pick<CustomerJob, "status" | "trade">): string | undefined {
+/** What the job's next step is waiting on ("Waiting for a plumber to accept"); none once it's finished. */
+export function jobWaitingFor(job: Pick<JobProgress, "status" | "trade" | "visitStatus">, side: JobSide = "CUSTOMER"): string | undefined {
   const trade = tradeName(job.trade).toLowerCase();
+  const mine = side === "HANDYMAN";
+  const { visitStatus } = job;
   switch (job.status) {
     case "OPEN":
-      return `Waiting for ${TRADES.find((t) => t.id === job.trade)?.withArticle ?? "a handyman"} to accept`;
+      return mine ? undefined : `Waiting for ${TRADES.find((t) => t.id === job.trade)?.withArticle ?? "a handyman"} to accept`;
     case "ACCEPTED":
-      return `Waiting for the ${trade}’s quote`;
+      if (visitStatus === "ON_THE_WAY") return mine ? "You’re on your way. Send the quote once you’ve seen the job" : `The ${trade} is on the way. You’ll approve a quote before any work`;
+      if (visitStatus === "ARRIVED") return mine ? "You’ve arrived. Send your quote" : `The ${trade} has arrived. Waiting for their quote`;
+      return mine ? "Send your quote when you know the cost" : `Waiting for the ${trade}’s quote`;
     case "QUOTED":
-      return "Waiting for you to approve the quote";
+      return mine ? "Waiting for the customer to approve your quote" : "Waiting for you to approve the quote";
+    case "CONFIRMED":
+      if (visitStatus === "ON_THE_WAY") return mine ? "Tap “I’ve arrived” when you get there" : `The ${trade} is on the way`;
+      if (visitStatus === "ARRIVED") return mine ? "Start the work when you’re ready" : `The ${trade} has arrived. Work hasn’t started yet`;
+      return mine ? "Set off when it’s time" : `Waiting for the ${trade} to set off`;
     case "IN_PROGRESS":
-      return `Waiting for the ${trade} to finish`;
+      return mine ? "Mark the job done when you’ve finished" : `Waiting for the ${trade} to finish`;
+    case "DONE":
+      return mine ? "Waiting for the customer to confirm" : "Waiting for you to confirm it’s done";
     default:
       return undefined;
   }
 }
 
 /** The progress bar's hold label: "Step 1 of 4 · Posted", or "Stopped at step 1 · Posted" once cancelled. */
-export function jobStageLabel(status: JobStatus): string {
-  const i = jobStepIndex(status);
-  return status === "CANCELLED" ? `Stopped at step ${i + 1} · ${JOB_STEPS[i]}` : `Step ${i + 1} of ${JOB_STEPS.length} · ${JOB_STEPS[i]}`;
+export function jobStageLabel(job: Parameters<typeof jobStepIndex>[0]): string {
+  const i = jobStepIndex(job);
+  return job.status === "CANCELLED" ? `Stopped at step ${i + 1} · ${JOB_STEPS[i]}` : `Step ${i + 1} of ${JOB_STEPS.length} · ${JOB_STEPS[i]}`;
 }
 
 /** 100 → "S$1.00", 3050 → "S$30.50". */
@@ -140,20 +173,61 @@ export function formatAddress(a: SgAddress): string {
   return `${a.line1}${unit}`;
 }
 
-/** The status pill's words and tone. Words always, so colour is never the only signal. */
-export function jobStatusPill(status: JobStatus, trade: TradeId): { label: string; tone: PillTone } {
-  switch (status) {
-    case "OPEN":
-      return { label: `Finding ${TRADES.find((t) => t.id === trade)?.withArticle ?? "a handyman"}`, tone: "info" };
-    case "ACCEPTED":
-      return { label: "Accepted", tone: "info" };
-    case "QUOTED":
-      return { label: "Quote to approve", tone: "warning" };
-    case "IN_PROGRESS":
-      return { label: "In progress", tone: "info" };
-    case "COMPLETED":
-      return { label: "Done", tone: "success" };
-    case "CANCELLED":
-      return { label: "Cancelled", tone: "neutral" };
+export interface JobPill {
+  label: string;
+  tone: PillTone;
+  /** So the status reads at a glance and not by colour alone. */
+  icon: IconName;
+}
+
+/** The status pill's words, tone and icon. Words always, so colour is never the only signal. */
+export function jobStatusPill(job: Pick<JobProgress, "status" | "trade" | "visitStatus" | "cancellation">, side: JobSide = "CUSTOMER"): JobPill {
+  const mine = side === "HANDYMAN";
+  // While travelling (or there) that's the news, unless something is waiting on a person.
+  if (job.status === "ACCEPTED" || job.status === "CONFIRMED") {
+    if (job.visitStatus === "ON_THE_WAY") return { label: "On the way", tone: "info", icon: "pin" };
+    if (job.visitStatus === "ARRIVED") return { label: "Arrived", tone: "info", icon: "pin" };
   }
+  switch (job.status) {
+    case "OPEN":
+      return { label: mine ? "Open" : `Finding ${TRADES.find((t) => t.id === job.trade)?.withArticle ?? "a handyman"}`, tone: "info", icon: "activity" };
+    case "ACCEPTED":
+      return { label: "Accepted", tone: "info", icon: "check" };
+    case "QUOTED":
+      return mine ? { label: "Waiting for approval", tone: "info", icon: "activity" } : { label: "Quote to approve", tone: "warning", icon: "alert" };
+    case "CONFIRMED":
+      return { label: "Quote approved", tone: "info", icon: "check" };
+    case "IN_PROGRESS":
+      return { label: "In progress", tone: "info", icon: "tool" };
+    case "DONE":
+      return mine ? { label: "Awaiting confirmation", tone: "info", icon: "activity" } : { label: "Confirm it’s done", tone: "warning", icon: "alert" };
+    case "COMPLETED":
+      return { label: "Done", tone: "success", icon: "checkCircle" };
+    case "CANCELLED":
+      return { label: job.cancellation?.reasonCode === "EXPIRED" ? "Expired" : "Cancelled", tone: "neutral", icon: "close" };
+  }
+}
+
+/** Why a job ended, said to whoever is reading. */
+export function cancellationMessage(job: Pick<JobProgress, "trade" | "cancellation">, side: JobSide = "CUSTOMER"): string {
+  const trade = tradeName(job.trade).toLowerCase();
+  const mine = side === "HANDYMAN";
+  const by = job.cancellation?.by;
+  switch (job.cancellation?.reasonCode) {
+    case "EXPIRED":
+      return mine ? "No one accepted this job in time." : "No one accepted in time. Post it again when you’re ready.";
+    case "CUSTOMER_NOT_HOME":
+      return mine ? "You closed this job because no one was home." : `Your ${trade} arrived but couldn’t find anyone home, so the job was closed. You can post it again.`;
+    case "HANDYMAN_ACCOUNT_DELETED":
+      return mine ? "This job was closed." : `The ${trade}’s account was deleted, so this job was closed. You can post it again.`;
+    case "CUSTOMER_ACCOUNT_DELETED":
+      return mine ? "The customer’s account was deleted, so this job was closed." : "This job was closed.";
+  }
+  if (by === "CUSTOMER") return mine ? "The customer cancelled this job." : "You cancelled this job.";
+  return "This job was cancelled.";
+}
+
+/** "Sam Tan", their username without a full name, or that the account is gone. */
+export function handymanName(h: Pick<JobHandyman, "fullName" | "username">): string {
+  return h.fullName ?? h.username ?? "Handyman (account deleted)";
 }

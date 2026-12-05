@@ -6,10 +6,12 @@ import { renderWithTheme } from "@/test/render";
 import { color } from "@/theme/tokens.generated";
 import { BookingBar } from "./BookingBar";
 import { JobRow } from "./JobRow";
+import { customerJob } from "@/test/jobFixtures";
 
 jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
 const job = (over: Partial<CustomerJob> = {}): CustomerJob => ({
+  ...customerJob({ status: over.status ?? "OPEN" }),
   id: "Jb12abCD",
   trade: "PLUMBER",
   description: "Leaking pipe.\nUnder the kitchen sink.",

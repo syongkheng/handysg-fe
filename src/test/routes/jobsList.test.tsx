@@ -9,6 +9,7 @@ import { jobsApi, type CustomerJob } from "@/api/jobs";
 import { tokenStore } from "@/auth/tokenStore";
 import { tokens } from "@/test/authApiMock";
 import { appRoutes } from "./routes";
+import { customerJob } from "@/test/jobFixtures";
 
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
 jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMockFactory());
@@ -19,6 +20,7 @@ const auth = authApi as jest.Mocked<typeof authApi>;
 const jobs = jobsApi as jest.Mocked<typeof jobsApi>;
 
 const job = (id: string, description: string, over: Partial<CustomerJob> = {}): CustomerJob => ({
+  ...customerJob({ status: over.status ?? "OPEN" }),
   id,
   trade: "PLUMBER",
   description,

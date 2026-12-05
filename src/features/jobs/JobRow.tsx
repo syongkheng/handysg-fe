@@ -1,20 +1,10 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import type { CustomerJob, JobStatus } from "@/api/jobs";
-import { AppText, Icon, StatusPill, type IconName } from "@/components";
+import type { CustomerJob } from "@/api/jobs";
+import { AppText, Icon, StatusPill } from "@/components";
 import { TRADES } from "@/features/home/trades";
 import { radius, size, space, useTheme } from "@/theme";
 import { JOB_STEPS, jobStageLabel, jobStatusPill, jobStatusTime, jobStepIndex, jobTitle, jobWaitingFor, tradeName, whenLabel } from "./jobFormat";
-
-/** The icon in each status pill, so the status reads at a glance and not by colour alone. */
-const STATUS_ICON: Record<JobStatus, IconName> = {
-  OPEN: "activity",
-  ACCEPTED: "check",
-  QUOTED: "alert",
-  IN_PROGRESS: "tool",
-  COMPLETED: "checkCircle",
-  CANCELLED: "close",
-};
 
 /**
  * Design system "Job card": the trade's icon chip, the job's title (up to two lines) over a meta
@@ -25,7 +15,7 @@ const STATUS_ICON: Record<JobStatus, IconName> = {
  */
 export function JobRow({ job, onPress }: { job: CustomerJob; onPress?: () => void }) {
   const { color } = useTheme();
-  const pill = jobStatusPill(job.status, job.trade);
+  const pill = jobStatusPill(job);
   const meta = `${tradeName(job.trade)} · ${whenLabel(job)}`;
   const title = jobTitle(job.description);
   const cancelled = job.status === "CANCELLED";
@@ -75,7 +65,7 @@ export function JobRow({ job, onPress }: { job: CustomerJob; onPress?: () => voi
       <View style={{ height: 1, backgroundColor: color.border }} />
 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] }}>
-        <StatusPill label={pill.label} tone={pill.tone} icon={STATUS_ICON[job.status]} />
+        <StatusPill label={pill.label} tone={pill.tone} icon={pill.icon} />
         <ProgressBar job={job} onPress={onPress} />
       </View>
     </Pressable>
@@ -90,9 +80,9 @@ export function JobRow({ job, onPress }: { job: CustomerJob; onPress?: () => voi
 function ProgressBar({ job, onPress }: { job: CustomerJob; onPress?: () => void }) {
   const { color } = useTheme();
   const [held, setHeld] = useState(false);
-  const step = jobStepIndex(job.status);
+  const step = jobStepIndex(job);
   const cancelled = job.status === "CANCELLED";
-  const stage = jobStageLabel(job.status);
+  const stage = jobStageLabel(job);
   const waiting = jobWaitingFor(job);
   const segment = (i: number) => {
     if (cancelled) return i <= step ? color.textMuted : color.border;
@@ -149,5 +139,5 @@ function ProgressBar({ job, onPress }: { job: CustomerJob; onPress?: () => void 
 /** What the hold bubble shows, for screen readers (which can't press and hold the bar). */
 function progressSummary(job: CustomerJob): string {
   const waiting = jobWaitingFor(job);
-  return [jobStageLabel(job.status), jobStatusTime(job), waiting].filter(Boolean).join(". ");
+  return [jobStageLabel(job), jobStatusTime(job), waiting].filter(Boolean).join(". ");
 }

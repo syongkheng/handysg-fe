@@ -84,7 +84,7 @@ function JobDetail() {
   }
 
   const { job } = state;
-  const pill = jobStatusPill(job.status, job.trade);
+  const pill = jobStatusPill(job);
   const editable = job.status === "OPEN";
   const trade = tradeName(job.trade).toLowerCase();
 
@@ -179,7 +179,7 @@ function JobDetail() {
   return (
     <>
       <View style={{ gap: space[3] }}>
-        <StatusPill label={pill.label} tone={pill.tone} />
+        <StatusPill label={pill.label} tone={pill.tone} icon={pill.icon} />
         <AppText variant="2xl" accessibilityRole="header">
           {`${tradeName(job.trade)} job`}
         </AppText>
@@ -192,7 +192,7 @@ function JobDetail() {
         </Notice>
       ) : (
         <Card>
-          <Timeline current={jobStepIndex(job.status)} waitingFor={jobWaitingFor(job)} />
+          <Timeline current={jobStepIndex(job)} waitingFor={jobWaitingFor(job)} />
           {editable ? (
             <AppText variant="xs" tone="textMuted">
               Once one accepts, the job is locked to them and they send you a quote. Until then, you can edit or cancel it.
