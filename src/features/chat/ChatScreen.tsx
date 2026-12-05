@@ -205,6 +205,8 @@ function Bubble({ message, from }: { message: Message; from: string }) {
     >
       <View
         style={{
+          // Without it, a long unbroken word widens the bubble past the screen on the web.
+          maxWidth: "100%",
           paddingVertical: space[2],
           paddingHorizontal: space[3],
           borderRadius: radius.lg,
