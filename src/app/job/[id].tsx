@@ -7,6 +7,7 @@ import { jobsApi, type CancelReason, type CustomerJob, type JobOptions, type Upd
 import { useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, Button, Card, Icon, Screen, Section, StatusPill, TextField } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
+import { MessagesRow } from "@/features/chat/MessagesRow";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { AddressPicker } from "@/features/jobs/AddressPicker";
@@ -22,6 +23,7 @@ import { Timeline } from "@/features/jobs/Timeline";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { VisitBanner } from "@/features/jobs/VisitBanner";
 import { WhenPicker, type WhenValue } from "@/features/jobs/WhenPicker";
+import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { size, space, useTheme } from "@/theme";
 
 type EditField = "description" | "when" | "address";
@@ -45,6 +47,7 @@ export default function JobDetailScreen() {
 function JobDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { getAccessToken } = useSessionActions();
+  const open = useOpenOnce();
   const { state, refresh, reload, apply } = useLiveData(
     useCallback((signal: AbortSignal) => jobsApi.get(id ?? "", getAccessToken(), signal), [id, getAccessToken]),
     (job) => (isFinished(job.status) ? undefined : JOB_POLL_MS),
@@ -264,6 +267,9 @@ function JobDetail() {
       {job.handyman ? (
         <Section title="Your handyman">
           <HandymanCard handyman={job.handyman} />
+          {job.canMessage || finished ? (
+            <MessagesRow label={job.canMessage ? `Message your ${trade}` : "Read your messages"} unread={job.unreadMessages ?? 0} onPress={() => open({ pathname: "/job/[id]/messages", params: { id: job.id } })} />
+          ) : null}
         </Section>
       ) : null}
 

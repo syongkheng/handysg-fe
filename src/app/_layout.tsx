@@ -73,7 +73,9 @@ function AppStack() {
             {/* Post a job: a modal over Home, like the wireframe's full-screen booking sheet. */}
             <Stack.Screen name="book/[trade]" options={{ presentation: "modal" }} />
             <Stack.Screen name="job/[id]" />
+            <Stack.Screen name="job/[id]/messages" />
             <Stack.Screen name="work/[id]" />
+            <Stack.Screen name="work/[id]/messages" />
             <Stack.Screen name="addresses" />
             <Stack.Screen name="account/password" />
             <Stack.Screen name="handyman" />

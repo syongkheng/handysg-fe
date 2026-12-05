@@ -2,23 +2,27 @@ import { View } from "react-native";
 import type { HandymanJob } from "@/api/handymanJobs";
 import { AppText, Card, Section, StatusPill } from "@/components";
 import { Notice } from "@/features/auth/Notice";
+import { MessagesRow } from "@/features/chat/MessagesRow";
 import { lastEvent } from "@/features/jobs/events";
 import { FactRow } from "@/features/jobs/FactRow";
 import { cancellationMessage, dayLabel, formatFee, formatWhen, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, sgDate, tradeName, whenLabel } from "@/features/jobs/jobFormat";
 import { HANDYMAN_PAYMENT_NOTE, QuoteCard } from "@/features/jobs/QuoteCard";
 import { Timeline } from "@/features/jobs/Timeline";
+import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { space } from "@/theme";
 import { AddressCard } from "./AddressCard";
 
 /** A job the handyman holds, or held: where it's got to, where to go and what was agreed. */
 export function AssignedJob({ job }: { job: HandymanJob }) {
   const pill = jobStatusPill(job, "HANDYMAN");
+  const open = useOpenOnce();
+  const finished = isFinished(job.status);
   const cancelled = job.status === "CANCELLED";
   const quote = job.quote ?? job.approvedQuote;
   const notDone = job.status === "IN_PROGRESS" ? lastEvent(job.events, "NOT_DONE", "DONE") : undefined;
   const answered = lastEvent(job.events, "QUOTE_SENT", "QUOTE_DECLINED", "QUOTE_APPROVED");
   // Old news once the work is marked done.
-  const declined = !isFinished(job.status) && job.status !== "DONE" && answered?.type === "QUOTE_DECLINED";
+  const declined = !finished && job.status !== "DONE" && answered?.type === "QUOTE_DECLINED";
   const travelLater = job.visitStatus === "NONE" && ["ACCEPTED", "QUOTED", "CONFIRMED"].includes(job.status) && !job.actions.includes("ON_THE_WAY") && job.urgency === "SCHEDULED" && !!job.scheduledDate && job.scheduledDate > sgDate();
 
   return (
@@ -51,6 +55,10 @@ export function AssignedJob({ job }: { job: HandymanJob }) {
         <Notice tone="info" title="Your quote was declined">
           {job.actions.includes("SEND_QUOTE") ? "You can send a new one." : "The earlier approved quote still stands."}
         </Notice>
+      ) : null}
+
+      {job.canMessage || finished ? (
+        <MessagesRow label={job.canMessage ? "Message the customer" : "Read your messages"} unread={job.unreadMessages ?? 0} onPress={() => open({ pathname: "/work/[id]/messages", params: { id: job.id } })} />
       ) : null}
 
       <Section title="Address">

@@ -21,19 +21,21 @@ export interface ScreenProps {
   keyboardInsets?: boolean;
   /** The ScrollView, for a page that has to bring something it just revealed into view. */
   scrollRef?: Ref<ScrollViewInstance>;
+  /** Told when the scrolled content changes size, for a page that keeps its end in view (a chat). */
+  onContentSizeChange?: () => void;
   /** Space between the screen's direct children. Defaults to space-4; use space-6 or more between separate sections. */
   gap?: number;
 }
 
 /** A screen's outer frame: color-bg background, safe areas, and the 20px (space-5) side padding. */
-export function Screen({ children, scroll = true, edges = ["top", "bottom", "left", "right"], header, footer, footerFlush = false, keyboardInsets = false, scrollRef, gap = space[4] }: ScreenProps) {
+export function Screen({ children, scroll = true, edges = ["top", "bottom", "left", "right"], header, footer, footerFlush = false, keyboardInsets = false, scrollRef, onContentSizeChange, gap = space[4] }: ScreenProps) {
   const { color } = useTheme();
   const content = { padding: space[5], gap } as const;
 
   const body = (
     <SafeAreaView edges={header ? edges.filter((e) => e !== "top") : edges} style={{ flex: 1, backgroundColor: color.bg }}>
       {scroll ? (
-        <ScrollView ref={scrollRef} contentContainerStyle={content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={keyboardInsets}>
+        <ScrollView ref={scrollRef} contentContainerStyle={content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={keyboardInsets} onContentSizeChange={onContentSizeChange}>
           {children}
         </ScrollView>
       ) : (

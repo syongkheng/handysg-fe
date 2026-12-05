@@ -37,6 +37,12 @@ export interface HandymanJob extends AvailableJob {
   events: JobEvent[];
   /** What I can do now. The server decides; the app only shows these. */
   actions: HandymanAction[];
+  /** Mine and unfinished, but I no longer hold a usable licence for its trade. */
+  approvalLapsed: boolean;
+  unreadMessages: number;
+  canMessage: boolean;
+  /** I have a problem report on this job that HandySG hasn't resolved. */
+  reportOpen: boolean;
 }
 
 export interface AvailableJobs {

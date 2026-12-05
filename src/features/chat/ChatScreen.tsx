@@ -1,0 +1,223 @@
+import { useCallback, useRef, useState } from "react";
+import { KeyboardAvoidingView, Platform, View, type ScrollViewInstance } from "react-native";
+import { ApiError } from "@/api/ApiError";
+import { messagesApi, MESSAGE_MAX, type Message } from "@/api/messages";
+import { useSessionActions } from "@/auth/SessionProvider";
+import { AppBar, AppText, BottomBar, Button, Screen, TextField } from "@/components";
+import { authErrorMessage } from "@/features/auth/authErrors";
+import { Notice } from "@/features/auth/Notice";
+import { formatWhen, type JobSide } from "@/features/jobs/jobFormat";
+import { StaleNote } from "@/features/jobs/StaleNote";
+import { useLiveData } from "@/features/jobs/useLiveData";
+import { visibleText } from "@/features/jobs/visibleText";
+import { useTheme, radius, space } from "@/theme";
+import { mergePage, withSent, type Thread } from "./thread";
+
+/** While messages can be sent; and once closed, in case the job is picked up again. */
+export const CHAT_POLL_MS = 5_000;
+export const CHAT_CLOSED_POLL_MS = 20_000;
+
+/** The page's outer frame, also used while it can't show the chat (signed out, not approved). */
+export function ChatFrame({
+  side,
+  jobId,
+  children,
+  footer,
+  scrollRef,
+  onContentSizeChange,
+}: {
+  side: JobSide;
+  jobId: string;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  scrollRef?: React.Ref<ScrollViewInstance>;
+  onContentSizeChange?: () => void;
+}) {
+  const mine = side === "HANDYMAN";
+  return (
+    // Around the header too, so the keyboard's height is measured from the top of the screen.
+    <KeyboardAvoidingView behavior="padding" enabled={Platform.OS !== "web"} style={{ flex: 1 }}>
+      <Screen
+        scrollRef={scrollRef}
+        onContentSizeChange={onContentSizeChange}
+        header={<AppBar title="Messages" parent="Job" fallbackHref={{ pathname: mine ? "/work/[id]" : "/job/[id]", params: { id: jobId } }} />}
+        edges={footer ? ["left", "right"] : undefined}
+        footer={footer}
+        footerFlush
+        gap={space[3]}
+      >
+        {children}
+      </Screen>
+    </KeyboardAvoidingView>
+  );
+}
+
+/** One job's messages between the customer and the handyman. Mount it keyed by job. */
+export function Chat({ side, jobId }: { side: JobSide; jobId: string }) {
+  const { getAccessToken } = useSessionActions();
+  const other = side === "HANDYMAN" ? "customer" : "handyman";
+  const held = useRef<Thread | undefined>(undefined);
+  /** Something new to show: go to the end once it has been laid out. */
+  const follow = useRef(true);
+  const scroll = useRef<ScrollViewInstance>(null);
+
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      const page = await messagesApi.list(side, jobId, held.current?.messages.at(-1)?.id, getAccessToken(), signal);
+      const next = mergePage(held.current, page);
+      if (page.messages.length) follow.current = true;
+      held.current = next;
+      return next;
+    },
+    [side, jobId, getAccessToken],
+  );
+  const { state, refresh, reload } = useLiveData(load, (t) => (t.canSend ? CHAT_POLL_MS : CHAT_CLOSED_POLL_MS));
+
+  const [sent, setSent] = useState<Message[]>([]);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string>();
+  const inFlight = useRef(false);
+
+  async function send() {
+    const body = draft.trim();
+    if (!visibleText(body) || inFlight.current) return;
+    inFlight.current = true;
+    setSending(true);
+    setError(undefined);
+    try {
+      const message = await messagesApi.send(side, jobId, body, getAccessToken());
+      follow.current = true;
+      setSent((was) => [...was, message]);
+      setDraft("");
+      void refresh();
+    } catch (e) {
+      // The draft stays, to send again.
+      if (e instanceof ApiError && e.code === "chat_closed") {
+        setError("This chat has closed, so your message wasn’t sent.");
+        void refresh();
+      } else if (e instanceof ApiError && e.code === "too_many_requests") {
+        setError("You’ve sent a lot of messages. Please try again a little later.");
+      } else {
+        setError(authErrorMessage(e));
+      }
+    } finally {
+      inFlight.current = false;
+      setSending(false);
+    }
+  }
+
+  const toEnd = () => {
+    if (!follow.current) return;
+    follow.current = false;
+    scroll.current?.scrollToEnd({ animated: false });
+  };
+  const frame = (content: React.ReactNode, footer?: React.ReactNode) => (
+    <ChatFrame side={side} jobId={jobId} scrollRef={scroll} onContentSizeChange={toEnd} footer={footer}>
+      {content}
+    </ChatFrame>
+  );
+
+  if (state.status === "loading") return frame(<AppText tone="textMuted">Loading your messages…</AppText>);
+  if (state.status === "error") {
+    const status = state.error instanceof ApiError ? state.error.httpStatus : 0;
+    return frame(
+      status === 404 || status === 400 || status === 403 ? (
+        <Notice tone="info" title="Messages not available">
+          {status === 403 ? authErrorMessage(state.error) : "You can no longer see the messages for this job."}
+        </Notice>
+      ) : (
+        <>
+          <Notice title="Couldn’t load your messages">{authErrorMessage(state.error)}</Notice>
+          <Button
+            label="Try again"
+            variant="secondary"
+            onPress={() => {
+              held.current = undefined;
+              reload();
+            }}
+          />
+        </>
+      ),
+    );
+  }
+
+  const { canSend } = state.data;
+  const messages = withSent(state.data, sent);
+  const closed = error ? <Notice title="Message not sent">{error}</Notice> : null;
+
+  return frame(
+    <>
+      <AppText variant="xs" tone="textMuted">{`About this job, between you and the ${other}.`}</AppText>
+      {state.stale ? <StaleNote onRetry={refresh} /> : null}
+      {messages.length === 0 ? (
+        <AppText tone="textMuted">{canSend ? "No messages yet. Say hello, or sort out the details of the visit." : "There are no messages for this job."}</AppText>
+      ) : (
+        messages.map((message) => <Bubble key={message.id} message={message} from={message.mine ? "You" : other === "customer" ? "Customer" : "Handyman"} />)
+      )}
+      {canSend ? null : (
+        <>
+          <Notice tone="info" title="This chat is closed">
+            {messages.length ? "You can still read it, but no more messages can be sent." : "No messages can be sent on this job now."}
+          </Notice>
+          {closed}
+        </>
+      )}
+    </>,
+    canSend ? (
+      <BottomBar>
+        {closed}
+        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: space[2] }}>
+          <View style={{ flex: 1 }}>
+            <TextField
+              label="Message"
+              value={draft}
+              onChangeText={(t) => {
+                setDraft(t.slice(0, MESSAGE_MAX));
+                setError(undefined);
+              }}
+              multiline
+              rows={1}
+              maxRows={3}
+              maxLength={MESSAGE_MAX}
+              editable={!sending}
+            />
+          </View>
+          <Button label="Send" height="compact" onPress={() => void send()} loading={sending} disabled={!visibleText(draft)} />
+        </View>
+        <AppText variant="xs" tone="textMuted">
+          {draft.length > MESSAGE_MAX - 100 ? `${draft.length}/${MESSAGE_MAX}` : "Please leave out phone numbers and addresses. We try to hide them."}
+        </AppText>
+      </BottomBar>
+    ) : undefined,
+  );
+}
+
+/** One message: mine on the right in primary-subtle, theirs on the left outlined. */
+function Bubble({ message, from }: { message: Message; from: string }) {
+  const { color } = useTheme();
+  const when = formatWhen(message.at);
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${from}, ${when}: ${message.body}`}
+      style={{ alignSelf: message.mine ? "flex-end" : "flex-start", alignItems: message.mine ? "flex-end" : "flex-start", maxWidth: "85%", gap: space[1] }}
+    >
+      <View
+        style={{
+          paddingVertical: space[2],
+          paddingHorizontal: space[3],
+          borderRadius: radius.lg,
+          borderWidth: 1,
+          borderColor: message.mine ? color.primarySubtle : color.border,
+          backgroundColor: message.mine ? color.primarySubtle : color.surface,
+        }}
+      >
+        <AppText>{message.body}</AppText>
+      </View>
+      <AppText variant="xs" tone="textMuted">
+        {`${from} · ${when}`}
+      </AppText>
+    </View>
+  );
+}

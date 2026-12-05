@@ -70,6 +70,8 @@ export interface JobHandyman {
   /** HandySG staff matched the full name to the licence. Always false for locksmiths. */
   nameChecked: boolean;
   jobsCompleted: number;
+  /** False when an unfinished job's handyman can no longer act on it (suspended, account gone, licence lapsed). */
+  available: boolean;
 }
 
 export type CustomerAction = "EDIT" | "CANCEL" | "APPROVE_QUOTE" | "DECLINE_QUOTE" | "CONFIRM_DONE" | "NOT_DONE";
@@ -141,6 +143,11 @@ export interface CustomerJob {
   events: JobEvent[];
   /** What the customer can do now. The server decides; the app only shows these. */
   actions: CustomerAction[];
+  unreadMessages: number;
+  /** A message can be sent now. */
+  canMessage: boolean;
+  /** I have a problem report on this job that HandySG hasn't resolved. */
+  reportOpen: boolean;
 }
 
 const jobPath = (id: string, action: string) => `/jobs/${encodeURIComponent(id)}/${action}`;

@@ -25,6 +25,7 @@ export const handyman = (over: Partial<JobHandyman> = {}): JobHandyman => ({
   licenceNo: "PUB-12345",
   nameChecked: true,
   jobsCompleted: 3,
+  available: true,
   ...over,
 });
 
@@ -49,6 +50,9 @@ export const customerJob = (over: Partial<CustomerJob> = {}): CustomerJob => ({
   cancellation: null,
   events: [],
   actions: !over.status || over.status === "OPEN" ? ["EDIT", "CANCEL"] : [],
+  unreadMessages: 0,
+  canMessage: false,
+  reportOpen: false,
   ...over,
 });
 
@@ -82,5 +86,9 @@ export const handymanJob = (over: Partial<HandymanJob> = {}): HandymanJob => ({
   cancellation: null,
   events: [],
   actions: ["SEND_QUOTE", "ON_THE_WAY", "RELEASE"],
+  approvalLapsed: false,
+  unreadMessages: 0,
+  canMessage: true,
+  reportOpen: false,
   ...over,
 });
