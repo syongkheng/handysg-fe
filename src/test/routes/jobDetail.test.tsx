@@ -54,6 +54,11 @@ const job = (over: Partial<CustomerJob> = {}): CustomerJob => customerJob({ addr
 
 const URL = "/job/Jb12abCD";
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole("button", { name }));
+/** The dialog's confirm button (the last "Cancel job"), once it has armed. */
+const confirmCancel = async () => {
+  await waitFor(() => expect(screen.getAllByRole("button", { name: "Cancel job" }).at(-1)!).toBeEnabled(), { timeout: 2000 });
+  await fireEvent.press(screen.getAllByRole("button", { name: "Cancel job" }).at(-1)!);
+};
 const open = async () => {
   await renderRouter(appRoutes, { initialUrl: URL });
   await screen.findByRole("header", { name: "Plumber job" });
@@ -328,8 +333,8 @@ describe("Job details", () => {
       await open();
       await press("Cancel job");
       await screen.findByRole("header", { name: "Cancel this job?" });
-      await fireEvent.press(screen.getAllByRole("button", { name: "Cancel job" }).at(-1)!);
-      expect(jobs.cancel).toHaveBeenCalledWith("Jb12abCD", "access-1");
+      await confirmCancel();
+      expect(jobs.cancel).toHaveBeenCalledWith("Jb12abCD", "access-1", undefined);
       expect(await screen.findByText("You cancelled this job.")).toBeOnTheScreen();
       // The status pill and the notice title.
       expect(screen.getAllByText("Cancelled")).toHaveLength(2);
@@ -343,7 +348,7 @@ describe("Job details", () => {
       jobs.get.mockResolvedValue(job({ status: "ACCEPTED" }));
       await press("Cancel job");
       await screen.findByRole("header", { name: "Cancel this job?" });
-      await fireEvent.press(screen.getAllByRole("button", { name: "Cancel job" }).at(-1)!);
+      await confirmCancel();
       expect(await screen.findByText("A handyman has already accepted this job.")).toBeOnTheScreen();
       expect(await screen.findByText("Accepted · current")).toBeOnTheScreen();
       expect(screen.queryByRole("button", { name: "Cancel job" })).toBeNull();

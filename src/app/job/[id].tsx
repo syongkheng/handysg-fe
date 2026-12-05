@@ -3,21 +3,23 @@ import { useCallback, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { authApi, type SavedAddress } from "@/api/auth";
-import { jobsApi, type JobOptions, type UpdateJobInput } from "@/api/jobs";
+import { jobsApi, type CancelReason, type CustomerJob, type JobOptions, type UpdateJobInput } from "@/api/jobs";
 import { useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, Button, Card, Icon, Screen, Section, StatusPill, TextField } from "@/components";
-import { DangerDialog } from "@/features/account/DangerDialog";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { AddressPicker } from "@/features/jobs/AddressPicker";
+import { CancelJob } from "@/features/jobs/CancelJob";
+import { DoneDecision } from "@/features/jobs/DoneDecision";
 import { lastEvent } from "@/features/jobs/events";
 import { HandymanCard } from "@/features/jobs/HandymanCard";
-import { cancellationMessage, formatAddress, formatFee, formatPostedAt, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, tradeName, whenLabel } from "@/features/jobs/jobFormat";
+import { cancellationMessage, formatAddress, formatFee, formatPostedAt, handymanName, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, tradeName, whenLabel } from "@/features/jobs/jobFormat";
 import { QuoteSection, type QuoteAnswer } from "@/features/jobs/QuoteSection";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { Timeline } from "@/features/jobs/Timeline";
 import { useLiveData } from "@/features/jobs/useLiveData";
+import { VisitBanner } from "@/features/jobs/VisitBanner";
 import { WhenPicker, type WhenValue } from "@/features/jobs/WhenPicker";
 import { size, space, useTheme } from "@/theme";
 
@@ -54,7 +56,6 @@ function JobDetail() {
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
-  const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
   /** The editor was open when the job stopped being editable. */
@@ -157,14 +158,13 @@ function JobDetail() {
     }
   }
 
-  async function cancelJob() {
-    setConfirmCancel(false);
+  async function cancelJob(reason?: CancelReason) {
     setCancelling(true);
     setError(undefined);
     // Closed on purpose, so it needs no "the job changed" notice.
     setEditing(undefined);
     try {
-      apply(await jobsApi.cancel(job.id, getAccessToken()));
+      apply(await jobsApi.cancel(job.id, getAccessToken(), reason));
     } catch (e) {
       setError(authErrorMessage(e));
       if (e instanceof ApiError && e.httpStatus === 409) void refresh();
@@ -173,15 +173,18 @@ function JobDetail() {
     }
   }
 
-  async function answerQuote(answer: QuoteAnswer, quoteId: string) {
+  /** An action on the job: shows the answer, or reloads if the job had moved on, and lets the caller say why. */
+  async function act(send: (token: string | null) => Promise<CustomerJob>) {
     try {
-      const token = getAccessToken();
-      apply(answer === "approve" ? await jobsApi.approveQuote(job.id, quoteId, token) : await jobsApi.declineQuote(job.id, quoteId, token));
+      apply(await send(getAccessToken()));
     } catch (e) {
       if (e instanceof ApiError && e.httpStatus === 409) void refresh();
       throw e;
     }
   }
+
+  const answerQuote = (answer: QuoteAnswer, quoteId: string) =>
+    act((token) => (answer === "approve" ? jobsApi.approveQuote(job.id, quoteId, token) : jobsApi.declineQuote(job.id, quoteId, token)));
 
   const editActions = (
     <View style={{ gap: space[2] }}>
@@ -239,6 +242,21 @@ function JobDetail() {
       )}
 
       {error && !editing ? <Notice title="Couldn’t update the job">{error}</Notice> : null}
+
+      <VisitBanner job={job} />
+
+      {job.actions.includes("CONFIRM_DONE") || job.actions.includes("NOT_DONE") ? (
+        <DoneDecision
+          // A new "done" from the handyman is a new question.
+          key={job.statusChangedAt}
+          who={job.handyman ? handymanName(job.handyman) : `Your ${trade}`}
+          trade={trade}
+          canConfirm={job.actions.includes("CONFIRM_DONE")}
+          canSendBack={job.actions.includes("NOT_DONE")}
+          onConfirm={() => act((token) => jobsApi.confirmDone(job.id, token))}
+          onSendBack={(note) => act((token) => jobsApi.notDone(job.id, note, token))}
+        />
+      ) : null}
 
       <QuoteSection job={job} onAnswer={answerQuote} />
 
@@ -334,17 +352,9 @@ function JobDetail() {
         </EditableSection>
       )}
 
-      {job.actions.includes("CANCEL") && !editing ? <Button label="Cancel job" variant="warning" onPress={() => setConfirmCancel(true)} loading={cancelling} /> : null}
-      <DangerDialog
-        visible={confirmCancel && job.actions.includes("CANCEL")}
-        title="Cancel this job?"
-        message={`${tradeName(job.trade)}s will no longer see it. You can post a new job any time.`}
-        confirmLabel="Cancel job"
-        cancelLabel="Keep job"
-        tone="warning"
-        onConfirm={cancelJob}
-        onCancel={() => setConfirmCancel(false)}
-      />
+      {job.actions.includes("CANCEL") && !editing ? (
+        <CancelJob trade={trade} accepted={!!job.handyman} busy={cancelling} onCancel={(reason) => void cancelJob(reason)} />
+      ) : null}
     </>
   );
 }
