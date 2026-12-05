@@ -49,6 +49,10 @@ const EVENTS: Record<JobEventType, string> = {
   RELEASED: "Released",
   EXPIRED: "Expired",
   PASSED: "Passed",
+  TIME_PROPOSED: "New time proposed",
+  TIME_ACCEPTED: "New time accepted",
+  TIME_DECLINED: "New time declined",
+  TIME_WITHDRAWN: "New time withdrawn",
 };
 
 const BY: Record<JobParty, string> = { CUSTOMER: "customer", HANDYMAN: "handyman", SYSTEM: "HandySG" };

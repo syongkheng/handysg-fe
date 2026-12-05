@@ -1,6 +1,6 @@
 import { api } from "./client";
 import type { SgAddress } from "./auth";
-import type { Cancellation, JobEvent, JobPhoto, JobStatus, JobUrgency, Quote, Rating, TimeSlot, VisitStatus } from "./jobs";
+import type { Cancellation, JobEvent, JobPhoto, JobStatus, JobUrgency, NewTime, Quote, Rating, TimeChange, TimeChangeAction, TimeChangeAnswer, TimeSlot, VisitStatus } from "./jobs";
 import type { TradeId } from "@/features/home/trades";
 
 /** An open job a handyman could take: no address, no customer, contact details hidden in the text. */
@@ -20,7 +20,7 @@ export interface AvailableJob {
   photoCount: number;
 }
 
-export type HandymanAction = "ACCEPT" | "PASS" | "SEND_QUOTE" | "ON_THE_WAY" | "ARRIVED" | "START" | "DONE" | "RELEASE" | "CUSTOMER_NOT_HOME" | "RATE";
+export type HandymanAction = "ACCEPT" | "PASS" | "SEND_QUOTE" | "ON_THE_WAY" | "ARRIVED" | "START" | "DONE" | "RELEASE" | "CUSTOMER_NOT_HOME" | "RATE" | TimeChangeAction;
 
 /** A job as the handyman sees it: one they hold, or a preview of an open one. */
 export interface HandymanJob extends AvailableJob {
@@ -49,6 +49,8 @@ export interface HandymanJob extends AvailableJob {
   myRating: number | null;
   /** Only on one job (and action answers) that's mine, until it's marked done. */
   photos: JobPhoto[];
+  /** The proposed new time waiting for an answer. */
+  timeChange: TimeChange | null;
 }
 
 /** A job still on me, or one staff closed: all a suspended handyman can see. Never an address, description or customer. */
@@ -102,6 +104,8 @@ export const handymanJobsApi = {
   done: (id: string, token: string | null) => api.post<HandymanJob>(path(id, "done"), undefined, { token }),
   /** Once, on a completed job; it can't be changed. 409 "already_rated" or "rating_closed". */
   rate: (id: string, stars: number, token: string | null) => api.post<HandymanJob>(path(id, "rating"), { stars }, { token }),
+  proposeTime: (id: string, when: NewTime, token: string | null) => api.post<HandymanJob>(path(id, "time-change"), when, { token }),
+  answerTime: (id: string, answer: TimeChangeAnswer, proposalId: string, token: string | null) => api.post<HandymanJob>(path(id, `time-change/${answer}`), { proposalId }, { token }),
   /** Gives the job up before work starts. "CUSTOMER_NOT_HOME" (once arrived) cancels it instead of reopening it. */
   release: (id: string, reasonCode: ReleaseReason, note: string | undefined, token: string | null) =>
     api.post<{ released: true }>(path(id, "release"), { reasonCode, ...(note ? { note } : {}) }, { token }),

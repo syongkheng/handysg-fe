@@ -40,7 +40,11 @@ export type JobEventType =
   | "CANCELLED"
   | "RELEASED"
   | "EXPIRED"
-  | "PASSED";
+  | "PASSED"
+  | "TIME_PROPOSED"
+  | "TIME_ACCEPTED"
+  | "TIME_DECLINED"
+  | "TIME_WITHDRAWN";
 
 /** One step in a job's history, oldest first. */
 export interface JobEvent {
@@ -73,6 +77,24 @@ export interface Rating {
   count: number;
 }
 
+/** A new day and time one side has proposed and the other hasn't answered. */
+export interface TimeChange {
+  id: string;
+  proposedBy: "CUSTOMER" | "HANDYMAN";
+  scheduledDate: string;
+  timeSlot: TimeSlot;
+  createdAt: string;
+}
+
+export interface NewTime {
+  scheduledDate: string;
+  timeSlot: TimeSlot;
+}
+
+export type TimeChangeAnswer = "accept" | "decline" | "withdraw";
+
+export type TimeChangeAction = "PROPOSE_TIME" | "ACCEPT_TIME" | "DECLINE_TIME" | "WITHDRAW_TIME";
+
 /** The handyman who accepted, as the customer sees them. */
 export interface JobHandyman {
   /** Null once their account is deleted. */
@@ -92,7 +114,7 @@ export interface JobHandyman {
   available: boolean;
 }
 
-export type CustomerAction = "EDIT" | "CANCEL" | "APPROVE_QUOTE" | "DECLINE_QUOTE" | "CONFIRM_DONE" | "NOT_DONE" | "RATE";
+export type CustomerAction = "EDIT" | "CANCEL" | "APPROVE_QUOTE" | "DECLINE_QUOTE" | "CONFIRM_DONE" | "NOT_DONE" | "RATE" | TimeChangeAction;
 
 export type CancelReason = "CHANGED_PLANS" | "FOUND_SOMEONE_ELSE" | "HANDYMAN_LATE" | "QUOTE_NOT_RIGHT" | "OTHER";
 
@@ -173,6 +195,8 @@ export interface CustomerJob {
   photoCount: number;
   /** Filled on one job (and action answers); empty in lists. */
   photos: JobPhoto[];
+  /** The proposed new time waiting for an answer. */
+  timeChange: TimeChange | null;
 }
 
 const jobPath = (id: string, action: string) => `/jobs/${encodeURIComponent(id)}/${action}`;
@@ -200,5 +224,9 @@ export const jobsApi = {
     return api.post<CustomerJob>(jobPath(id, "photos"), form, { token });
   },
   removePhoto: (id: string, photoId: string, token: string | null) => api.delete<CustomerJob>(jobPath(id, `photos/${encodeURIComponent(photoId)}`), { token }),
+  /** A new proposal replaces the pending one. 409 "job_started" or "job_state_changed". */
+  proposeTime: (id: string, when: NewTime, token: string | null) => api.post<CustomerJob>(jobPath(id, "time-change"), when, { token }),
+  /** 409 "proposal_changed", or "time_unavailable" when accepting a window that has ended. */
+  answerTime: (id: string, answer: TimeChangeAnswer, proposalId: string, token: string | null) => api.post<CustomerJob>(jobPath(id, `time-change/${answer}`), { proposalId }, { token }),
   get: (id: string, token: string | null, signal?: AbortSignal) => api.get<CustomerJob>(`/jobs/${encodeURIComponent(id)}`, { token, signal }),
 };

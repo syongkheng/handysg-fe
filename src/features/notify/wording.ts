@@ -7,6 +7,7 @@ export function notificationTitle(n: Pick<Notification, "type" | "side" | "by" |
   const trade = tradeName(n.trade).toLowerCase();
   const mine = n.side === "HANDYMAN";
   const staff = n.reasonCode === "ADMIN_CLOSED";
+  const them = mine ? "The customer" : `Your ${trade}`;
   switch (n.type) {
     case "ACCEPTED":
       return mine ? "You accepted a job" : `Your job was accepted by ${/^[aeiou]/.test(trade) ? "an" : "a"} ${trade}`;
@@ -39,6 +40,14 @@ export function notificationTitle(n: Pick<Notification, "type" | "side" | "by" |
       return n.by === "HANDYMAN" ? `Your ${trade} gave up the job. It’s open again` : `Your ${trade} can’t carry on. Your job is open again`;
     case "EXPIRED":
       return "No one accepted your job in time";
+    case "TIME_PROPOSED":
+      return n.by === n.side ? "You proposed a new time" : `${them} proposed a new time`;
+    case "TIME_ACCEPTED":
+      return n.by === n.side ? "You accepted the new time" : `${them} accepted the new time`;
+    case "TIME_DECLINED":
+      return n.by === n.side ? "You declined the new time" : `${them} declined the new time`;
+    case "TIME_WITHDRAWN":
+      return n.by === n.side ? "You withdrew your new time" : `${them} withdrew the proposed time`;
     case "MESSAGE":
       return mine ? "New message from the customer" : `New message from your ${trade}`;
     default:
@@ -50,6 +59,11 @@ export function notificationIcon(type: Notification["type"]): IconName {
   switch (type) {
     case "MESSAGE":
       return "message";
+    case "TIME_PROPOSED":
+    case "TIME_ACCEPTED":
+    case "TIME_DECLINED":
+    case "TIME_WITHDRAWN":
+      return "calendar";
     case "ON_THE_WAY":
     case "ARRIVED":
       return "pin";

@@ -19,7 +19,7 @@ import { AddressCard } from "./AddressCard";
  * A job the handyman holds, or held: where it's got to, where to go and what was agreed. `children`
  * is what's asked of them right now, shown just under where it's got to.
  */
-export function AssignedJob({ job, refresh, children }: { job: HandymanJob; refresh: () => void; children?: ReactNode }) {
+export function AssignedJob({ job, refresh, children, whenActions }: { job: HandymanJob; refresh: () => void; children?: ReactNode; /** Shown under "The job": changing when it is. */ whenActions?: ReactNode }) {
   const pill = jobStatusPill(job, "HANDYMAN");
   const open = useOpenOnce();
   const finished = isFinished(job.status);
@@ -95,6 +95,8 @@ export function AssignedJob({ job, refresh, children }: { job: HandymanJob; refr
           {quote ? null : <FactRow label="Call-out fee" value={formatFee(job.callOutFeeCents)} />}
         </Card>
       </Section>
+
+      {whenActions}
 
       {quote ? (
         <Section title="Your quote">

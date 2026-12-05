@@ -9,8 +9,10 @@ import { DangerDialog } from "@/features/account/DangerDialog";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { ReportEntry } from "@/features/report/ReportEntry";
 import { Notice } from "@/features/auth/Notice";
+import { ProposeTime } from "@/features/jobs/ProposeTime";
 import { RatingSection } from "@/features/jobs/RatingSection";
 import { StaleNote } from "@/features/jobs/StaleNote";
+import { TimeProposal } from "@/features/jobs/TimeProposal";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { AssignedJob } from "@/features/work/AssignedJob";
 import { HeldJobs } from "@/features/work/HeldJobs";
@@ -86,6 +88,7 @@ function WorkJob({ id }: { id: string }) {
   const [eta, setEta] = useState<EtaMinutes>();
   const [quoting, setQuoting] = useState(false);
   const [givingUp, setGivingUp] = useState(false);
+  const [proposing, setProposing] = useState(false);
   /** The quote form was open when the job stopped taking quotes. */
   const [formClosed, setFormClosed] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -204,6 +207,7 @@ function WorkJob({ id }: { id: string }) {
   if (givingUp && !job.actions.includes("RELEASE")) setGivingUp(false);
   const startQuote = () => {
     setGivingUp(false);
+    setProposing(false);
     setQuoting(true);
     setFormClosed(false);
     setError(undefined);
@@ -217,7 +221,7 @@ function WorkJob({ id }: { id: string }) {
     // With nothing to do on the visit and no quote yet, quoting is the page's main action.
     const quoteFirst = !step && canQuote && !job.quote;
     // While giving up, the page's main action is put away: one thing to decide at a time.
-    const bar = !quoting && !givingUp && (!!step || quoteFirst);
+    const bar = !quoting && !givingUp && !proposing && (!!step || quoteFirst);
     const asking = confirming && confirming !== "accept" && confirming !== "pass" && confirming !== "release" ? confirming : undefined;
     const copy = asking ? confirmCopy(asking, eta) : undefined;
     const content = (
@@ -239,7 +243,25 @@ function WorkJob({ id }: { id: string }) {
             }}
           />
         ) : null}
-        <AssignedJob job={job} refresh={() => void refresh()}>
+        <AssignedJob
+          job={job}
+          refresh={() => void refresh()}
+          whenActions={
+            isFinished(job.status) || quoting ? null : (
+              <ProposeTime
+                job={job}
+                other="the customer"
+                open={proposing}
+                onOpenChange={(open) => {
+                  setProposing(open);
+                  if (open) setGivingUp(false);
+                }}
+                onPropose={(when) => act((token) => handymanJobsApi.proposeTime(id, when, token))}
+              />
+            )
+          }
+        >
+          <TimeProposal job={job} side="HANDYMAN" other="the customer" onAnswer={(answer, proposalId) => act((token) => handymanJobsApi.answerTime(id, answer, proposalId, token))} />
           <RatingSection who="the customer" myRating={job.myRating} canRate={job.actions.includes("RATE")} onRate={(stars) => act((token) => handymanJobsApi.rate(id, stars, token))} />
         </AssignedJob>
         {!quoting && canQuote && !quoteFirst ? <Button label={job.quote ? "Revise quote" : "Send a quote"} variant="secondary" onPress={startQuote} disabled={!!busy} /> : null}
@@ -247,7 +269,12 @@ function WorkJob({ id }: { id: string }) {
           <Button label="Customer not home" variant="warning" onPress={() => setConfirming("CUSTOMER_NOT_HOME")} disabled={!!busy} loading={busy === "CUSTOMER_NOT_HOME"} />
         ) : null}
         {givingUp ? failure : null}
-        {!quoting && job.actions.includes("RELEASE") ? <GiveUpPanel open={givingUp} onOpenChange={setGivingUp} busy={!!busy} onGiveUp={(reason, note) => void giveUp(reason, note)} /> : null}
+        {!quoting && job.actions.includes("RELEASE") ? <GiveUpPanel
+          open={givingUp}
+          onOpenChange={(open) => {
+            setGivingUp(open);
+            if (open) setProposing(false);
+          }} busy={!!busy} onGiveUp={(reason, note) => void giveUp(reason, note)} /> : null}
         {quoting ? null : <ReportEntry side="HANDYMAN" jobId={job.id} reported={job.reportOpen} />}
         <DangerDialog
           visible={!!asking}

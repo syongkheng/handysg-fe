@@ -57,6 +57,7 @@ export const customerJob = (over: Partial<CustomerJob> = {}): CustomerJob => ({
   myRating: null,
   photoCount: 0,
   photos: [],
+  timeChange: null,
   ...over,
 });
 
@@ -97,5 +98,6 @@ export const handymanJob = (over: Partial<HandymanJob> = {}): HandymanJob => ({
   reportOpen: false,
   myRating: null,
   photos: [],
+  timeChange: null,
   ...over,
 });

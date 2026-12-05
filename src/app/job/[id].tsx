@@ -18,11 +18,13 @@ import { ReportEntry } from "@/features/report/ReportEntry";
 import { ReleasedNotice } from "@/features/jobs/ReleasedNotice";
 import { HandymanCard } from "@/features/jobs/HandymanCard";
 import { cancellationMessage, formatAddress, formatFee, formatPostedAt, handymanName, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, tradeName, whenLabel } from "@/features/jobs/jobFormat";
+import { ProposeTime } from "@/features/jobs/ProposeTime";
 import { QuoteSection, type QuoteAnswer } from "@/features/jobs/QuoteSection";
 import { RatingSection } from "@/features/jobs/RatingSection";
 import { StaffCloseNote } from "@/features/jobs/StaffCloseNote";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { Timeline } from "@/features/jobs/Timeline";
+import { TimeProposal } from "@/features/jobs/TimeProposal";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { VisitBanner } from "@/features/jobs/VisitBanner";
 import { WhenPicker, type WhenValue } from "@/features/jobs/WhenPicker";
@@ -70,6 +72,7 @@ function JobDetail() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   const [cancelling, setCancelling] = useState(false);
+  const [proposing, setProposing] = useState(false);
 
   /** The editor was open when the job stopped being editable. */
   const [editClosed, setEditClosed] = useState(false);
@@ -265,6 +268,8 @@ function JobDetail() {
 
       <VisitBanner job={job} />
 
+      <TimeProposal job={job} side="CUSTOMER" other={`your ${trade}`} onAnswer={(answer, proposalId) => act((token) => jobsApi.answerTime(job.id, answer, proposalId, token))} />
+
       {job.actions.includes("CONFIRM_DONE") || job.actions.includes("NOT_DONE") ? (
         <DoneDecision
           // A new "done" from the handyman is a new question.
@@ -342,6 +347,10 @@ function JobDetail() {
           </Card>
         )}
       </EditableSection>
+
+      {finished ? null : (
+        <ProposeTime job={job} other={`your ${trade}`} open={proposing} onOpenChange={setProposing} onPropose={(when) => act((token) => jobsApi.proposeTime(job.id, when, token))} />
+      )}
 
       <EditableSection title="Address" canEdit={editable && !editing} onEdit={() => startEdit("address")}>
         {editing === "address" ? (
