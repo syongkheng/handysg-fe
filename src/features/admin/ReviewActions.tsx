@@ -8,14 +8,14 @@ import { Button, Card, Checkbox, Section, TextField } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { OptionCard } from "@/features/account/OptionCard";
 import { Notice } from "@/features/auth/Notice";
+import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { TRADES } from "@/features/home/trades";
 import { tradeName } from "@/features/jobs/jobFormat";
 import { space } from "@/theme";
 
 type Decision = "approve" | "reject";
 
-// The confirm button appears about where the panel's button was: long enough to outlast a double tap.
-export const CONFIRM_ARM_MS = 500;
+export { CONFIRM_ARM_MS };
 
 const TIMED_OUT = "HandySG didn’t answer in time, so your decision may not have been saved. Try again.";
 

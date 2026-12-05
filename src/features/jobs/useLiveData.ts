@@ -1,0 +1,71 @@
+import { useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
+import { ApiError } from "@/api/ApiError";
+
+export type LiveState<T> =
+  | { status: "loading" }
+  /** `stale`: the last refresh failed, so this is what was loaded before. */
+  | { status: "done"; data: T; stale: boolean }
+  | { status: "error"; error: unknown };
+
+/** The answers that mean "you can't see this (any more)": what was shown before must go. */
+const isGone = (e: unknown) => e instanceof ApiError && (e.httpStatus === 400 || e.httpStatus === 403 || e.httpStatus === 404);
+
+/**
+ * Data a screen shows and keeps up to date: loaded when the screen comes into focus, replaced by
+ * the answers of the user's own actions (`apply`). A refresh that fails keeps the last data, and an
+ * answer to an older request never replaces a newer one, so a slow refresh can't undo an action.
+ * `load` must be stable (useCallback): a new one is a new thing to show.
+ */
+export function useLiveData<T>(load: (signal: AbortSignal) => Promise<T>) {
+  const [held, setHeld] = useState<{ source: typeof load; state: LiveState<T> }>();
+  const issued = useRef(0);
+  const settled = useRef(0);
+  const focus = useRef<AbortController | null>(null);
+
+  const refresh = useCallback(async () => {
+    const signal = focus.current?.signal;
+    if (!signal || signal.aborted) return;
+    const order = ++issued.current;
+    const outdated = () => signal.aborted || order < settled.current;
+    try {
+      const data = await load(signal);
+      if (outdated()) return;
+      settled.current = order;
+      setHeld({ source: load, state: { status: "done", data, stale: false } });
+    } catch (error) {
+      if (outdated()) return;
+      settled.current = order;
+      setHeld((was) =>
+        was?.source === load && was.state.status === "done" && !isGone(error)
+          ? { source: load, state: { ...was.state, stale: true } }
+          : { source: load, state: { status: "error", error } },
+      );
+    }
+  }, [load]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const controller = new AbortController();
+      focus.current = controller;
+      void refresh();
+      return () => controller.abort();
+    }, [refresh]),
+  );
+
+  const apply = useCallback(
+    (data: T) => {
+      settled.current = ++issued.current;
+      setHeld({ source: load, state: { status: "done", data, stale: false } });
+    },
+    [load],
+  );
+
+  const reload = useCallback(() => {
+    setHeld(undefined);
+    void refresh();
+  }, [refresh]);
+
+  const state: LiveState<T> = held?.source === load ? held.state : { status: "loading" };
+  return { state, refresh, reload, apply };
+}

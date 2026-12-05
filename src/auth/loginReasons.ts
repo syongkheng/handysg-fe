@@ -11,6 +11,7 @@ export const LOGIN_REASONS: readonly string[] = [
   "see your jobs",
   "see your jobs, quotes and handyman updates",
   "see your jobs and quotes",
+  "see open jobs",
   "see your wallet and credits",
   "manage your account and addresses",
   "manage your addresses",

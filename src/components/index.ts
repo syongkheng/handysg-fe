@@ -10,3 +10,4 @@ export { AppBar, type AppBarProps } from "./AppBar";
 export { Section } from "./Section";
 export { TextLink } from "./TextLink";
 export { Checkbox } from "./Checkbox";
+export { BottomBar } from "./BottomBar";
