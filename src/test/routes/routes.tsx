@@ -11,7 +11,12 @@ import WalletScreen from "@/app/(tabs)/wallet";
 import DiagnosticsScreen from "@/app/diagnostics";
 import AuthLayout from "@/app/(auth)/_layout";
 import LoginScreen from "@/app/(auth)/login";
-import RegisterPasswordStep from "@/app/(auth)/register/index";
+import RegisterDateOfBirthStep from "@/app/(auth)/register/index";
+import RegisterPasswordStep from "@/app/(auth)/register/password";
+import RegisterTermsScreen from "@/app/(auth)/register/terms";
+import RegisterPrivacyScreen from "@/app/(auth)/register/privacy";
+import DateOfBirthScreen from "@/app/date-of-birth";
+import TermsScreen from "@/app/terms";
 import RegisterEmailStep from "@/app/(auth)/register/email";
 import RegisterAddressStep from "@/app/(auth)/register/address";
 import VerifyScreen from "@/app/(auth)/verify";
@@ -37,7 +42,10 @@ export const appRoutes = {
   "(tabs)/admin": AdminScreen,
   "(auth)/_layout": AuthLayout,
   "(auth)/login": LoginScreen,
-  "(auth)/register/index": RegisterPasswordStep,
+  "(auth)/register/index": RegisterDateOfBirthStep,
+  "(auth)/register/password": RegisterPasswordStep,
+  "(auth)/register/terms": RegisterTermsScreen,
+  "(auth)/register/privacy": RegisterPrivacyScreen,
   "(auth)/register/email": RegisterEmailStep,
   "(auth)/register/address": RegisterAddressStep,
   "(auth)/verify": VerifyScreen,
@@ -50,6 +58,8 @@ export const appRoutes = {
   "job/[id]": JobDetailScreen,
   "admin/[id]": AdminApplicationScreen,
   diagnostics: DiagnosticsScreen,
+  "date-of-birth": DateOfBirthScreen,
+  terms: TermsScreen,
   privacy: PrivacyScreen,
   "data-usage": DataUsageScreen,
   language: LanguageScreen,

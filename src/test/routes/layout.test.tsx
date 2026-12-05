@@ -38,8 +38,8 @@ describe("App routes", () => {
     expect(screen.getByRole("header", { name: "Privacy" })).toBeOnTheScreen();
     expect(screen.getByText("Theme")).toBeOnTheScreen();
     expect(screen.getByRole("link", { name: "Language, English" })).toBeOnTheScreen();
-    // A line between the rows of each section: Theme | Language, Privacy policy | Data Usage Guide.
-    expect(screen.getAllByTestId("settings-divider")).toHaveLength(2);
+    // A line between the rows of each section: Theme | Language, Terms | Privacy policy | Data Usage Guide.
+    expect(screen.getAllByTestId("settings-divider")).toHaveLength(3);
     expect(screen.getByText(/^Version /)).toBeOnTheScreen();
     expect(screen.queryByText("API connection")).toBeNull();
     expect(getConnectivityMock).not.toHaveBeenCalled();
@@ -62,16 +62,16 @@ describe("App routes", () => {
     await renderRouter(appRoutes, { initialUrl: "/data-usage" });
     expect(
       await screen.findByText(
-        "Your username, email and password, the addresses you save, and the details you add to a job. If you apply to be a handyman, we also collect the trades you apply for and, for plumbers and electricians, your licence numbers and copies of your licences.",
+        "Your username, email and password, your date of birth, the addresses you save, and the details you add to a job. If you apply to be a handyman, we also collect your full name, the trades you apply for and, for plumbers and electricians, your licence numbers and copies of your licences.",
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText("Handymen can’t accept jobs in the app yet, so none of them can see your address.")).toBeOnTheScreen();
     expect(
-      screen.getByText("Your addresses are encrypted. Your password is stored only as a one-way hash. Licence documents are kept in private storage. Staff view them through short-lived links; a copy of your data includes them as email attachments."),
+      screen.getByText("Your addresses, date of birth and full name are encrypted. Your password is stored only as a one-way hash. Licence documents are kept in private storage. Staff view them through short-lived links; a copy of your data includes them as email attachments."),
     ).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Who sees your handyman application" })).toBeOnTheScreen();
     expect(
-      screen.getByText("HandySG staff who review handyman applications can see your username, email, trade, licence number and licence file. What they view and decide is recorded."),
+      screen.getByText("HandySG staff who review handyman applications can see your username, email, trade, full name, licence number and licence file. For plumbers and electricians, they confirm that your name matches your licence before approving. What they view and decide is recorded."),
     ).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Where it is kept" })).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Your choices" })).toBeOnTheScreen();
@@ -93,6 +93,17 @@ describe("App routes", () => {
     await fireEvent.press(await screen.findByRole("link", { name: "Privacy policy" }));
     expect(screen).toHavePathname("/privacy");
     expect(await screen.findByRole("header", { name: "Privacy policy" })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Back to Profile" }));
+    expect(screen).toHavePathname("/profile");
+  });
+
+  it("opens the interim Terms from Profile, with the age rule, and comes back", async () => {
+    await renderRouter(appRoutes, { initialUrl: "/profile" });
+    await fireEvent.press(await screen.findByRole("link", { name: "Terms and Conditions" }));
+    expect(screen).toHavePathname("/terms");
+    expect(await screen.findByRole("header", { name: "Who can use HandySG" })).toBeOnTheScreen();
+    expect(screen.getByText(/at least 18 years old/)).toBeOnTheScreen();
+    expect(screen.getByText(/interim version.*HandySG operates this app. Contact details: to be confirmed/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Back to Profile" }));
     expect(screen).toHavePathname("/profile");
   });

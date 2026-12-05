@@ -20,7 +20,7 @@ type AddressForm = Required<Omit<SgAddress, "line2" | "floor" | "unit">> & { lin
 const EMPTY: AddressForm = { postalCode: "", line1: "", line2: "", floor: "", unit: "", landed: false };
 
 /**
- * Sign-up step 4 of 4 (the user is already signed in, email verified): the service address, in
+ * Sign-up step 5 of 5 (the user is already signed in, email verified): the service address, in
  * Singapore's structured format. Typing the 6-digit postal code fills in the street (in capitals)
  * and building from OneMap, both editable. Floor and unit (#05-123) are required for a flat and
  * optional for landed property.

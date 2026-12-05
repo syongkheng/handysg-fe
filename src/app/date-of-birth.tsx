@@ -1,0 +1,126 @@
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { View } from "react-native";
+import { accountApi } from "@/api/account";
+import { ApiError } from "@/api/ApiError";
+import { authApi } from "@/api/auth";
+import { useSession, useSessionActions } from "@/auth/SessionProvider";
+import { AppBar, Button, Screen } from "@/components";
+import { DangerDialog } from "@/features/account/DangerDialog";
+import { EMPTY_DATE, formatDateOfBirth, readDateOfBirth } from "@/features/age/dateOfBirth";
+import { DateOfBirthField } from "@/features/age/DateOfBirthField";
+import { authErrorMessage } from "@/features/auth/authErrors";
+import { Notice } from "@/features/auth/Notice";
+import { StepHeader } from "@/features/auth/StepHeader";
+import { AgreementLine } from "@/features/legal/AgreementLine";
+import { LinkRow } from "@/features/settings/LinkRow";
+import { SettingsGroup } from "@/features/settings/SettingsGroup";
+import { space } from "@/theme";
+
+/** The second tap of a double tap on Continue must not confirm the date. */
+const CONFIRM_ARM_MS = 500;
+
+/**
+ * Shown instead of the app to a signed-in account that can't use it for its age (see the guards in
+ * src/app/_layout.tsx): one that has yet to give its date of birth, or one locked for being under
+ * 18. There is no way back or past; the account can still read the legal pages, take a copy of its
+ * data, delete itself or log out.
+ */
+export default function DateOfBirthScreen() {
+  const session = useSession();
+  const locked = session.status === "signedIn" && session.user.ageStatus === "BLOCKED";
+  const { signOut } = useSessionActions();
+
+  return (
+    <Screen header={<AppBar title={locked ? "Account locked" : "Date of birth"} action="none" />} gap={space[6]}>
+      {locked ? (
+        <StepHeader icon="lock" title="This account is locked">
+          HandySG is only for people aged 18 and over, so this account is locked. Any open jobs have been cancelled.
+        </StepHeader>
+      ) : (
+        <DateOfBirthForm />
+      )}
+      <SettingsGroup title="Legal">
+        <LinkRow label="Terms and Conditions" href="/terms" />
+        <LinkRow label="Privacy policy" href="/privacy" />
+      </SettingsGroup>
+      <SettingsGroup title="Your data">
+        <LinkRow label="Export my data" href="/account/export" />
+        <LinkRow label="Delete account" href="/account/delete" tone="danger" />
+      </SettingsGroup>
+      <Button label="Log out" variant="secondary" onPress={signOut} />
+    </Screen>
+  );
+}
+
+/** Asked once. The date is read back before it is sent, because it can't be changed afterwards. */
+function DateOfBirthForm() {
+  const router = useRouter();
+  const { getAccessToken, updateUser } = useSessionActions();
+  const [value, setValue] = useState(EMPTY_DATE);
+  const [error, setError] = useState<string>();
+  const [problem, setProblem] = useState<string>();
+  const [confirming, setConfirming] = useState<string>();
+  const [busy, setBusy] = useState(false);
+
+  function onContinue() {
+    const read = readDateOfBirth(value);
+    setError(read.error);
+    setProblem(undefined);
+    if (read.iso) setConfirming(read.iso);
+  }
+
+  async function save(dateOfBirth: string) {
+    setConfirming(undefined);
+    setBusy(true);
+    try {
+      updateUser(await accountApi.giveDateOfBirth(dateOfBirth, getAccessToken()));
+    } catch (e) {
+      try {
+        // Already given (on another device, or an answer that never arrived): catch up with the account.
+        if (e instanceof ApiError && e.httpStatus === 409) return updateUser(await authApi.me(getAccessToken()));
+        if (e instanceof ApiError && e.fieldName === "dateOfBirth") setError("Check the day, month and year.");
+        else setProblem(authErrorMessage(e));
+      } catch (again) {
+        setProblem(authErrorMessage(again));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <StepHeader icon="calendar" title="What’s your date of birth?">
+        HandySG is for people aged 18 and over. We ask once to check your age, and store it encrypted.
+      </StepHeader>
+      <DateOfBirthField
+        value={value}
+        onChange={(v) => {
+          setValue(v);
+          setError(undefined);
+        }}
+        error={error}
+      />
+      {problem ? <Notice title="Couldn’t save your date of birth">{problem}</Notice> : null}
+      <View style={{ gap: space[2] }}>
+        <AgreementLine doing="continuing" onTerms={() => router.push("/terms")} onPrivacy={() => router.push("/privacy")} />
+        <Button label="Continue" onPress={onContinue} loading={busy} />
+      </View>
+      <DangerDialog
+        visible={!!confirming}
+        tone="warning"
+        armDelayMs={CONFIRM_ARM_MS}
+        title="Check your date of birth"
+        message={
+          confirming
+            ? `You entered ${formatDateOfBirth(confirming)}. It can’t be changed once saved. If it makes you under 18, your account will be locked.`
+            : ""
+        }
+        confirmLabel="Yes, that’s right"
+        onConfirm={() => confirming && save(confirming)}
+        onCancel={() => setConfirming(undefined)}
+      />
+    </>
+  );
+}

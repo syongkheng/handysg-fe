@@ -107,13 +107,13 @@ describe("Log in: username step", () => {
 });
 
 describe("Log in: no account", () => {
-  it("offers to create an account with a valid username, carrying it to the password step", async () => {
+  it("offers to create an account with a valid username, carrying it to the date of birth step", async () => {
     api.identify.mockResolvedValue({ exists: false });
     await renderRouter(appRoutes, { initialUrl: "/login" });
     await enterUsername("new_user");
     expect(await screen.findByRole("header", { name: "No account called “new_user”" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Create account" }));
-    expect(await screen.findByRole("header", { name: "Create a password" })).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: "What’s your date of birth?" })).toBeOnTheScreen();
     expect(screen).toHavePathname("/register");
     expect(screen.getByText("new_user")).toBeOnTheScreen();
   });

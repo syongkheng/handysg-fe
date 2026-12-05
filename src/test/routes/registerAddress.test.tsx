@@ -26,10 +26,10 @@ beforeEach(async () => {
 });
 
 describe("Sign-up step 4: address", () => {
-  it("shows step 4 of 4, the verified notice and who sees the address", async () => {
+  it("shows step 5 of 5, the verified notice and who sees the address", async () => {
     await renderRouter(appRoutes, { initialUrl: URL });
     expect(await screen.findByRole("header", { name: "Where do you need help?" })).toBeOnTheScreen();
-    expect(screen.getByText("Step 4 of 4")).toBeOnTheScreen();
+    expect(screen.getByText("Step 5 of 5")).toBeOnTheScreen();
     expect(screen.getByText("Email verified")).toBeOnTheScreen();
     expect(screen.getByText("Who sees your address")).toBeOnTheScreen();
     expect(screen.getByText("We'll fill in the street for you.")).toBeOnTheScreen();

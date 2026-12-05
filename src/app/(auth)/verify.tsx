@@ -16,7 +16,7 @@ import { space } from "@/theme";
 const RESEND_COOLDOWN_SECONDS = 60;
 
 /**
- * Enter the 6-digit email code: step 3 of sign-up, and the last step of every log-in.
+ * Enter the 6-digit email code: step 4 of sign-up, and the last step of every log-in.
  * The code submits itself once all 6 boxes are filled (typed, pasted or autofilled).
  *
  * After verifying, the user is signed in. Sign-up then offers the (optional) address step;
@@ -54,6 +54,9 @@ export default function VerifyScreen() {
       const tokens = await authApi.verifyOtp(challengeId, value);
       await signIn(tokens);
       reset();
+      // An account still to give its date of birth (or locked): the root layout swaps this modal
+      // for that page, so navigating from here too would race it.
+      if (tokens.user.ageStatus !== "OK") return;
       if (fromRegister) router.replace({ pathname: "/register/address", params: { flow: "register" } });
       else close();
     } catch (e) {

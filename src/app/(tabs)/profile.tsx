@@ -23,6 +23,7 @@ function Settings() {
         <LinkRow label="Language" value={CURRENT_LANGUAGE.label} href="/language" />
       </SettingsGroup>
       <SettingsGroup title="Privacy">
+        <LinkRow label="Terms and Conditions" href="/terms" />
         <LinkRow label="Privacy policy" href="/privacy" />
         <LinkRow label="Data Usage Guide" href="/data-usage" />
       </SettingsGroup>

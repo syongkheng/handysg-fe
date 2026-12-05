@@ -31,7 +31,7 @@ describe("useRequireAuth", () => {
 
   it("runs the action for a signed-in user without navigating", async () => {
     const action = jest.fn();
-    const session: Session = { status: "signedIn", user: { publicId: "aZ3kP9qL", username: "u", type: "CUSTOMER" } };
+    const session: Session = { status: "signedIn", user: { publicId: "aZ3kP9qL", username: "u", type: "CUSTOMER", ageStatus: "OK" } };
     const { result } = await renderHook(() => useRequireAuth(), { wrapper: withSession(session) });
     result.current("book a plumber", action);
     expect(action).toHaveBeenCalledTimes(1);

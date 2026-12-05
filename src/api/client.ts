@@ -48,6 +48,20 @@ export function setSessionRecovery(fn: SessionRecovery | null): void {
   recoverSession = fn;
 }
 
+/**
+ * Told when a signed-in call is turned down for the account's age (403 "dob_required" or
+ * "under_age"), which can happen to a session that was already open. SessionProvider registers it.
+ */
+export type AgeGateCode = "dob_required" | "under_age";
+type AgeGateListener = (token: string, code: AgeGateCode) => void;
+let onAgeGate: AgeGateListener | null = null;
+
+export function setAgeGateListener(fn: AgeGateListener | null): void {
+  onAgeGate = fn;
+}
+
+const isAgeGateCode = (code: string): code is AgeGateCode => code === "dob_required" || code === "under_age";
+
 const MESSAGES = {
   network: "Can't reach HandySG. Check your connection and try again.",
   timeout: "HandySG is taking too long to respond. Try again.",
@@ -132,6 +146,7 @@ async function send<T>(method: HttpMethod, path: string, opts: RequestOptions): 
   }
 
   const data = envelope?.data;
+  if (res.status === 403 && opts.token && isErrorBody(data) && isAgeGateCode(data.code)) onAgeGate?.(opts.token, data.code);
   if (isErrorBody(data)) throw new ApiError(res.status, data.code, data.message, data.fieldName, data.typeOfError);
   // 500s carry a generic, already user-safe string from the backend.
   if (res.status >= 500 && typeof data === "string" && data) throw new ApiError(res.status, CLIENT_ERROR.server, data);

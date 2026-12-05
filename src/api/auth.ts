@@ -11,6 +11,9 @@ export interface OtpChallenge {
   expiresInSeconds: number;
 }
 
+/** "REQUIRED": no date of birth on the account yet. "BLOCKED": locked because the holder is under 18. */
+export type AgeStatus = "OK" | "REQUIRED" | "BLOCKED";
+
 export interface ApiUser {
   id: string;
   type: "CUSTOMER" | "TECHNICIAN" | "ADMIN";
@@ -18,6 +21,7 @@ export interface ApiUser {
   email: string;
   emailVerified: boolean;
   status: "PENDING" | "ACTIVE" | "SUSPENDED";
+  ageStatus: AgeStatus;
   createdAt: string;
 }
 
@@ -56,6 +60,8 @@ export interface RegisterInput {
   username: string;
   email: string;
   password: string;
+  /** YYYY-MM-DD. The server refuses anyone under 18 ("under_age") and creates nothing. */
+  dateOfBirth: string;
 }
 
 export interface SavedAddress extends SgAddress {
@@ -71,6 +77,7 @@ export const authApi = {
   verifyOtp: (challengeId: string, code: string) => api.post<AuthTokens>("/auth/otp/verify", { challengeId, code }),
   resendOtp: (challengeId: string) => api.post<OtpChallenge>("/auth/otp/resend", { challengeId }),
   refresh: (refreshToken: string) => api.post<AuthTokens>("/auth/refresh", { refreshToken }),
+  me: (token: string | null) => api.get<ApiUser>("/auth/me", { token }),
   logout: (refreshToken: string) => api.post<{ loggedOut: true }>("/auth/logout", { refreshToken }),
   /** `label` names the address ("Home", "Office"); the server defaults it to "Home". */
   addAddress: (address: SgAddress, token: string | null, label?: string) =>
