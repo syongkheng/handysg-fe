@@ -10,6 +10,7 @@ import { formatWhen, type JobSide } from "@/features/jobs/jobFormat";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { useLiveData } from "@/features/jobs/useLiveData";
 import { visibleText } from "@/features/jobs/visibleText";
+import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
 import { useTheme, radius, space } from "@/theme";
 import { mergePage, withSent, type Thread } from "./thread";
 
@@ -34,13 +35,14 @@ export function ChatFrame({
   onContentSizeChange?: () => void;
 }) {
   const mine = side === "HANDYMAN";
+  const from = useOpenedFrom("Job", { pathname: mine ? "/work/[id]" : "/job/[id]", params: { id: jobId } });
   return (
     // Around the header too, so the keyboard's height is measured from the top of the screen.
     <KeyboardAvoidingView behavior="padding" enabled={Platform.OS !== "web"} style={{ flex: 1 }}>
       <Screen
         scrollRef={scrollRef}
         onContentSizeChange={onContentSizeChange}
-        header={<AppBar title="Messages" parent="Job" fallbackHref={{ pathname: mine ? "/work/[id]" : "/job/[id]", params: { id: jobId } }} />}
+        header={<AppBar title="Messages" {...from} />}
         edges={footer ? ["left", "right"] : undefined}
         footer={footer}
         footerFlush

@@ -20,14 +20,16 @@ import { useRecheckAccess } from "@/features/work/useRecheckAccess";
 import { WorkGate } from "@/features/work/WorkGate";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { isFinished } from "@/features/jobs/jobFormat";
+import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
 import { useGoBack } from "@/hooks/useGoBack";
 import { space } from "@/theme";
 
 function JobFrame({ children, footer, scrollRef }: { children: ReactNode; footer?: ReactNode; scrollRef?: Ref<ScrollViewInstance> }) {
+  const from = useOpenedFrom("Work", "/work");
   return (
     <Screen
       scrollRef={scrollRef}
-      header={<AppBar title="Job" parent="Work" fallbackHref="/work" />}
+      header={<AppBar title="Job" {...from} />}
       gap={space[6]}
       edges={footer ? ["left", "right"] : undefined}
       footer={footer}

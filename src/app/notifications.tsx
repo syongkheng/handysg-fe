@@ -11,6 +11,7 @@ import { formatWhen, tradeName } from "@/features/jobs/jobFormat";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { notificationIcon, notificationTitle } from "@/features/notify/wording";
 import { useNotifications } from "@/features/notify/useNotifications";
+import { FROM_NOTIFICATIONS } from "@/features/notify/useOpenedFrom";
 import { RowGroup } from "@/features/settings/RowGroup";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { radius, size, space, useTheme } from "@/theme";
@@ -70,7 +71,7 @@ function List() {
     }
     const work = n.side === "HANDYMAN";
     const pathname = n.type === "MESSAGE" ? (work ? "/work/[id]/messages" : "/job/[id]/messages") : work ? "/work/[id]" : "/job/[id]";
-    open({ pathname, params: { id: n.jobId } });
+    open({ pathname, params: { id: n.jobId, from: FROM_NOTIFICATIONS } });
   }
 
   if (data.items.length === 0) {

@@ -5,6 +5,7 @@ import { ApiError } from "@/api/ApiError";
 import { authApi, type SavedAddress } from "@/api/auth";
 import { jobsApi, type CancelReason, type CustomerJob, type JobOptions, type UpdateJobInput } from "@/api/jobs";
 import { useSessionActions } from "@/auth/SessionProvider";
+import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
 import { AppBar, AppText, Button, Card, Icon, Screen, Section, StatusPill, TextField } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { MessagesRow } from "@/features/chat/MessagesRow";
@@ -37,8 +38,9 @@ type EditField = "description" | "when" | "address";
  * `actions`; the server checks every one.
  */
 export default function JobDetailScreen() {
+  const from = useOpenedFrom("Jobs", "/jobs");
   return (
-    <Screen header={<AppBar title="Job details" parent="Jobs" fallbackHref="/jobs" />} gap={space[6]}>
+    <Screen header={<AppBar title="Job details" {...from} />} gap={space[6]}>
       <SignedInOnly reason="see your jobs">
         <JobDetail />
       </SignedInOnly>

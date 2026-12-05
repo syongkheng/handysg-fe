@@ -56,6 +56,7 @@ describe("notifications", () => {
     await fireEvent.press(await screen.findByRole("link", { name: /sent a quote/ }));
     expect(api.markRead).toHaveBeenCalledWith(["Nt000001"], "access-1");
     expect(screen).toHavePathname("/job/Jb12abCD");
+    expect(await screen.findByRole("button", { name: "Back to Notifications" })).toBeOnTheScreen();
   });
 
   it("opens a handyman's notice on their side", async () => {
