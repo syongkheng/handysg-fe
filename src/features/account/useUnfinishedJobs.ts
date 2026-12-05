@@ -1,6 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ApiError } from "@/api/ApiError";
+import { handymanApi } from "@/api/handyman";
 import { handymanJobsApi } from "@/api/handymanJobs";
 import { jobsApi, type JobStatus } from "@/api/jobs";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
@@ -9,9 +10,12 @@ import { isFinished } from "@/features/jobs/jobFormat";
 export interface UnfinishedJobs {
   /** Jobs they posted. */
   posted: number;
-  /** Jobs they accepted as a handyman. */
-  accepted: number;
+  /** Jobs they accepted as a handyman; undefined if they've applied as one but may not see them now. */
+  accepted: number | undefined;
 }
+
+const unfinished = (jobs: { status: JobStatus }[]) => jobs.filter((j) => !isFinished(j.status)).length;
+const isForbidden = (e: unknown) => e instanceof ApiError && e.httpStatus === 403;
 
 /**
  * How many unfinished jobs deleting the account would affect. Undefined while loading or when it
@@ -20,32 +24,48 @@ export interface UnfinishedJobs {
 export function useUnfinishedJobs(): UnfinishedJobs | undefined {
   const session = useSession();
   const { getAccessToken } = useSessionActions();
-  const userId = session.status === "signedIn" && session.user.ageStatus === "OK" ? session.user.publicId : undefined;
+  const user = session.status === "signedIn" && session.user.ageStatus === "OK" ? session.user : undefined;
+  const userId = user?.publicId;
+  const customer = user?.type === "CUSTOMER";
   const [held, setHeld] = useState<{ userId: string; jobs: UnfinishedJobs }>();
 
   useFocusEffect(
     useCallback(() => {
       if (!userId) return;
       const controller = new AbortController();
-      const count = async (list: Promise<{ status: JobStatus }[]>) => {
+      const posted = async () => {
         try {
-          return (await list).filter((j) => !isFinished(j.status)).length;
+          return unfinished(await jobsApi.list(getAccessToken(), controller.signal));
         } catch (e) {
-          // Not allowed to have such jobs (not a customer, or not an approved handyman): none.
-          if (e instanceof ApiError && e.httpStatus === 403) return 0;
+          if (isForbidden(e)) return 0; // not an account that posts jobs
           throw e;
         }
       };
-      Promise.all([count(jobsApi.list(getAccessToken(), controller.signal)), count(handymanJobsApi.list(getAccessToken(), controller.signal))]).then(
-        ([posted, accepted]) => {
-          if (!controller.signal.aborted) setHeld({ userId, jobs: { posted, accepted } });
+      const accepted = async () => {
+        if (!customer) return 0;
+        const applications = await handymanApi.applications(getAccessToken(), controller.signal);
+        // Never applied: can't hold a job.
+        if (applications.length === 0) return 0;
+        // The job list is only open to approved handymen, but someone whose approval has lapsed may
+        // still hold jobs: unknown, not none.
+        if (!applications.some((a) => a.status === "APPROVED")) return undefined;
+        try {
+          return unfinished(await handymanJobsApi.list(getAccessToken(), controller.signal));
+        } catch (e) {
+          if (isForbidden(e)) return undefined; // suspended, or the licence has run out
+          throw e;
+        }
+      };
+      Promise.all([posted(), accepted()]).then(
+        ([p, a]) => {
+          if (!controller.signal.aborted) setHeld({ userId, jobs: { posted: p, accepted: a } });
         },
         () => {
           if (!controller.signal.aborted) setHeld(undefined);
         },
       );
       return () => controller.abort();
-    }, [userId, getAccessToken]),
+    }, [userId, customer, getAccessToken]),
   );
 
   return held && held.userId === userId ? held.jobs : undefined;

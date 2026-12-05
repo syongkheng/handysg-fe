@@ -9,16 +9,18 @@ import { accountApi } from "@/api/account";
 import { ApiError } from "@/api/ApiError";
 import { authApi } from "@/api/auth";
 import { getConnectivity } from "@/api/connectivity";
+import { handymanApi } from "@/api/handyman";
 import { handymanJobsApi } from "@/api/handymanJobs";
 import { jobsApi } from "@/api/jobs";
 import { tokenStore } from "@/auth/tokenStore";
 import { customerJob, handymanJob } from "@/test/jobFixtures";
 import { challenge, tokens } from "@/test/authApiMock";
+import { approval } from "@/test/workSetup";
 import { color } from "@/theme/tokens.generated";
 import { appRoutes } from "./routes";
 
-// Profile loads the handyman applications.
-jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn(() => Promise.resolve([])), apply: jest.fn() } }));
+// Profile and the delete screen load the handyman applications.
+jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn(), apply: jest.fn() } }));
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
 jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMockFactory());
 jest.mock("@/api/account", () => ({
@@ -26,6 +28,7 @@ jest.mock("@/api/account", () => ({
 }));
 jest.mock("@/api/jobs", () => ({ ...jest.requireActual("@/api/jobs"), jobsApi: { list: jest.fn() } }));
 jest.mock("@/api/handymanJobs", () => ({ ...jest.requireActual("@/api/handymanJobs"), handymanJobsApi: { list: jest.fn() } }));
+const applications = handymanApi.applications as jest.Mock;
 const jobList = jobsApi.list as jest.Mock;
 const workList = handymanJobsApi.list as jest.Mock;
 const auth = authApi as jest.Mocked<typeof authApi>;
@@ -63,6 +66,7 @@ beforeEach(async () => {
   Object.values(auth).forEach((f) => f.mockReset());
   auth.listAddresses.mockResolvedValue([]); // Profile loads saved addresses
   Object.values(account).forEach((f) => f.mockReset());
+  applications.mockResolvedValue([]);
   jobList.mockResolvedValue([]);
   workList.mockRejectedValue(new ApiError(403, "forbidden", "Not an approved handyman."));
   auth.logout.mockResolvedValue({ loggedOut: true });
@@ -220,8 +224,27 @@ describe("warning about jobs under way", () => {
     expect(jobList).toHaveBeenCalledWith("access-1", expect.anything());
   });
 
+  it("doesn't ask for accepted jobs from someone who never applied", async () => {
+    await signedIn();
+    await renderRouter(appRoutes, { initialUrl: "/account/delete" });
+    expect(await screen.findByText("What gets deleted")).toBeOnTheScreen();
+    expect(screen.queryByText("Your unfinished jobs")).toBeNull();
+    expect(workList).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["not approved now", [approval({ status: "REJECTED" })]],
+    ["suspended", [approval()]],
+  ])("doesn't promise there are none for a handyman who is %s", async (_what, list) => {
+    await signedIn();
+    applications.mockResolvedValue(list);
+    await renderRouter(appRoutes, { initialUrl: "/account/delete" });
+    expect(await screen.findByText(/^If you still hold jobs you accepted as a handyman/)).toBeOnTheScreen();
+  });
+
   it("counts what would be cancelled or handed back", async () => {
     await signedIn();
+    applications.mockResolvedValue([approval()]);
     jobList.mockResolvedValue([customerJob(), customerJob({ id: "Jb2", status: "DONE" })]);
     workList.mockResolvedValue([handymanJob(), handymanJob({ id: "Jb3", status: "CANCELLED" })]);
     await renderRouter(appRoutes, { initialUrl: "/account/delete" });
