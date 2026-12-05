@@ -67,7 +67,7 @@ describe("App routes", () => {
     ).toBeOnTheScreen();
     expect(screen.getByText("Handymen can’t accept jobs in the app yet, so none of them can see your address.")).toBeOnTheScreen();
     expect(
-      screen.getByText("Your addresses are encrypted. Your password is stored only as a one-way hash. Licence documents are kept in private storage and opened only through short-lived links."),
+      screen.getByText("Your addresses are encrypted. Your password is stored only as a one-way hash. Licence documents are kept in private storage. Staff view them through short-lived links; a copy of your data includes them as email attachments."),
     ).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Who sees your handyman application" })).toBeOnTheScreen();
     expect(
