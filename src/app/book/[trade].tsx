@@ -1,6 +1,6 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useState, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { BackHandler, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError } from "@/api/ApiError";
 import { authApi, type SavedAddress } from "@/api/auth";
@@ -76,6 +76,13 @@ function BookFlow({ trade }: { trade: Trade }) {
   // Chosen on the last step, and sent one by one once the job exists.
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const upload = usePhotoUpload(setPosted);
+  // No leaving while photos are on their way: a later failure would go unreported.
+  const sending = upload.state.status === "sending";
+  useEffect(() => {
+    if (!sending) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => true);
+    return () => back.remove();
+  }, [sending]);
 
   // Reload on focus: coming back from "Add an address" shows the new one.
   useFocusEffect(
@@ -112,7 +119,7 @@ function BookFlow({ trade }: { trade: Trade }) {
       header={
         <AppBar
           title={`Request ${trade.withArticle}`}
-          action={withStep && index > 0 ? "back" : "close"}
+          action={sending ? "none" : withStep && index > 0 ? "back" : "close"}
           onBack={withStep && index > 0 ? () => goTo(STEPS[index - 1]) : close}
           step={withStep ? { current: index + 1, total: STEPS.length } : undefined}
         />
@@ -122,6 +129,7 @@ function BookFlow({ trade }: { trade: Trade }) {
       footer={footer}
       footerFlush
     >
+      <Stack.Screen options={{ gestureEnabled: !sending }} />
       {children}
     </Screen>
   );

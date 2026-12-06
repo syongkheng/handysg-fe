@@ -1,6 +1,6 @@
 // Route tests live outside src/app/: Expo Router would treat any file there as a screen.
 // Photos on a job: chosen while booking, managed while it's open, and seen by the handyman who holds it.
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 import * as ImagePicker from "expo-image-picker";
 import { ApiError, CLIENT_ERROR } from "@/api/ApiError";
@@ -100,6 +100,20 @@ describe("booking with photos", () => {
     await press("Open photo 1 of 1");
     await press("Remove photo");
     expect(screen.queryByRole("button", { name: /^Open photo/ })).toBeNull();
+  });
+
+  it("can't be closed while photos are being sent", async () => {
+    await toReview();
+    picked(asset(1));
+    await press("Add photo");
+    jobs.post.mockResolvedValue(customerJob());
+    let arrive: (job: ReturnType<typeof withPhotos>) => void = () => {};
+    jobs.addPhoto.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+    await press("Find a plumber");
+    expect(await screen.findByText("Adding photo 1 of 1")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    await act(async () => arrive(withPhotos("a")));
+    expect(screen.getByRole("button", { name: "Close" })).toBeOnTheScreen();
   });
 
   it("doesn't send a photo twice after a lost reply", async () => {
