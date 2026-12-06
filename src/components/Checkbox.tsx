@@ -3,8 +3,8 @@ import { radius, size, space, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon } from "./Icon";
 
-/** A tick box with its label; the whole row is the 44px tap target. */
-export function Checkbox({ label, checked, onChange, disabled = false }: { label: string; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
+/** A tick box with its label and an optional muted line under it; the whole row is the 44px tap target. */
+export function Checkbox({ label, hint, checked, onChange, disabled = false }: { label: string; hint?: string; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
   const { color } = useTheme();
   return (
     <Pressable
@@ -13,7 +13,7 @@ export function Checkbox({ label, checked, onChange, disabled = false }: { label
       aria-checked={checked}
       disabled={disabled}
       onPress={() => onChange(!checked)}
-      style={{ minHeight: size.tapTarget, flexDirection: "row", alignItems: "center", gap: space[3], opacity: disabled ? 0.6 : 1 }}
+      style={{ minHeight: size.tapTarget, flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: hint ? space[1] : 0, opacity: disabled ? 0.6 : 1 }}
     >
       <View
         style={{
@@ -29,7 +29,14 @@ export function Checkbox({ label, checked, onChange, disabled = false }: { label
       >
         {checked ? <Icon name="check" size={size.iconSm} color={color.onPrimary} /> : null}
       </View>
-      <AppText style={{ flex: 1 }}>{label}</AppText>
+      <View style={{ flex: 1 }}>
+        <AppText>{label}</AppText>
+        {hint ? (
+          <AppText variant="xs" tone="textMuted">
+            {hint}
+          </AppText>
+        ) : null}
+      </View>
     </Pressable>
   );
 }

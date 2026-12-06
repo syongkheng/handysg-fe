@@ -26,7 +26,7 @@ const PREFS: HandymanPreferences = {
   ],
   alertEmailMinutes: 15,
 };
-const box = (name: string) => screen.getByRole("checkbox", { name });
+const box = (name: string | RegExp) => screen.getByRole("checkbox", { name });
 const save = () => screen.getByRole("button", { name: "Save" });
 
 beforeEach(async () => {
@@ -52,7 +52,7 @@ it("says what standby does, and saves only once something changed", async () => 
   expect(screen.getByText("At most one such email every 15 minutes. It isn’t guaranteed, and the email names only the trade. There’s no standby fee or rate.")).toBeOnTheScreen();
   expect(save()).toBeDisabled();
   await fireEvent.press(box("Email me about urgent jobs"));
-  await fireEvent.press(box("District 20 · Ang Mo Kio"));
+  await fireEvent.press(box(/District 20 · Ang Mo Kio/));
   expect(screen.getByText("Not saved yet.")).toBeOnTheScreen();
   await fireEvent.press(save());
   expect(preferences.save).toHaveBeenCalledWith({ onStandby: true, districts: [20] }, "access-1");
@@ -63,12 +63,12 @@ it("says what standby does, and saves only once something changed", async () => 
 it("keeps what was chosen when saving fails", async () => {
   preferences.save.mockRejectedValue(new ApiError(0, "network_error", "Can't reach HandySG. Check your connection and try again."));
   await renderRouter(appRoutes, { initialUrl: "/work/preferences" });
-  await fireEvent.press(await screen.findByRole("checkbox", { name: "District 1 · Raffles Place / Marina" }));
+  await fireEvent.press(await screen.findByRole("checkbox", { name: /District 1 · Raffles Place \/ Marina/ }));
   await fireEvent.press(save());
   expect(await screen.findByText("Couldn’t save")).toBeOnTheScreen();
-  expect(box("District 1 · Raffles Place / Marina")).toBeChecked();
+  expect(box(/District 1 · Raffles Place \/ Marina/)).toBeChecked();
   await fireEvent.press(screen.getByRole("button", { name: "Clear all" }));
-  expect(box("District 1 · Raffles Place / Marina")).not.toBeChecked();
+  expect(box(/District 1 · Raffles Place \/ Marina/)).not.toBeChecked();
 });
 
 it("offers Try again when it can't load", async () => {

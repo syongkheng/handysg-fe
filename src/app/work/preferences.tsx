@@ -142,13 +142,14 @@ function Preferences() {
         </View>
         <Card style={{ gap: space[2] }}>
           {saved.allDistricts.map((d) => (
-            <View key={d.district}>
-              <Checkbox label={`District ${d.district} · ${d.area}`} checked={choice.districts.includes(d.district)} onChange={(on) => toggle(d.district, on)} disabled={saving} />
-              {/* Lined up with the label, past the box. */}
-              <AppText variant="xs" tone="textMuted" style={{ paddingLeft: space[8] + space[1] }}>
-                {`Postal codes starting ${d.sectors.join(", ")}`}
-              </AppText>
-            </View>
+            <Checkbox
+              key={d.district}
+              label={`District ${d.district} · ${d.area}`}
+              hint={`Postal codes starting ${d.sectors.join(", ")}`}
+              checked={choice.districts.includes(d.district)}
+              onChange={(on) => toggle(d.district, on)}
+              disabled={saving}
+            />
           ))}
         </Card>
       </Section>
