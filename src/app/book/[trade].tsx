@@ -380,16 +380,16 @@ function Posted({ job, trade, onView, onHome }: { job: CustomerJob; trade: Trade
     <>
       <StepHeader icon="checkCircle" title="Job posted">
         {job.urgency === "URGENT"
-          ? `Nearby ${trade.name.toLowerCase()}s on standby can now accept it.`
+          ? `Licensed ${trade.name.toLowerCase()}s can now accept it.`
           : `Licensed ${trade.name.toLowerCase()}s can now accept it for ${whenLabel(job).replace(/^(Today|Tomorrow)/, (w) => w.toLowerCase())}.`}
       </StepHeader>
       <Card>
         <SummaryRow label="When" value={whenLabel(job)} />
         <SummaryRow label="Where" value={formatAddress(job.address)} />
-        <SummaryRow label="Deposit / call-out fee" value={formatFee(job.callOutFeeCents)} />
+        <SummaryRow label="Call-out fee" value={formatFee(job.callOutFeeCents)} />
       </Card>
       <Notice tone="info" title="What happens next">
-        {`Once a ${trade.name.toLowerCase()} accepts, the job is theirs and they send you a quote. You approve the quote before any work starts.`}
+        {`Once a ${trade.name.toLowerCase()} accepts, the job is theirs and they send you a quote. You approve the quote before any work starts. HandySG doesn’t take payment in the app yet: pay the ${trade.name.toLowerCase()} directly after the job is done.`}
       </Notice>
       <View style={{ gap: space[3] }}>
         <Button label="View job" onPress={onView} />

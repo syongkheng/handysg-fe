@@ -58,4 +58,22 @@ describe("jobsApi", () => {
     expect(call()).toMatchObject({ url: "http://api.test/jobs/Jb12abCD/cancel", method: "POST", body: undefined });
     expect(call().headers["Content-Type"]).toBeUndefined();
   });
+
+  it("cancel: sends the reason when one was picked", async () => {
+    respond(200, {});
+    await jobsApi.cancel("Jb12abCD", "tok", "CHANGED_PLANS");
+    expect(call().body).toEqual({ reasonCode: "CHANGED_PLANS" });
+  });
+
+  it.each([
+    ["approveQuote", () => jobsApi.approveQuote("Jb12abCD", "Qt1", "tok"), "quote/approve", { quoteId: "Qt1" }],
+    ["declineQuote", () => jobsApi.declineQuote("Jb12abCD", "Qt1", "tok"), "quote/decline", { quoteId: "Qt1" }],
+    ["confirmDone", () => jobsApi.confirmDone("Jb12abCD", "tok"), "confirm-done", undefined],
+    ["notDone", () => jobsApi.notDone("Jb12abCD", "Still dripping.", "tok"), "not-done", { note: "Still dripping." }],
+  ])("%s: POST /jobs/:id/%s", async (_name, run, path, body) => {
+    respond(200, {});
+    await run();
+    expect(call()).toMatchObject({ url: `http://api.test/jobs/Jb12abCD/${path}`, method: "POST", body });
+    expect(call().headers.Authorization).toBe("Bearer tok");
+  });
 });

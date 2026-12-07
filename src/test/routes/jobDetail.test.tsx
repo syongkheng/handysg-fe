@@ -12,6 +12,7 @@ import { tokenStore } from "@/auth/tokenStore";
 import { tokens } from "@/test/authApiMock";
 import { color } from "@/theme/tokens.generated";
 import { appRoutes } from "./routes";
+import { customerJob } from "@/test/jobFixtures";
 
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
 jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMockFactory());
@@ -49,23 +50,15 @@ const HOME: SavedAddress = {
 };
 const OFFICE: SavedAddress = { id: "AdOffc01", label: "Office", isDefault: false, postalCode: "018989", line1: "1 MARINA BOULEVARD", floor: "20", unit: "01" };
 
-const job = (over: Partial<CustomerJob> = {}): CustomerJob => ({
-  id: "Jb12abCD",
-  trade: "PLUMBER",
-  description: "Leaking pipe. Under the kitchen sink.",
-  urgency: "SCHEDULED",
-  scheduledDate: "2030-01-08",
-  timeSlot: "MORNING",
-  status: "OPEN",
-  callOutFeeCents: 100,
-  address: HOME,
-  createdAt: "2026-11-22T11:48:07.749+08:00",
-  statusChangedAt: "2026-11-22T11:48:07.749+08:00",
-  ...over,
-});
+const job = (over: Partial<CustomerJob> = {}): CustomerJob => customerJob({ address: HOME, ...over });
 
 const URL = "/job/Jb12abCD";
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole("button", { name }));
+/** The dialog's confirm button (the last "Cancel job"), once it has armed. */
+const confirmCancel = async () => {
+  await waitFor(() => expect(screen.getAllByRole("button", { name: "Cancel job" }).at(-1)!).toBeEnabled(), { timeout: 2000 });
+  await fireEvent.press(screen.getAllByRole("button", { name: "Cancel job" }).at(-1)!);
+};
 const open = async () => {
   await renderRouter(appRoutes, { initialUrl: URL });
   await screen.findByRole("header", { name: "Plumber job" });
@@ -154,18 +147,18 @@ describe("Job details", () => {
   });
 
   it("a cancelled job says so instead of the timeline", async () => {
-    jobs.get.mockResolvedValue(job({ status: "CANCELLED" }));
+    jobs.get.mockResolvedValue(job({ status: "CANCELLED", cancellation: { by: "CUSTOMER", reasonCode: null } }));
     await open();
-    expect(screen.getByText("This job was cancelled. No handyman can accept it.")).toBeOnTheScreen();
+    expect(screen.getByText("You cancelled this job.")).toBeOnTheScreen();
     expect(screen.queryByText("Posted · current")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
   });
 
-  it("an urgent job explains the standby rate", async () => {
+  it("an urgent job says it may cost more", async () => {
     jobs.get.mockResolvedValue(job({ urgency: "URGENT", scheduledDate: null, timeSlot: null }));
     await open();
     expect(screen.getByText("Urgent · now")).toBeOnTheScreen();
-    expect(screen.getByText(/The 24h standby rate is part of their quote/)).toBeOnTheScreen();
+    expect(screen.getByText(/Urgent work may cost more/)).toBeOnTheScreen();
   });
 
   it.each([404, 400])("says 'Job not found' on a %i", async (status) => {
@@ -336,13 +329,13 @@ describe("Job details", () => {
     });
 
     it("'Cancel job' in the dialog cancels it with the token and shows it cancelled", async () => {
-      jobs.cancel.mockResolvedValue(job({ status: "CANCELLED" }));
+      jobs.cancel.mockResolvedValue(job({ status: "CANCELLED", cancellation: { by: "CUSTOMER", reasonCode: null } }));
       await open();
       await press("Cancel job");
       await screen.findByRole("header", { name: "Cancel this job?" });
-      await fireEvent.press(screen.getAllByRole("button", { name: "Cancel job" }).at(-1)!);
-      expect(jobs.cancel).toHaveBeenCalledWith("Jb12abCD", "access-1");
-      expect(await screen.findByText("This job was cancelled. No handyman can accept it.")).toBeOnTheScreen();
+      await confirmCancel();
+      expect(jobs.cancel).toHaveBeenCalledWith("Jb12abCD", "access-1", undefined);
+      expect(await screen.findByText("You cancelled this job.")).toBeOnTheScreen();
       // The status pill and the notice title.
       expect(screen.getAllByText("Cancelled")).toHaveLength(2);
       expect(screen.queryByRole("button", { name: "Cancel job" })).toBeNull();
@@ -355,7 +348,7 @@ describe("Job details", () => {
       jobs.get.mockResolvedValue(job({ status: "ACCEPTED" }));
       await press("Cancel job");
       await screen.findByRole("header", { name: "Cancel this job?" });
-      await fireEvent.press(screen.getAllByRole("button", { name: "Cancel job" }).at(-1)!);
+      await confirmCancel();
       expect(await screen.findByText("A handyman has already accepted this job.")).toBeOnTheScreen();
       expect(await screen.findByText("Accepted · current")).toBeOnTheScreen();
       expect(screen.queryByRole("button", { name: "Cancel job" })).toBeNull();

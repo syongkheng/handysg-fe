@@ -102,7 +102,7 @@ describe("Log in: username step", () => {
     api.identify.mockRejectedValue(new ApiError(429, "too_many_requests", "Too Many Requests"));
     await renderRouter(appRoutes, { initialUrl: "/login" });
     await enterUsername("tan");
-    expect(await screen.findByText("Too many attempts. Wait a few minutes and try again.")).toBeOnTheScreen();
+    expect(await screen.findByText("Too many attempts. Please try again later.")).toBeOnTheScreen();
   });
 });
 

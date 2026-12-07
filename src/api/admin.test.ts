@@ -54,7 +54,7 @@ describe("admin errors", () => {
     [error(403, "account_suspended", "This account has been suspended. Please contact support."), "This account has been suspended. Please contact support."],
     [error(409, "conflict", "This application is no longer pending"), "This application is no longer pending"],
     [error(503, "storage_unavailable"), "Licence files can’t be reached right now. Try again later."],
-    [error(429, "too_many_requests"), "Too many attempts. Wait a few minutes and try again."],
+    [error(429, "too_many_requests"), "Too many attempts. Please try again later."],
     [error(0, CLIENT_ERROR.timeout), "HandySG is taking too long to respond. Try again."],
     [new Error("boom"), "Something went wrong. Try again."],
   ])("explains %p", (e, message) => {

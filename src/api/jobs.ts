@@ -1,10 +1,84 @@
 import { api } from "./client";
 import type { SgAddress } from "./auth";
+import type { LicenceType } from "./handyman";
 import type { TradeId } from "@/features/home/trades";
 
 export type JobUrgency = "URGENT" | "SCHEDULED";
 export type TimeSlot = "MORNING" | "AFTERNOON" | "EVENING";
-export type JobStatus = "OPEN" | "ACCEPTED" | "QUOTED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+/** The work's lifecycle: CONFIRMED is "quote approved", DONE is the handyman's word, COMPLETED the customer's. */
+export type JobStatus = "OPEN" | "ACCEPTED" | "QUOTED" | "CONFIRMED" | "IN_PROGRESS" | "DONE" | "COMPLETED" | "CANCELLED";
+/** The handyman's travel, tracked apart from the status. */
+export type VisitStatus = "NONE" | "ON_THE_WAY" | "ARRIVED";
+export type JobParty = "CUSTOMER" | "HANDYMAN" | "SYSTEM";
+
+export type QuoteStatus = "PENDING" | "APPROVED" | "DECLINED" | "SUPERSEDED" | "WITHDRAWN";
+
+/** A handyman's quote. Money in cents. */
+export interface Quote {
+  id: string;
+  status: QuoteStatus;
+  callOutFeeCents: number;
+  labourCents: number;
+  partsCents: number;
+  totalCents: number;
+  note: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+export type JobEventType =
+  | "ACCEPTED"
+  | "QUOTE_SENT"
+  | "QUOTE_APPROVED"
+  | "QUOTE_DECLINED"
+  | "ON_THE_WAY"
+  | "ARRIVED"
+  | "STARTED"
+  | "DONE"
+  | "CONFIRMED"
+  | "NOT_DONE"
+  | "CANCELLED"
+  | "RELEASED"
+  | "EXPIRED"
+  | "PASSED";
+
+/** One step in a job's history, oldest first. */
+export interface JobEvent {
+  type: JobEventType;
+  by: JobParty;
+  reasonCode: string | null;
+  note: string | null;
+  /** ISO 8601, Singapore time. */
+  at: string;
+}
+
+export interface Cancellation {
+  by: JobParty;
+  reasonCode: string | null;
+}
+
+/** The handyman who accepted, as the customer sees them. */
+export interface JobHandyman {
+  /** Null once their account is deleted. */
+  username: string | null;
+  /** Shown only while the job is active; null afterwards. */
+  fullName: string | null;
+  trade: TradeId;
+  licenceType: LicenceType;
+  /** Shown only while the job is active; null for locksmiths. */
+  licenceNo: string | null;
+  /** HandySG staff matched the full name to the licence. Always false for locksmiths. */
+  nameChecked: boolean;
+  jobsCompleted: number;
+}
+
+export type CustomerAction = "EDIT" | "CANCEL" | "APPROVE_QUOTE" | "DECLINE_QUOTE" | "CONFIRM_DONE" | "NOT_DONE";
+
+export type CancelReason = "CHANGED_PLANS" | "FOUND_SOMEONE_ELSE" | "HANDYMAN_LATE" | "QUOTE_NOT_RIGHT" | "OTHER";
+
+/** The backend's limits on the note sent with "not done". */
+export const NOT_DONE_NOTE_MIN = 10;
+export const NOT_DONE_NOTE_MAX = 500;
 
 /** GET /jobs/options: what the booking screen shows before posting. */
 export interface JobOptions {
@@ -53,7 +127,23 @@ export interface CustomerJob {
   createdAt: string;
   /** When the status last changed (ISO 8601, Singapore time). Same as createdAt until it moves on. */
   statusChangedAt: string;
+  visitStatus: VisitStatus;
+  visitStatusChangedAt: string | null;
+  /** The handyman's own estimate when setting off. */
+  etaMinutes: number | null;
+  /** Null while the job is open. */
+  handyman: JobHandyman | null;
+  /** The quote waiting for an answer, else the approved one. */
+  quote: Quote | null;
+  approvedQuote: Quote | null;
+  cancellation: Cancellation | null;
+  /** Filled on one job (and action answers); empty in lists. */
+  events: JobEvent[];
+  /** What the customer can do now. The server decides; the app only shows these. */
+  actions: CustomerAction[];
 }
+
+const jobPath = (id: string, action: string) => `/jobs/${encodeURIComponent(id)}/${action}`;
 
 /** The signed-in customer's jobs (backend/src/job). Every call needs the access token. */
 export const jobsApi = {
@@ -62,6 +152,12 @@ export const jobsApi = {
   list: (token: string | null, signal?: AbortSignal) => api.get<CustomerJob[]>("/jobs", { token, signal }),
   /** Only while the job is open; 409 once a technician has accepted it. */
   update: (id: string, changes: UpdateJobInput, token: string | null) => api.patch<CustomerJob>(`/jobs/${encodeURIComponent(id)}`, changes, { token }),
-  cancel: (id: string, token: string | null) => api.post<CustomerJob>(`/jobs/${encodeURIComponent(id)}/cancel`, undefined, { token }),
+  /** Until work starts. The reason is optional. */
+  cancel: (id: string, token: string | null, reasonCode?: CancelReason) => api.post<CustomerJob>(jobPath(id, "cancel"), reasonCode ? { reasonCode } : undefined, { token }),
+  /** 409 "quote_changed" if that quote has been replaced or withdrawn. */
+  approveQuote: (id: string, quoteId: string, token: string | null) => api.post<CustomerJob>(jobPath(id, "quote/approve"), { quoteId }, { token }),
+  declineQuote: (id: string, quoteId: string, token: string | null) => api.post<CustomerJob>(jobPath(id, "quote/decline"), { quoteId }, { token }),
+  confirmDone: (id: string, token: string | null) => api.post<CustomerJob>(jobPath(id, "confirm-done"), undefined, { token }),
+  notDone: (id: string, note: string, token: string | null) => api.post<CustomerJob>(jobPath(id, "not-done"), { note }, { token }),
   get: (id: string, token: string | null, signal?: AbortSignal) => api.get<CustomerJob>(`/jobs/${encodeURIComponent(id)}`, { token, signal }),
 };

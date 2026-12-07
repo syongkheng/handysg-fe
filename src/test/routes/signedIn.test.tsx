@@ -85,7 +85,7 @@ describe("Signed-in user", () => {
 
   it.each([
     ["/jobs", "Jobs", /^No jobs yet\./],
-    ["/wallet", "Wallet", "Your wallet is coming soon."],
+    ["/wallet", "Wallet", "HandySG doesn’t take payment in the app yet. Pay your handyman directly after the job is done."],
   ])("%s shows the signed-in view, not the guest prompt", async (url, title, body) => {
     await renderRouter(signedInRoutes, { initialUrl: url });
     expect(await screen.findByRole("header", { name: title })).toBeOnTheScreen();

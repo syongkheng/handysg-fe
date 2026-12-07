@@ -1,6 +1,9 @@
 import type { SgAddress } from "@/api/auth";
-import type { JobStatus } from "@/api/jobs";
+import type { JobStatus, VisitStatus } from "@/api/jobs";
+import type { TradeId } from "@/features/home/trades";
+import { quote } from "@/test/jobFixtures";
 import {
+  cancellationMessage,
   dayChip,
   dayLabel,
   formatAddress,
@@ -8,6 +11,8 @@ import {
   formatFee,
   formatPostedAt,
   formatWhen,
+  handymanName,
+  isFinished,
   JOB_STEPS,
   jobStageLabel,
   jobStatusPill,
@@ -19,6 +24,7 @@ import {
   TIME_SLOT_LABELS,
   tradeName,
   whenLabel,
+  type JobProgress,
 } from "./jobFormat";
 
 // Monday 23 Nov 2026, 10:00 in Singapore (02:00 UTC).
@@ -82,10 +88,12 @@ describe("job timeline", () => {
     ["CANCELLED", 0],
     ["ACCEPTED", 1],
     ["QUOTED", 1],
+    ["CONFIRMED", 2],
     ["IN_PROGRESS", 2],
+    ["DONE", 2],
     ["COMPLETED", 3],
   ])("%s is at step %i", (status, index) => {
-    expect(jobStepIndex(status)).toBe(index);
+    expect(jobStepIndex({ status, approvedQuote: null })).toBe(index);
   });
 });
 
@@ -166,21 +174,27 @@ describe("formatAddress", () => {
   });
 });
 
+const pill = (status: JobStatus, trade: TradeId = "PLUMBER", over: Partial<JobProgress> = {}, side?: "HANDYMAN") =>
+  jobStatusPill({ status, trade, visitStatus: "NONE", cancellation: null, ...over }, side);
+const waiting = (status: JobStatus, trade: TradeId, visitStatus: VisitStatus = "NONE", side?: "HANDYMAN") => jobWaitingFor({ status, trade, visitStatus }, side);
+
 describe("jobStatusPill", () => {
   it("says who it's finding while open, per trade", () => {
-    expect(jobStatusPill("OPEN", "PLUMBER")).toEqual({ label: "Finding a plumber", tone: "info" });
-    expect(jobStatusPill("OPEN", "ELECTRICIAN")).toEqual({ label: "Finding an electrician", tone: "info" });
-    expect(jobStatusPill("OPEN", "LOCKSMITH")).toEqual({ label: "Finding a locksmith", tone: "info" });
+    expect(pill("OPEN", "PLUMBER")).toMatchObject({ label: "Finding a plumber", tone: "info" });
+    expect(pill("OPEN", "ELECTRICIAN")).toMatchObject({ label: "Finding an electrician", tone: "info" });
+    expect(pill("OPEN", "LOCKSMITH")).toMatchObject({ label: "Finding a locksmith", tone: "info" });
   });
 
   it.each<[JobStatus, string, string]>([
     ["ACCEPTED", "Accepted", "info"],
     ["QUOTED", "Quote to approve", "warning"],
+    ["CONFIRMED", "Quote approved", "info"],
     ["IN_PROGRESS", "In progress", "info"],
+    ["DONE", "Confirm it’s done", "warning"],
     ["COMPLETED", "Done", "success"],
     ["CANCELLED", "Cancelled", "neutral"],
   ])("%s → %s (%s)", (status, label, tone) => {
-    expect(jobStatusPill(status, "PLUMBER")).toEqual({ label, tone });
+    expect(pill(status)).toMatchObject({ label, tone });
   });
 });
 
@@ -241,24 +255,26 @@ describe("jobWaitingFor", () => {
     ["OPEN", "Waiting for a plumber to accept"],
     ["ACCEPTED", "Waiting for the plumber’s quote"],
     ["QUOTED", "Waiting for you to approve the quote"],
+    ["CONFIRMED", "Waiting for the plumber to set off"],
     ["IN_PROGRESS", "Waiting for the plumber to finish"],
+    ["DONE", "Waiting for you to confirm it’s done"],
   ])("%s → %s", (status, expected) => {
-    expect(jobWaitingFor({ status, trade: "PLUMBER" })).toBe(expected);
+    expect(waiting(status, "PLUMBER")).toBe(expected);
   });
 
   it("names the job's trade", () => {
-    expect(jobWaitingFor({ status: "ACCEPTED", trade: "LOCKSMITH" })).toBe("Waiting for the locksmith’s quote");
-    expect(jobWaitingFor({ status: "IN_PROGRESS", trade: "ELECTRICIAN" })).toBe("Waiting for the electrician to finish");
+    expect(waiting("ACCEPTED", "LOCKSMITH")).toBe("Waiting for the locksmith’s quote");
+    expect(waiting("IN_PROGRESS", "ELECTRICIAN")).toBe("Waiting for the electrician to finish");
   });
 
   it("uses the right article while open ('an electrician', like the status pill)", () => {
-    expect(jobWaitingFor({ status: "OPEN", trade: "LOCKSMITH" })).toBe("Waiting for a locksmith to accept");
-    expect(jobWaitingFor({ status: "OPEN", trade: "ELECTRICIAN" })).toBe("Waiting for an electrician to accept");
+    expect(waiting("OPEN", "LOCKSMITH")).toBe("Waiting for a locksmith to accept");
+    expect(waiting("OPEN", "ELECTRICIAN")).toBe("Waiting for an electrician to accept");
   });
 
   it("waits for nothing once done or cancelled", () => {
-    expect(jobWaitingFor({ status: "COMPLETED", trade: "PLUMBER" })).toBeUndefined();
-    expect(jobWaitingFor({ status: "CANCELLED", trade: "PLUMBER" })).toBeUndefined();
+    expect(waiting("COMPLETED", "PLUMBER")).toBeUndefined();
+    expect(waiting("CANCELLED", "PLUMBER")).toBeUndefined();
   });
 });
 
@@ -267,11 +283,13 @@ describe("jobStageLabel", () => {
     ["OPEN", "Step 1 of 4 · Posted"],
     ["ACCEPTED", "Step 2 of 4 · Accepted"],
     ["QUOTED", "Step 2 of 4 · Accepted"],
+    ["CONFIRMED", "Step 3 of 4 · Quote approved"],
     ["IN_PROGRESS", "Step 3 of 4 · Quote approved"],
+    ["DONE", "Step 3 of 4 · Quote approved"],
     ["COMPLETED", "Step 4 of 4 · Done"],
     ["CANCELLED", "Stopped at step 1 · Posted"],
   ])("%s → %s", (status, expected) => {
-    expect(jobStageLabel(status)).toBe(expected);
+    expect(jobStageLabel({ status, approvedQuote: null })).toBe(expected);
   });
 });
 
@@ -283,5 +301,73 @@ describe("formatDate", () => {
 
   it("returns anything else as it is", () => {
     expect(formatDate("soon")).toBe("soon");
+  });
+});
+
+describe("the visit, for each side", () => {
+  it.each<[JobStatus, VisitStatus, string]>([
+    ["ACCEPTED", "ON_THE_WAY", "On the way"],
+    ["CONFIRMED", "ON_THE_WAY", "On the way"],
+    ["ACCEPTED", "ARRIVED", "Arrived"],
+    ["CONFIRMED", "ARRIVED", "Arrived"],
+    ["QUOTED", "ARRIVED", "Quote to approve"],
+    ["IN_PROGRESS", "ARRIVED", "In progress"],
+    ["DONE", "ARRIVED", "Confirm it’s done"],
+  ])("%s while %s reads %s", (status, visitStatus, label) => {
+    expect(pill(status, "PLUMBER", { visitStatus }).label).toBe(label);
+  });
+
+  it("words the handyman's side as theirs", () => {
+    expect(pill("QUOTED", "PLUMBER", {}, "HANDYMAN")).toMatchObject({ label: "Waiting for approval", tone: "info" });
+    expect(pill("DONE", "PLUMBER", {}, "HANDYMAN")).toMatchObject({ label: "Awaiting confirmation", tone: "info" });
+    expect(pill("OPEN", "PLUMBER", {}, "HANDYMAN").label).toBe("Open");
+    expect(waiting("QUOTED", "PLUMBER", "NONE", "HANDYMAN")).toBe("Waiting for the customer to approve your quote");
+    expect(waiting("ACCEPTED", "PLUMBER", "ARRIVED", "HANDYMAN")).toBe("You’ve arrived. Send your quote");
+    expect(waiting("OPEN", "PLUMBER", "NONE", "HANDYMAN")).toBeUndefined();
+  });
+
+  it("follows the visit in the waiting line", () => {
+    expect(waiting("ACCEPTED", "PLUMBER", "ON_THE_WAY")).toBe("The plumber is on the way. You’ll approve a quote before any work");
+    expect(waiting("CONFIRMED", "LOCKSMITH", "ARRIVED")).toBe("The locksmith has arrived. Work hasn’t started yet");
+  });
+});
+
+describe("cancelled jobs", () => {
+  it("stay at the step they stopped", () => {
+    const cancelled = { status: "CANCELLED" as const, approvedQuote: null };
+    expect(jobStepIndex(cancelled)).toBe(0);
+    expect(jobStepIndex({ ...cancelled, handyman: {} })).toBe(1);
+    expect(jobStepIndex({ ...cancelled, acceptedAt: "2026-11-22T11:48:00+08:00" })).toBe(1);
+    expect(jobStepIndex({ ...cancelled, approvedQuote: quote({ status: "APPROVED" }), handyman: {} })).toBe(2);
+    expect(isFinished("CANCELLED")).toBe(true);
+    expect(isFinished("DONE")).toBe(false);
+  });
+
+  it("reads Expired when nobody accepted in time", () => {
+    const cancellation = { by: "SYSTEM" as const, reasonCode: "EXPIRED" };
+    expect(pill("CANCELLED", "PLUMBER", { cancellation }).label).toBe("Expired");
+    expect(cancellationMessage({ trade: "PLUMBER", cancellation })).toBe("No one accepted in time. Post it again when you’re ready.");
+  });
+
+  it.each<["CUSTOMER" | "HANDYMAN" | "SYSTEM", string | null, string, string]>([
+    ["CUSTOMER", "CHANGED_PLANS", "You cancelled this job.", "The customer cancelled this job."],
+    ["HANDYMAN", "CUSTOMER_NOT_HOME", "Your plumber arrived but couldn’t find anyone home, so the job was closed. You can post it again.", "You closed this job because no one was home."],
+    ["SYSTEM", "HANDYMAN_ACCOUNT_DELETED", "The plumber’s account was deleted, so this job was closed. You can post it again.", "This job was closed."],
+    ["SYSTEM", "CUSTOMER_ACCOUNT_DELETED", "This job was closed.", "The customer’s account was deleted, so this job was closed."],
+    ["SYSTEM", "ACCOUNT_UNAVAILABLE", "Your plumber can’t carry on with this job, so it was closed. You can post it again.", "The customer can’t carry on with this job, so it was closed."],
+    ["SYSTEM", "SOMETHING_NEW", "This job was cancelled.", "This job was cancelled."],
+    ["SYSTEM", null, "This job was cancelled.", "This job was cancelled."],
+  ])("by %s (%s)", (by, reasonCode, theirs, mine) => {
+    const job = { trade: "PLUMBER" as const, cancellation: { by, reasonCode } };
+    expect(cancellationMessage(job)).toBe(theirs);
+    expect(cancellationMessage(job, "HANDYMAN")).toBe(mine);
+  });
+});
+
+describe("handymanName", () => {
+  it("prefers the full name, then the username, and says when the account is gone", () => {
+    expect(handymanName({ fullName: "Samuel Tan", username: "sam" })).toBe("Samuel Tan");
+    expect(handymanName({ fullName: null, username: "sam" })).toBe("sam");
+    expect(handymanName({ fullName: null, username: null })).toBe("Handyman (account deleted)");
   });
 });

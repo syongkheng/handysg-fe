@@ -8,6 +8,8 @@ import AdminApplicationScreen from "@/app/admin/[id]";
 import JobsScreen from "@/app/(tabs)/jobs";
 import ProfileScreen from "@/app/(tabs)/profile";
 import WalletScreen from "@/app/(tabs)/wallet";
+import WorkScreen from "@/app/(tabs)/work";
+import WorkJobScreen from "@/app/work/[id]";
 import DiagnosticsScreen from "@/app/diagnostics";
 import AuthLayout from "@/app/(auth)/_layout";
 import LoginScreen from "@/app/(auth)/login";
@@ -37,6 +39,7 @@ export const appRoutes = {
   "(tabs)/_layout": TabsLayout,
   "(tabs)/index": HomeScreen,
   "(tabs)/jobs": JobsScreen,
+  "(tabs)/work": WorkScreen,
   "(tabs)/wallet": WalletScreen,
   "(tabs)/profile": ProfileScreen,
   "(tabs)/admin": AdminScreen,
@@ -56,6 +59,7 @@ export const appRoutes = {
   handyman: HandymanScreen,
   "handyman/[trade]": ApprovedTradeScreen,
   "job/[id]": JobDetailScreen,
+  "work/[id]": WorkJobScreen,
   "admin/[id]": AdminApplicationScreen,
   diagnostics: DiagnosticsScreen,
   "date-of-birth": DateOfBirthScreen,

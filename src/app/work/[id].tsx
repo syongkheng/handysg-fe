@@ -1,0 +1,304 @@
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from "react";
+import { View, type ScrollViewInstance } from "react-native";
+import { ApiError } from "@/api/ApiError";
+import { handymanJobsApi, type EtaMinutes, ETA_MINUTES, type HandymanJob, type ReleaseReason } from "@/api/handymanJobs";
+import { useSessionActions } from "@/auth/SessionProvider";
+import { AppBar, AppText, BottomBar, Button, FilterChips, Screen } from "@/components";
+import { DangerDialog } from "@/features/account/DangerDialog";
+import { authErrorMessage } from "@/features/auth/authErrors";
+import { Notice } from "@/features/auth/Notice";
+import { StaleNote } from "@/features/jobs/StaleNote";
+import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
+import { AssignedJob } from "@/features/work/AssignedJob";
+import { GiveUpPanel } from "@/features/work/GiveUpPanel";
+import { PreviewJob } from "@/features/work/PreviewJob";
+import { QuoteForm } from "@/features/work/QuoteForm";
+import { confirmCopy, nextStep, STEP_LABEL, type ConfirmedAction } from "@/features/work/stepActions";
+import { WorkGate } from "@/features/work/WorkGate";
+import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
+import { isFinished } from "@/features/jobs/jobFormat";
+import { space } from "@/theme";
+
+function JobFrame({ children, footer, scrollRef }: { children: ReactNode; footer?: ReactNode; scrollRef?: Ref<ScrollViewInstance> }) {
+  return (
+    <Screen
+      scrollRef={scrollRef}
+      header={<AppBar title="Job" parent="Work" fallbackHref="/work" />}
+      gap={space[6]}
+      edges={footer ? ["left", "right"] : undefined}
+      footer={footer}
+      footerFlush
+      keyboardInsets
+    >
+      {children}
+    </Screen>
+  );
+}
+
+const frame = (content: ReactNode, footer?: ReactNode) => <JobFrame footer={footer}>{content}</JobFrame>;
+
+/** One job as a handyman sees it: an open one to accept or hide, or one they hold. */
+export default function WorkJobScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return (
+    <WorkGate frame={frame}>
+      <WorkJob key={id} id={id ?? ""} />
+    </WorkGate>
+  );
+}
+
+type Busy = "accept" | "pass" | "release" | ConfirmedAction;
+
+const FAILED: Record<Busy, string> = {
+  accept: "Couldn’t accept the job",
+  pass: "Couldn’t hide the job",
+  release: "Couldn’t give up the job",
+  ON_THE_WAY: "Couldn’t tell the customer",
+  ARRIVED: "Couldn’t tell the customer",
+  START: "Couldn’t start the work",
+  DONE: "Couldn’t mark it done",
+  CUSTOMER_NOT_HOME: "Couldn’t close the job",
+};
+
+const ETA_OPTIONS = ETA_MINUTES.map((m) => ({ value: m, label: `${m} min` }));
+
+function WorkJob({ id }: { id: string }) {
+  const router = useRouter();
+  const { getAccessToken } = useSessionActions();
+  /** Someone else got it as we tried, or we gave it up: nothing left to do here. */
+  const [left, setLeft] = useState<{ title: string; message: string; back: string }>();
+  const { state, refresh, reload, apply } = useLiveData(
+    useCallback((signal: AbortSignal) => handymanJobsApi.get(id, getAccessToken(), signal), [id, getAccessToken]),
+    (job) => (left || isFinished(job.status) ? undefined : JOB_POLL_MS),
+  );
+  const [confirming, setConfirming] = useState<Busy>();
+  const [busy, setBusy] = useState<Busy>();
+  const [error, setError] = useState<{ title: string; message: string }>();
+  const [eta, setEta] = useState<EtaMinutes>();
+  const [quoting, setQuoting] = useState(false);
+  /** The quote form was open when the job stopped taking quotes. */
+  const [formClosed, setFormClosed] = useState(false);
+  const scroll = useRef<ScrollViewInstance>(null);
+  // The quote form opens at the top. Scrolled once it's on the page: before that, a browser keeps
+  // the old view in place as the form is added above it.
+  useEffect(() => {
+    if (quoting) scroll.current?.scrollTo({ y: 0, animated: true });
+  }, [quoting]);
+  // Set at once, unlike state: a second tap must never send a second request.
+  const inFlight = useRef(false);
+
+  const leave = () => (router.canGoBack() ? router.back() : router.replace("/work"));
+
+  async function run(action: Busy, send: () => Promise<void>) {
+    setConfirming(undefined);
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(action);
+    setError(undefined);
+    try {
+      await send();
+    } catch (e) {
+      if (e instanceof ApiError && (e.code === "job_taken" || e.code === "job_unavailable")) {
+        setLeft({ title: "This job is no longer open", message: e.message, back: "Back to open jobs" });
+      } else {
+        setError({ title: FAILED[action], message: authErrorMessage(e) });
+        if (e instanceof ApiError && (e.httpStatus === 409 || e.httpStatus === 404)) void refresh();
+      }
+    } finally {
+      inFlight.current = false;
+      setBusy(undefined);
+    }
+  }
+
+  const accept = () => run("accept", async () => apply(await handymanJobsApi.accept(id, getAccessToken())));
+  const pass = () =>
+    run("pass", async () => {
+      await handymanJobsApi.pass(id, getAccessToken());
+      leave();
+    });
+
+  const giveUp = (reason: ReleaseReason, note?: string) =>
+    run("release", async () => {
+      await handymanJobsApi.release(id, reason, note, getAccessToken());
+      setLeft({ title: "You gave up this job", message: "It’s back with other handymen. Thanks for letting the customer know.", back: "Go to Work" });
+    });
+  const confirmed = (action: ConfirmedAction) =>
+    run(action, async () => {
+      const token = getAccessToken();
+      if (action === "CUSTOMER_NOT_HOME") {
+        await handymanJobsApi.release(id, "CUSTOMER_NOT_HOME", undefined, token);
+        setLeft({ title: "Job closed", message: "You closed it because no one was home. The customer is told why.", back: "Go to Work" });
+      } else if (action === "ON_THE_WAY") apply(await handymanJobsApi.onTheWay(id, eta, token));
+      else if (action === "ARRIVED") apply(await handymanJobsApi.arrived(id, token));
+      else if (action === "START") apply(await handymanJobsApi.start(id, token));
+      else apply(await handymanJobsApi.done(id, token));
+    });
+
+  if (left) {
+    return frame(
+      <>
+        <Notice tone="info" title={left.title}>
+          {left.message}
+        </Notice>
+        <Button label={left.back} onPress={leave} />
+      </>,
+    );
+  }
+  // With the ref from the first render: on the web a ScrollView ignores one given to it later.
+  if (state.status === "loading") {
+    return (
+      <JobFrame scrollRef={scroll}>
+        <AppText tone="textMuted">Loading the job…</AppText>
+      </JobFrame>
+    );
+  }
+  if (state.status === "error") {
+    const gone = state.error instanceof ApiError && (state.error.httpStatus === 404 || state.error.httpStatus === 400);
+    return frame(
+      gone ? (
+        <>
+          <Notice tone="info" title="Job not available">
+            This job is no longer available to you.
+          </Notice>
+          <Button label="Go to Work" onPress={leave} />
+        </>
+      ) : (
+        <>
+          <Notice title="Couldn’t load the job">{authErrorMessage(state.error)}</Notice>
+          <Button label="Try again" variant="secondary" onPress={reload} />
+        </>
+      ),
+    );
+  }
+
+  const job: HandymanJob = state.data;
+  const canQuote = job.actions.includes("SEND_QUOTE");
+  // Adjusted while rendering, so a form that can no longer be sent is never shown.
+  if (quoting && !canQuote) {
+    setQuoting(false);
+    setFormClosed(true);
+  }
+  // A question about something the job no longer allows is dropped, not saved for later.
+  if (confirming && confirming !== "accept" && confirming !== "pass" && confirming !== "release" && !job.actions.includes(confirming)) setConfirming(undefined);
+  const startQuote = () => {
+    setQuoting(true);
+    setFormClosed(false);
+    setError(undefined);
+  };
+  const stale = state.stale ? <StaleNote onRetry={refresh} /> : null;
+  // Shown where the tap was: in the bottom bar when there is one, else at the top.
+  const failure = error ? <Notice title={error.title}>{error.message}</Notice> : null;
+
+  if (job.status !== "OPEN") {
+    const step = nextStep(job.actions);
+    // With nothing to do on the visit and no quote yet, quoting is the page's main action.
+    const quoteFirst = !step && canQuote && !job.quote;
+    const bar = !quoting && (!!step || quoteFirst);
+    const asking = confirming && confirming !== "accept" && confirming !== "pass" && confirming !== "release" ? confirming : undefined;
+    const copy = asking ? confirmCopy(asking, eta) : undefined;
+    const content = (
+      <>
+        {stale}
+        {formClosed ? (
+          <Notice tone="info" title="The job changed">
+            Your quote form was closed, as this job can’t take a quote now.
+          </Notice>
+        ) : null}
+        {bar ? null : failure}
+        {quoting ? (
+          <QuoteForm
+            job={job}
+            onClose={() => setQuoting(false)}
+            onSend={async (input) => {
+              try {
+                apply(await handymanJobsApi.quote(id, input, getAccessToken()));
+                setQuoting(false);
+              } catch (e) {
+                if (e instanceof ApiError && (e.httpStatus === 409 || e.httpStatus === 404)) void refresh();
+                throw e;
+              }
+            }}
+          />
+        ) : null}
+        <AssignedJob job={job} />
+        {!quoting && canQuote && !quoteFirst ? <Button label={job.quote ? "Revise quote" : "Send a quote"} variant="secondary" onPress={startQuote} disabled={!!busy} /> : null}
+        {!quoting && job.actions.includes("CUSTOMER_NOT_HOME") ? (
+          <Button label="Customer not home" variant="warning" onPress={() => setConfirming("CUSTOMER_NOT_HOME")} disabled={!!busy} loading={busy === "CUSTOMER_NOT_HOME"} />
+        ) : null}
+        {!quoting && job.actions.includes("RELEASE") ? <GiveUpPanel busy={!!busy} onGiveUp={(reason, note) => void giveUp(reason, note)} /> : null}
+        <DangerDialog
+          visible={!!asking}
+          tone={copy?.tone}
+          armDelayMs={CONFIRM_ARM_MS}
+          title={copy?.title ?? ""}
+          message={copy?.message ?? ""}
+          confirmLabel={copy?.confirmLabel ?? ""}
+          cancelLabel="Not yet"
+          onConfirm={() => asking && void confirmed(asking)}
+          onCancel={() => setConfirming(undefined)}
+        />
+      </>
+    );
+    const footer = bar ? (
+      <BottomBar>
+        {failure}
+        {step === "ON_THE_WAY" ? (
+          <View style={{ gap: space[2] }}>
+            <AppText variant="xs" tone="textMuted">
+              When will you get there? (optional)
+            </AppText>
+            <FilterChips label="Arrival estimate" options={ETA_OPTIONS} value={eta} onChange={(m) => setEta((was) => (was === m ? undefined : m))} disabled={!!busy} />
+          </View>
+        ) : null}
+        {step ? (
+          <Button label={STEP_LABEL[step]} onPress={() => setConfirming(step)} disabled={!!busy} loading={busy === step} />
+        ) : (
+          <Button label="Send quote" onPress={startQuote} disabled={!!busy} />
+        )}
+      </BottomBar>
+    ) : undefined;
+    return (
+      <JobFrame scrollRef={scroll} footer={footer}>
+        {content}
+      </JobFrame>
+    );
+  }
+
+  return frame(
+    <>
+      {stale}
+      {job.actions.includes("ACCEPT") ? null : failure}
+      <PreviewJob job={job} />
+      {job.actions.includes("PASS") ? <Button label="Not for me" variant="secondary" onPress={() => setConfirming("pass")} disabled={!!busy} loading={busy === "pass"} /> : null}
+      <DangerDialog
+        visible={confirming === "accept"}
+        tone="primary"
+        armDelayMs={CONFIRM_ARM_MS}
+        title="Accept this job?"
+        message={`The customer will see your name${job.trade === "LOCKSMITH" ? "" : " and licence number"}. The job is locked to you.`}
+        confirmLabel="Yes, accept"
+        cancelLabel="Not yet"
+        onConfirm={() => void accept()}
+        onCancel={() => setConfirming(undefined)}
+      />
+      <DangerDialog
+        visible={confirming === "pass"}
+        tone="warning"
+        armDelayMs={CONFIRM_ARM_MS}
+        title="Hide this job?"
+        message="You won’t see it in your open jobs again. Other handymen still can."
+        confirmLabel="Hide job"
+        cancelLabel="Keep it"
+        onConfirm={() => void pass()}
+        onCancel={() => setConfirming(undefined)}
+      />
+    </>,
+    job.actions.includes("ACCEPT") ? (
+      <BottomBar>
+        {failure}
+        <Button label="Accept job" onPress={() => setConfirming("accept")} disabled={!!busy} loading={busy === "accept"} />
+      </BottomBar>
+    ) : undefined,
+  );
+}
