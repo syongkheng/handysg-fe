@@ -25,6 +25,8 @@ export const handyman = (over: Partial<JobHandyman> = {}): JobHandyman => ({
   licenceNo: "PUB-12345",
   nameChecked: true,
   jobsCompleted: 3,
+  rating: { average: null, count: 0 },
+  available: true,
   ...over,
 });
 
@@ -49,6 +51,13 @@ export const customerJob = (over: Partial<CustomerJob> = {}): CustomerJob => ({
   cancellation: null,
   events: [],
   actions: !over.status || over.status === "OPEN" ? ["EDIT", "CANCEL"] : [],
+  unreadMessages: 0,
+  canMessage: false,
+  reportOpen: false,
+  myRating: null,
+  photoCount: 0,
+  photos: [],
+  timeChange: null,
   ...over,
 });
 
@@ -61,8 +70,11 @@ export const availableJob = (over: Partial<AvailableJob> = {}): AvailableJob => 
   timeSlot: "MORNING",
   postalSector: "56",
   area: "Ang Mo Kio",
+  district: 20,
+  preferred: false,
   callOutFeeCents: 100,
   openSince: AT,
+  photoCount: 0,
   ...over,
 });
 
@@ -75,12 +87,19 @@ export const handymanJob = (over: Partial<HandymanJob> = {}): HandymanJob => ({
   etaMinutes: null,
   statusChangedAt: AT,
   acceptedAt: AT,
-  customer: { username: "tan_ah_kow" },
+  customer: { username: "tan_ah_kow", rating: { average: null, count: 0 } },
   address: { postalCode: "560406", line1: "406 ANG MO KIO AVENUE 10", line2: "AMK Court", floor: "05", unit: "123" },
   quote: null,
   approvedQuote: null,
   cancellation: null,
   events: [],
   actions: ["SEND_QUOTE", "ON_THE_WAY", "RELEASE"],
+  approvalLapsed: false,
+  unreadMessages: 0,
+  canMessage: true,
+  reportOpen: false,
+  myRating: null,
+  photos: [],
+  timeChange: null,
   ...over,
 });

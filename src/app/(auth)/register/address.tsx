@@ -5,6 +5,7 @@ import { ApiError } from "@/api/ApiError";
 import { authApi, type AddressMatch, type SgAddress } from "@/api/auth";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, Button, Checkbox, Screen, TextField, TextLink } from "@/components";
+import { DeleteAddress } from "@/features/address/DeleteAddress";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { FLOOR_PATTERN, POSTAL_CODE_PATTERN, UNIT_PATTERN } from "@/features/auth/passwordRules";
@@ -40,6 +41,7 @@ export default function RegisterAddressStep() {
   const [label, setLabel] = useState("Home");
   const [loadState, setLoadState] = useState<"ready" | "loading" | "missing" | "error">(editId ? "loading" : "ready");
   const [savedPostal, setSavedPostal] = useState<string>();
+  const [savedLabel, setSavedLabel] = useState("");
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<{ field?: Field; message: string }>();
@@ -73,6 +75,7 @@ export default function RegisterAddressStep() {
           landed: saved.landed ?? !(saved.floor && saved.unit),
         });
         setLabel(saved.label);
+        setSavedLabel(saved.label);
         setSavedPostal(saved.postalCode);
         setLoadState("ready");
       })
@@ -193,6 +196,7 @@ export default function RegisterAddressStep() {
                     key={`${m.line1}|${m.building ?? ""}`}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: selected }}
+                    aria-checked={selected}
                     onPress={() => choose(m)}
                     style={{
                       minHeight: size.tapTarget,
@@ -302,6 +306,7 @@ export default function RegisterAddressStep() {
           loading={busy}
           disabled={loadState !== "ready"}
         />
+        {editId && loadState === "ready" ? <DeleteAddress id={editId} label={savedLabel} disabled={busy} onDeleted={close} /> : null}
         {/* Optional: the account already works. Home's "Add your address" chip asks again later. */}
         {editId ? null : (
           <View style={{ alignItems: "center" }}>

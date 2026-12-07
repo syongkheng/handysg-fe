@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, View, type PressableProps } from "react-native";
 import { radius, size, space, useTheme } from "@/theme";
 import { AppText } from "./AppText";
+import { hiddenFromReaders } from "./hiddenFromReaders";
 
 export interface ButtonProps extends Omit<PressableProps, "children" | "style"> {
   label: string;
@@ -77,7 +78,7 @@ export function Button({
       ]}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
-        {loading && <ActivityIndicator color={fg} accessibilityElementsHidden importantForAccessibility="no" />}
+        {loading && <ActivityIndicator color={fg} {...hiddenFromReaders} />}
         <AppText variant="lg" style={{ color: fg }}>
           {label}
         </AppText>

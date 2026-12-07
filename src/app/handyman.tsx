@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { HandymanApplication } from "@/api/handyman";
 import { useSession } from "@/auth/SessionProvider";
 import { AppBar, AppText, Button, Screen } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
@@ -8,6 +9,7 @@ import { ApplyForm } from "@/features/handyman/ApplyForm";
 import { openTrades } from "@/features/handyman/applyRules";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
 import { TRADES, type TradeId } from "@/features/home/trades";
+import { HeldJobs } from "@/features/work/HeldJobs";
 import { space } from "@/theme";
 
 /**
@@ -26,6 +28,17 @@ export default function HandymanScreen() {
         </Notice>
       </SignedInOnly>
     </Screen>
+  );
+}
+
+function SuspendedNotice({ applications }: { applications: readonly HandymanApplication[] }) {
+  const suspended = applications.find((a) => a.suspended);
+  if (!suspended) return null;
+  return (
+    <Notice tone="warning" title="Your handyman access is suspended">
+      {suspended.suspendReason ? <AppText variant="sm">{`Reason from HandySG: “${suspended.suspendReason}”`}</AppText> : null}
+      <AppText variant="sm">You can’t take or work on jobs for now. You can still book help as a customer.</AppText>
+    </Notice>
   );
 }
 
@@ -87,6 +100,8 @@ function CustomerApplications() {
       ) : null}
       {applications && !form ? (
         <>
+          <SuspendedNotice applications={applications} />
+          {applications.some((a) => a.suspended) ? <HeldJobs /> : null}
           {TRADES.flatMap((t) => applications.filter((a) => a.trade === t.id)).map((a) => (
             <ApplicationView key={a.trade} application={a} onReapply={() => openForm(a.trade)} />
           ))}

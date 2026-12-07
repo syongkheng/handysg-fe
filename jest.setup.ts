@@ -16,3 +16,19 @@ jest.mock("@/auth/tokenStore", () => {
     },
   };
 });
+
+// The Work tab shows the handyman's standby setting: off with no districts, unless a test says otherwise.
+jest.mock("@/api/preferences", () => ({
+  preferencesApi: {
+    get: jest.fn(() => Promise.resolve({ onStandby: false, districts: [], allDistricts: [], alertEmailMinutes: 15 })),
+    save: jest.fn(),
+  },
+}));
+
+// Home's bell asks for notifications on every signed-in render: none, unless a test says otherwise.
+jest.mock("@/api/notifications", () => ({
+  notificationsApi: {
+    list: jest.fn(() => Promise.resolve({ unread: 0, items: [] })),
+    markRead: jest.fn(() => Promise.resolve({ unread: 0 })),
+  },
+}));

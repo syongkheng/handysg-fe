@@ -13,10 +13,12 @@ export interface TextFieldProps extends Omit<TextInputProps, "style"> {
   secureToggle?: boolean;
   /** Multi-line fields: starting height in input heights (default 3). */
   rows?: number;
+  /** Multi-line fields: the height, in input heights, they stop growing at. */
+  maxRows?: number;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
-export function TextField({ label, error, helper, secureToggle = false, rows = 3, ref, onFocus, onBlur, editable = true, ...rest }: TextFieldProps) {
+export function TextField({ label, error, helper, secureToggle = false, rows = 3, maxRows, ref, onFocus, onBlur, editable = true, ...rest }: TextFieldProps) {
   const { color } = useTheme();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
@@ -49,6 +51,7 @@ export function TextField({ label, error, helper, secureToggle = false, rows = 3
             {
               // Multi-line fields (a job description) start at `rows` input heights and grow with the text.
               minHeight: rest.multiline ? size.inputHeight * rows : size.inputHeight,
+              maxHeight: maxRows ? size.inputHeight * maxRows : undefined,
               paddingVertical: rest.multiline ? space[3] : undefined,
               textAlignVertical: rest.multiline ? "top" : "center",
               borderRadius: radius.md,

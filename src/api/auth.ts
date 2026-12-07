@@ -79,6 +79,13 @@ export const authApi = {
   refresh: (refreshToken: string) => api.post<AuthTokens>("/auth/refresh", { refreshToken }),
   me: (token: string | null) => api.get<ApiUser>("/auth/me", { token }),
   logout: (refreshToken: string) => api.post<{ loggedOut: true }>("/auth/logout", { refreshToken }),
+  /**
+   * Emails a reset code, if the account can be reset. The answer is the same either way, and never
+   * says where it went. Calling it again sends a new code and cancels the earlier ones.
+   */
+  forgotPassword: (username: string) => api.post<{ challengeId: string; expiresInSeconds: number }>("/auth/password/forgot", { username }),
+  /** Sets the new password and signs out every device. It doesn't log in. */
+  resetPassword: (challengeId: string, code: string, newPassword: string) => api.post<{ reset: true }>("/auth/password/reset", { challengeId, code, newPassword }),
   /** `label` names the address ("Home", "Office"); the server defaults it to "Home". */
   addAddress: (address: SgAddress, token: string | null, label?: string) =>
     api.post<SavedAddress>("/address", label ? { address, label } : { address }, { token }),
@@ -86,6 +93,8 @@ export const authApi = {
   updateAddress: (id: string, address: SgAddress, label: string, token: string | null) =>
     api.patch<SavedAddress>(`/address/${encodeURIComponent(id)}`, { address, label }, { token }),
   listAddresses: (token: string | null, signal?: AbortSignal) => api.get<SavedAddress[]>("/address", { token, signal }),
+  /** Removes one of the user's addresses; returns the rest (default first, maybe none). If it was the default, the oldest left takes over. */
+  deleteAddress: (id: string, token: string | null) => api.delete<SavedAddress[]>(`/address/${encodeURIComponent(id)}`, { token }),
   /** Makes this address the default; returns the updated list (default first). */
   setDefaultAddress: (id: string, token: string | null) => api.post<SavedAddress[]>(`/address/${encodeURIComponent(id)}/default`, undefined, { token }),
   lookupPostalCode: (postalCode: string, signal?: AbortSignal) =>

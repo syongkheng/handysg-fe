@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import type { AvailableJob } from "@/api/handymanJobs";
 import { AppText, Card, Icon, Section, StatusPill } from "@/components";
-import { formatFee, formatWhen, tradeName, whenLabel } from "@/features/jobs/jobFormat";
+import { formatFee, formatWhen, photoCountText, tradeName, whenLabel } from "@/features/jobs/jobFormat";
 import { size, space, useTheme } from "@/theme";
 import { FactRow } from "@/features/jobs/FactRow";
 
@@ -20,6 +20,11 @@ export function PreviewJob({ job }: { job: AvailableJob }) {
       <Section title="The problem">
         <Card>
           <AppText>{job.description}</AppText>
+          {job.photoCount ? (
+            <AppText variant="xs" tone="textMuted">
+              {`${photoCountText(job.photoCount)} attached. You can see ${job.photoCount === 1 ? "it" : "them"} after you accept.`}
+            </AppText>
+          ) : null}
         </Card>
       </Section>
       <Section title="Where and when">

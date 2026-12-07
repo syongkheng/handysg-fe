@@ -28,8 +28,11 @@ const PENDING: HandymanApplication = {
   createdAt: "2026-12-03T09:02:03.004+08:00",
   hasDocument: true,
   rejectReason: null,
+  expiresOn: null,
   reviewedAt: null,
   canReapply: false,
+  suspended: false,
+  suspendReason: null,
 };
 
 const LOCKSMITH: HandymanApplication = { ...PENDING, id: "bZ3kP9qL", trade: "LOCKSMITH", licenceType: "NONE", licenceNo: null, hasDocument: false };

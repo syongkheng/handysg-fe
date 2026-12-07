@@ -1,28 +1,37 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { authApi, type SavedAddress } from "@/api/auth";
 import { jobsApi, type CancelReason, type CustomerJob, type JobOptions, type UpdateJobInput } from "@/api/jobs";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { AppBar, AppText, Button, Card, Icon, Screen, Section, StatusPill, TextField } from "@/components";
+import { AppBar, AppText, Button, Card, EditPencil, Screen, Section, StatusPill, TextField } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
+import { MessagesRow } from "@/features/chat/MessagesRow";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { AddressPicker } from "@/features/jobs/AddressPicker";
 import { CancelJob } from "@/features/jobs/CancelJob";
 import { DoneDecision } from "@/features/jobs/DoneDecision";
 import { lastEvent } from "@/features/jobs/events";
+import { ReportEntry } from "@/features/report/ReportEntry";
 import { ReleasedNotice } from "@/features/jobs/ReleasedNotice";
 import { HandymanCard } from "@/features/jobs/HandymanCard";
 import { cancellationMessage, formatAddress, formatFee, formatPostedAt, handymanName, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, tradeName, whenLabel } from "@/features/jobs/jobFormat";
+import { ProposeTime } from "@/features/jobs/ProposeTime";
 import { QuoteSection, type QuoteAnswer } from "@/features/jobs/QuoteSection";
+import { RatingSection } from "@/features/jobs/RatingSection";
+import { StaffCloseNote } from "@/features/jobs/StaffCloseNote";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { Timeline } from "@/features/jobs/Timeline";
+import { TimeProposal } from "@/features/jobs/TimeProposal";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { VisitBanner } from "@/features/jobs/VisitBanner";
 import { WhenPicker, type WhenValue } from "@/features/jobs/WhenPicker";
-import { size, space, useTheme } from "@/theme";
+import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
+import { JobPhotos } from "@/features/photos/JobPhotos";
+import { useOpenOnce } from "@/hooks/useOpenOnce";
+import { space } from "@/theme";
 
 type EditField = "description" | "when" | "address";
 
@@ -33,8 +42,9 @@ type EditField = "description" | "when" | "address";
  * `actions`; the server checks every one.
  */
 export default function JobDetailScreen() {
+  const from = useOpenedFrom("Jobs", "/jobs");
   return (
-    <Screen header={<AppBar title="Job details" parent="Jobs" fallbackHref="/jobs" />} gap={space[6]}>
+    <Screen header={<AppBar title="Job details" {...from} />} gap={space[6]}>
       <SignedInOnly reason="see your jobs">
         <JobDetail />
       </SignedInOnly>
@@ -45,6 +55,7 @@ export default function JobDetailScreen() {
 function JobDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { getAccessToken } = useSessionActions();
+  const open = useOpenOnce();
   const { state, refresh, reload, apply } = useLiveData(
     useCallback((signal: AbortSignal) => jobsApi.get(id ?? "", getAccessToken(), signal), [id, getAccessToken]),
     (job) => (isFinished(job.status) ? undefined : JOB_POLL_MS),
@@ -61,6 +72,7 @@ function JobDetail() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   const [cancelling, setCancelling] = useState(false);
+  const [proposing, setProposing] = useState(false);
 
   /** The editor was open when the job stopped being editable. */
   const [editClosed, setEditClosed] = useState(false);
@@ -99,6 +111,9 @@ function JobDetail() {
     );
   }
 
+  // A form for something the job no longer allows is closed (it says so itself).
+  if (proposing && !state.data.actions.includes("PROPOSE_TIME")) setProposing(false);
+
   const job = state.data;
   const pill = jobStatusPill(job);
   const editable = job.actions.includes("EDIT");
@@ -106,6 +121,8 @@ function JobDetail() {
   const handover = job.status === "OPEN" ? lastEvent(job.events, "RELEASED", "ACCEPTED") : undefined;
   const released = handover?.type === "RELEASED" ? handover : undefined;
   const trade = tradeName(job.trade).toLowerCase();
+  // Anyone ever accepted it? Only then is there something to report.
+  const reportable = !!job.handyman || !!lastEvent(job.events, "ACCEPTED");
 
   function startEdit(field: EditField) {
     setEditing(field);
@@ -244,7 +261,17 @@ function JobDetail() {
 
       {error && !editing ? <Notice title="Couldn’t update the job">{error}</Notice> : null}
 
+      {!finished && job.handyman?.available === false ? (
+        <Notice tone="warning" title={`Your ${trade} can’t carry on right now`}>
+          If the job is stuck, use “Report a problem” below so HandySG staff can help.
+        </Notice>
+      ) : null}
+
+      <StaffCloseNote events={job.events} />
+
       <VisitBanner job={job} />
+
+      <TimeProposal job={job} side="CUSTOMER" other={`your ${trade}`} onAnswer={(answer, proposalId) => act((token) => jobsApi.answerTime(job.id, answer, proposalId, token))} />
 
       {job.actions.includes("CONFIRM_DONE") || job.actions.includes("NOT_DONE") ? (
         <DoneDecision
@@ -259,11 +286,15 @@ function JobDetail() {
         />
       ) : null}
 
+      <RatingSection who={`your ${trade}`} myRating={job.myRating} canRate={job.actions.includes("RATE")} onRate={(stars) => act((token) => jobsApi.rate(job.id, stars, token))} />
+
       <QuoteSection job={job} onAnswer={answerQuote} />
 
       {job.handyman ? (
         <Section title="Your handyman">
           <HandymanCard handyman={job.handyman} />
+          {/* Always there: while nothing can be sent (finished, or the handyman suspended) the history stays readable. */}
+          <MessagesRow label={job.canMessage ? `Message your ${trade}` : "Read your messages"} unread={job.unreadMessages ?? 0} onPress={() => open({ pathname: "/job/[id]/messages", params: { id: job.id } })} />
         </Section>
       ) : null}
 
@@ -288,6 +319,8 @@ function JobDetail() {
           </Card>
         )}
       </EditableSection>
+
+      <JobPhotos job={job} onJob={apply} refresh={() => void refresh()} />
 
       <EditableSection title="When" canEdit={editable && !editing} onEdit={() => startEdit("when")}>
         {editing === "when" ? (
@@ -317,6 +350,10 @@ function JobDetail() {
           </Card>
         )}
       </EditableSection>
+
+      {finished ? null : (
+        <ProposeTime job={job} other={`your ${trade}`} open={proposing} onOpenChange={setProposing} onPropose={(when) => act((token) => jobsApi.proposeTime(job.id, when, token))} />
+      )}
 
       <EditableSection title="Address" canEdit={editable && !editing} onEdit={() => startEdit("address")}>
         {editing === "address" ? (
@@ -357,18 +394,17 @@ function JobDetail() {
         // Keyed: a new handyman, or none any more, starts it afresh, with nothing half-chosen.
         <CancelJob key={job.handyman ? `held:${job.handyman.username}` : "open"} trade={trade} accepted={!!job.handyman} busy={cancelling} onCancel={(reason) => void cancelJob(reason)} />
       ) : null}
+
+      {reportable ? <ReportEntry side="CUSTOMER" jobId={job.id} reported={job.reportOpen} /> : null}
     </>
   );
 }
 
 /**
  * A titled section (like Section). With `canEdit`, a small pencil sits at the right end of the title row, about
- * the size of the heading text, and opens just this field for editing. The pencil is drawn small
- * but its touch area is padded out to 44px.
+ * the size of the heading text, and opens just this field for editing.
  */
 function EditableSection({ title, canEdit, onEdit, children }: { title: string; canEdit: boolean; onEdit?: () => void; children: ReactNode }) {
-  const { color } = useTheme();
-  const pad = (size.tapTarget - size.iconSm) / 2; // 44px touch area around a 16px icon
   return (
     <View style={{ gap: space[3] }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
@@ -376,15 +412,7 @@ function EditableSection({ title, canEdit, onEdit, children }: { title: string; 
           {title}
         </AppText>
         {canEdit && onEdit ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Edit ${title.replace(/^The /, "the ").toLowerCase()}`}
-            onPress={onEdit}
-            hitSlop={pad}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-          >
-            <Icon name="edit" size={size.iconSm} color={color.link} />
-          </Pressable>
+          <EditPencil label={`Edit ${title.replace(/^The /, "the ").toLowerCase()}`} onPress={onEdit} />
         ) : null}
       </View>
       {children}

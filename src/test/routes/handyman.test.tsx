@@ -49,8 +49,11 @@ const PENDING: HandymanApplication = {
   createdAt: "2026-12-03T09:02:03.004+08:00",
   hasDocument: true,
   rejectReason: null,
+  expiresOn: null,
   reviewedAt: null,
   canReapply: false,
+  suspended: false,
+  suspendReason: null,
 };
 const application = (over: Partial<HandymanApplication> = {}): HandymanApplication => ({ ...PENDING, ...over });
 const REJECTED = application({ status: "REJECTED", rejectReason: "The photo is too blurry to read.", reviewedAt: "2026-12-04T10:00:00.000+08:00", canReapply: true });
@@ -956,6 +959,21 @@ describe("/handyman/[trade]", () => {
     expect(screen.queryByText("Date approved")).toBeNull();
   });
 
+  it("says until when the licence is valid", async () => {
+    await openWith("plumber", approved({ expiresOn: "2099-03-05" }));
+    expect(await screen.findByLabelText("Licence valid until: 5 Mar 2099")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Apply again" })).toBeNull();
+  });
+
+  it("shows an expired licence as expired, with the way to apply again", async () => {
+    await openWith("plumber", approved({ status: "EXPIRED", expiresOn: "2026-12-01", canReapply: true }));
+    expect(await screen.findByLabelText("Licence was valid until: 1 Dec 2026")).toBeOnTheScreen();
+    expect(screen.getByText("Expired")).toBeOnTheScreen();
+    expect(screen.getByText("It has expired, so you can’t take new jobs for this trade. Apply again with your renewed licence.")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Apply again" }));
+    expect(screen).toHavePathname("/handyman");
+  });
+
   it("shows a long licence number in full", async () => {
     const long = "A".repeat(64);
     await openWith("plumber", approved({ licenceNo: long }));
@@ -986,7 +1004,6 @@ describe("/handyman/[trade]", () => {
     ["a trade never applied for", "electrician", [APPROVED_PLUMBER]],
     ["a pending trade", "plumber", [PENDING]],
     ["a rejected trade", "plumber", [REJECTED]],
-    ["an expired trade", "plumber", [application({ status: "EXPIRED" })]],
     ["an unknown trade", "painter", [APPROVED_PLUMBER]],
     ["a malformed address", "%3Cscript%3E", [APPROVED_PLUMBER]],
   ])("says not found for %s", async (_what, trade, applications) => {

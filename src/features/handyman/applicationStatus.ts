@@ -8,3 +8,6 @@ export const APPLICATION_STATUS: Record<LicenceStatus, { label: string; tone: Pi
   REJECTED: { label: "Rejected", tone: "danger", icon: "close" },
   EXPIRED: { label: "Expired", tone: "warning", icon: "alert" },
 };
+
+/** In place of an application's own status while staff have suspended the handyman profile. */
+export const SUSPENDED_STATUS: { label: string; tone: PillTone; icon: IconName } = { label: "Suspended", tone: "warning", icon: "lock" };

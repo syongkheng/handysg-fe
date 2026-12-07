@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
-import type { TextInput } from "react-native";
+import { View, type TextInput } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { authApi } from "@/api/auth";
 import { knownReason } from "@/auth/loginReasons";
@@ -150,6 +150,9 @@ export default function LoginScreen() {
             error={error}
           />
           <Button label="Log in" onPress={onLogIn} loading={busy} />
+          <View style={{ alignItems: "center" }}>
+            <TextLink label="Forgot password?" onPress={() => router.push({ pathname: "/forgot-password", params: { username: trimmed } })} disabled={busy} />
+          </View>
         </>
       ) : null}
 

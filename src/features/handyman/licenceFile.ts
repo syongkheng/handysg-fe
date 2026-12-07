@@ -48,7 +48,7 @@ function typeOf({ mimeType, uri, name }: Picked): string | undefined {
 }
 
 /** Checks type and size before anything is sent. The server checks the content again. */
-function check(picked: Picked, allowed: string[], wrongType: string): PickResult {
+function check(picked: Picked, allowed: string[], wrongType: string, maxBytes = LICENCE_FILE_MAX_BYTES, tooBig: string = FILE_MESSAGES.tooBig): PickResult {
   const type = typeOf(picked);
   if (!type || !allowed.includes(type)) return { error: wrongType };
   // The global fetch (expo/fetch) needs a real file object: it rejects React Native's { uri, name, type }.
@@ -56,23 +56,63 @@ function check(picked: Picked, allowed: string[], wrongType: string): PickResult
   if (!data) return { error: FILE_MESSAGES.unreadable };
   const size = picked.size ?? data.size;
   if (!size) return { error: FILE_MESSAGES.empty };
-  if (size > LICENCE_FILE_MAX_BYTES) return { error: FILE_MESSAGES.tooBig };
+  if (size > maxBytes) return { error: tooBig };
   return { file: { name: picked.name, size, data } };
 }
 
-/** One photo from the library. No camera, and no permission prompt: the system picker hands over only what's picked. */
+/**
+ * The system photo library. No camera, and no permission prompt: the picker hands over only what's picked.
+ * iPhones store photos as HEIC, which the API refuses: "Compatible" plus a quality below 1 asks for a
+ * re-encoded JPEG, and the type check still catches anything that comes through as something else.
+ */
+function openLibrary(options: Pick<ImagePicker.ImagePickerOptions, "allowsMultipleSelection" | "selectionLimit"> = {}) {
+  return ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ["images"],
+    preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+    quality: 0.9,
+    ...options,
+  });
+}
+
+const asPicked = (a: ImagePicker.ImagePickerAsset): Picked => ({ uri: a.uri, name: a.fileName || "Photo", mimeType: a.mimeType, size: a.fileSize, webFile: a.file });
+
+export const JOB_PHOTO_MESSAGES = {
+  type: "That photo couldn’t be turned into a JPG or PNG. Please choose another one.",
+  tooBig: "That photo is too large. Please choose one of 10 MB or smaller.",
+  tooMany: (room: number) => `Only ${room} more ${room === 1 ? "photo fits" : "photos fit"}, so the rest were left out.`,
+} as const;
+
+/** A job photo picked from the library: `uri` shows it, `data` is what's uploaded. */
+export interface PickedPhoto extends LicenceFile {
+  uri: string;
+}
+
+/** Up to `room` photos for a job: those that can be sent, and why any were left out. Null if the user backed out. */
+export async function pickJobPhotos(room: number, maxBytes: number): Promise<{ photos: PickedPhoto[]; problem?: string } | null> {
+  try {
+    const result = await openLibrary(room > 1 ? { allowsMultipleSelection: true, selectionLimit: room } : {});
+    if (result.canceled) return null;
+    const photos: PickedPhoto[] = [];
+    // Not every platform holds the picker to the limit.
+    let problem: string | undefined = result.assets.length > room ? JOB_PHOTO_MESSAGES.tooMany(room) : undefined;
+    for (const asset of result.assets.slice(0, room)) {
+      const checked = check(asPicked(asset), PHOTO_TYPES, JOB_PHOTO_MESSAGES.type, maxBytes, JOB_PHOTO_MESSAGES.tooBig);
+      if (!checked) continue;
+      if ("error" in checked) problem = checked.error;
+      else photos.push({ ...checked.file, uri: asset.uri });
+    }
+    return { photos, problem };
+  } catch {
+    return { photos: [], problem: FILE_MESSAGES.unreadable };
+  }
+}
+
+/** One photo of a licence. */
 export async function pickLicencePhoto(): Promise<PickResult> {
   try {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      // iPhones store photos as HEIC, which the API refuses. "Compatible" plus a quality below 1 asks
-      // for a re-encoded JPEG; check() still catches anything that comes through as something else.
-      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
-      quality: 0.9,
-    });
+    const result = await openLibrary();
     if (result.canceled) return null;
-    const a = result.assets[0];
-    return check({ uri: a.uri, name: a.fileName || "Photo", mimeType: a.mimeType, size: a.fileSize, webFile: a.file }, PHOTO_TYPES, FILE_MESSAGES.photoType);
+    return check(asPicked(result.assets[0]), PHOTO_TYPES, FILE_MESSAGES.photoType);
   } catch {
     return { error: FILE_MESSAGES.unreadable };
   }

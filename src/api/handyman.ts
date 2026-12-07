@@ -17,12 +17,18 @@ export interface HandymanApplication {
   /** ISO 8601, Singapore time. */
   createdAt: string;
   hasDocument: boolean;
+  /** The licence's last valid day, "YYYY-MM-DD" in Singapore. Null for locksmiths, unreviewed ones and old approvals, which don't expire. */
+  expiresOn: string | null;
   /** The reviewer's reason. Null unless status is REJECTED. */
   rejectReason: string | null;
   /** ISO 8601, Singapore time. Null until reviewed. */
   reviewedAt: string | null;
   /** True after REJECTED or EXPIRED, unless the handyman profile is suspended. */
   canReapply: boolean;
+  /** The whole handyman profile is suspended by staff (the same on every application). */
+  suspended: boolean;
+  /** The reason staff gave, which the handyman sees. */
+  suspendReason: string | null;
 }
 
 /** `realName` is the applicant's full name, asked for in every trade. */

@@ -10,6 +10,7 @@ import ProfileScreen from "@/app/(tabs)/profile";
 import WalletScreen from "@/app/(tabs)/wallet";
 import WorkScreen from "@/app/(tabs)/work";
 import WorkJobScreen from "@/app/work/[id]";
+import PreferencesScreen from "@/app/work/preferences";
 import DiagnosticsScreen from "@/app/diagnostics";
 import AuthLayout from "@/app/(auth)/_layout";
 import LoginScreen from "@/app/(auth)/login";
@@ -22,6 +23,8 @@ import TermsScreen from "@/app/terms";
 import RegisterEmailStep from "@/app/(auth)/register/email";
 import RegisterAddressStep from "@/app/(auth)/register/address";
 import VerifyScreen from "@/app/(auth)/verify";
+import ForgotPasswordScreen from "@/app/(auth)/forgot-password";
+import ChangePasswordScreen from "@/app/account/password";
 import ExportScreen from "@/app/account/export";
 import DeleteAccountScreen from "@/app/account/delete";
 import BookScreen from "@/app/book/[trade]";
@@ -30,6 +33,13 @@ import HandymanScreen from "@/app/handyman";
 import ApprovedTradeScreen from "@/app/handyman/[trade]";
 import JobDetailScreen from "@/app/job/[id]";
 import PrivacyScreen from "@/app/privacy";
+import AdminReportScreen from "@/app/admin/report/[id]";
+import AdminJobScreen from "@/app/admin/job/[id]";
+import HandymanReportScreen from "@/app/work/[id]/report";
+import CustomerReportScreen from "@/app/job/[id]/report";
+import NotificationsScreen from "@/app/notifications";
+import CustomerMessagesScreen from "@/app/job/[id]/messages";
+import HandymanMessagesScreen from "@/app/work/[id]/messages";
 import DataUsageScreen from "@/app/data-usage";
 import LanguageScreen from "@/app/language";
 
@@ -52,15 +62,25 @@ export const appRoutes = {
   "(auth)/register/email": RegisterEmailStep,
   "(auth)/register/address": RegisterAddressStep,
   "(auth)/verify": VerifyScreen,
+  "(auth)/forgot-password": ForgotPasswordScreen,
+  "account/password": ChangePasswordScreen,
   "account/export": ExportScreen,
   "account/delete": DeleteAccountScreen,
   "book/[trade]": BookScreen,
   addresses: AddressesScreen,
+  notifications: NotificationsScreen,
   handyman: HandymanScreen,
   "handyman/[trade]": ApprovedTradeScreen,
   "job/[id]": JobDetailScreen,
+  "job/[id]/report": CustomerReportScreen,
+  "job/[id]/messages": CustomerMessagesScreen,
+  "work/preferences": PreferencesScreen,
   "work/[id]": WorkJobScreen,
+  "work/[id]/report": HandymanReportScreen,
+  "work/[id]/messages": HandymanMessagesScreen,
   "admin/[id]": AdminApplicationScreen,
+  "admin/report/[id]": AdminReportScreen,
+  "admin/job/[id]": AdminJobScreen,
   diagnostics: DiagnosticsScreen,
   "date-of-birth": DateOfBirthScreen,
   terms: TermsScreen,

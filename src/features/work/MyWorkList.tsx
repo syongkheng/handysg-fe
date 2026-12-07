@@ -9,6 +9,7 @@ import { isFinished } from "@/features/jobs/jobFormat";
 import { JobRow } from "@/features/jobs/JobRow";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
+import { useRecheckAccess } from "@/features/work/useRecheckAccess";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { space } from "@/theme";
 
@@ -19,6 +20,8 @@ export function MyWorkList() {
     useCallback((signal: AbortSignal) => handymanJobsApi.list(getAccessToken(), signal), [getAccessToken]),
     (jobs) => (jobs.some((j) => !isFinished(j.status)) ? JOB_POLL_MS : undefined),
   );
+
+  useRecheckAccess(state.status === "error" ? state.error : undefined);
 
   if (state.status === "loading") return <AppText tone="textMuted">Loading your work…</AppText>;
   if (state.status === "error") {

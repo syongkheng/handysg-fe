@@ -25,6 +25,7 @@ export function WhenPicker({
   tradeName,
   error,
   framed = true,
+  scheduledOnly = false,
 }: {
   options: Pick<JobOptions, "dates" | "timeSlots">;
   value: WhenValue;
@@ -37,25 +38,29 @@ export function WhenPicker({
    * what follows. Off when the picker already sits inside a card (editing a job).
    */
   framed?: boolean;
+  /** Just the day and time rows: there's no "Urgent" to choose (proposing a new time). */
+  scheduledOnly?: boolean;
 }) {
   const day = options.dates.find((d) => d.date === value.date);
   const lastDay = options.dates.at(-1);
 
   return (
     <View style={{ gap: space[3] }}>
-      <View accessibilityRole="radiogroup" accessibilityLabel="When" style={{ flexDirection: "row", gap: space[3] }}>
-        <View style={{ flex: 1 }}>
-          <OptionCard title="Urgent · now" hint="As soon as possible" selected={value.urgency === "URGENT"} onPress={() => onChange({ urgency: "URGENT" })} />
+      {scheduledOnly ? null : (
+        <View accessibilityRole="radiogroup" accessibilityLabel="When" style={{ flexDirection: "row", gap: space[3] }}>
+          <View style={{ flex: 1 }}>
+            <OptionCard title="Urgent · now" hint="As soon as possible" selected={value.urgency === "URGENT"} onPress={() => onChange({ urgency: "URGENT" })} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <OptionCard
+              title="Schedule"
+              hint={lastDay ? `Up to ${dayLabel(lastDay.date)}` : "Pick a day"}
+              selected={value.urgency === "SCHEDULED"}
+              onPress={() => onChange({ urgency: "SCHEDULED", date: value.date ?? options.dates[0]?.date, timeSlot: value.timeSlot })}
+            />
+          </View>
         </View>
-        <View style={{ flex: 1 }}>
-          <OptionCard
-            title="Schedule"
-            hint={lastDay ? `Up to ${dayLabel(lastDay.date)}` : "Pick a day"}
-            selected={value.urgency === "SCHEDULED"}
-            onPress={() => onChange({ urgency: "SCHEDULED", date: value.date ?? options.dates[0]?.date, timeSlot: value.timeSlot })}
-          />
-        </View>
-      </View>
+      )}
 
       {value.urgency === "SCHEDULED" ? (
         <Frame framed={framed}>
@@ -119,7 +124,7 @@ export function WhenPicker({
               </AppText>
             ) : day && day.timeSlots.length < options.timeSlots.length ? (
               <AppText variant="xs" tone="textMuted">
-                Times starting within the next hour can’t be booked for today. Need someone now? Choose Urgent.
+                {scheduledOnly ? "Times starting within the next hour can’t be picked for today." : "Times starting within the next hour can’t be booked for today. Need someone now? Choose Urgent."}
               </AppText>
             ) : null}
           </View>
@@ -164,6 +169,7 @@ function ChoiceChip({
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected, disabled }}
+      aria-checked={selected}
       accessibilityLabel={accessibilityLabel ?? (sublabel ? `${label}, ${sublabel}` : label)}
       disabled={disabled}
       onPress={onPress}

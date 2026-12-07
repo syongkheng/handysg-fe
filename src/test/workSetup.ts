@@ -21,7 +21,10 @@ export const approval = (over: Partial<HandymanApplication> = {}): HandymanAppli
   hasDocument: true,
   rejectReason: null,
   reviewedAt: "2026-11-21T10:00:00+08:00",
+  expiresOn: null,
   canReapply: false,
+  suspended: false,
+  suspendReason: null,
   ...over,
 });
 
@@ -41,6 +44,7 @@ export async function resetWork() {
   (jobsApi.list as jest.Mock).mockResolvedValue([]);
   work.available.mockResolvedValue({ approvedTrades: ["PLUMBER"], jobs: [availableJob()] });
   work.list.mockResolvedValue([]);
+  work.held.mockResolvedValue([]);
   work.get.mockResolvedValue(handymanJob());
   (getConnectivity as jest.Mock).mockResolvedValue({ status: "ok", color: "绿", timestamp: "t" });
   await tokenStore.clear();

@@ -1,6 +1,5 @@
-import { env } from "@/config/env";
 import { ApiError, CLIENT_ERROR } from "./ApiError";
-import { api } from "./client";
+import { api, fileUrl } from "./client";
 import type { HandymanApplication, LicenceStatus } from "./handyman";
 
 /** The most one list request returns (backend APPLICATION_LIST_LIMIT). */
@@ -9,7 +8,7 @@ export const APPLICATION_LIST_LIMIT = 50;
 export const REJECT_REASON_MAX_LENGTH = 500;
 
 /** An application as an admin lists it, and as approve and reject answer (backend/src/admin). */
-export interface AdminApplication extends Omit<HandymanApplication, "canReapply" | "realName"> {
+export interface AdminApplication extends Omit<HandymanApplication, "canReapply" | "realName" | "suspendReason"> {
   applicant: { id: string; username: string };
 }
 
@@ -30,7 +29,24 @@ export interface AdminApplicationDetail extends AdminApplication {
   /** The applicant's full name: only here, never in the list. Null on older applications. */
   realName: string | null;
   profileStatus: ProfileStatus | null;
+  suspendedAt: string | null;
+  suspendReason: string | null;
   document: LicenceDocument | null;
+}
+
+/** The backend's limits on a suspension reason. */
+export const SUSPEND_REASON_MIN = 10;
+export const SUSPEND_REASON_MAX = 500;
+
+export interface SuspensionResult {
+  userId: string;
+  suspended: boolean;
+  suspendedAt: string | null;
+  suspendReason: string | null;
+  /** Unstarted jobs this call put back to open. */
+  releasedJobs: number;
+  /** Unfinished jobs still assigned to them, for staff to close. */
+  startedJobs: number;
 }
 
 /** What to send an applicant whose application has no full name: it can't be approved. */
@@ -47,16 +63,20 @@ export const adminApi = {
   applications: (status: LicenceStatus, token: string | null, signal?: AbortSignal) =>
     api.get<AdminApplication[]>(`/admin/handyman/applications?status=${status}`, { token, signal }),
   application: (id: string, token: string | null, signal?: AbortSignal) => api.get<AdminApplicationDetail>(path(id), { token, signal }),
-  /** A plumber or electrician is only approved with `nameMatchesLicence`: the admin's word that they checked. */
-  approve: (id: string, token: string | null, nameMatchesLicence = false) =>
-    api.post<AdminApplication>(`${path(id)}/approve`, nameMatchesLicence ? { nameMatchesLicence } : undefined, { token }),
+  /**
+   * A plumber or electrician is only approved with `nameMatchesLicence` (the admin's word that they checked)
+   * and `expiresOn`, the licence's last valid day ("YYYY-MM-DD"). A locksmith takes neither.
+   */
+  approve: (id: string, token: string | null, nameMatchesLicence = false, expiresOn?: string) =>
+    api.post<AdminApplication>(`${path(id)}/approve`, nameMatchesLicence || expiresOn ? { nameMatchesLicence, ...(expiresOn ? { expiresOn } : {}) } : undefined, { token }),
   reject: (id: string, reason: string, token: string | null) => api.post<AdminApplication>(`${path(id)}/reject`, { reason }, { token }),
+  /** `userId` is an application's `applicant.id`. The handyman sees the reason. */
+  suspend: (userId: string, reason: string, token: string | null) => api.post<SuspensionResult>(`/admin/handymen/${encodeURIComponent(userId)}/suspend`, { reason }, { token }),
+  reinstate: (userId: string, token: string | null) => api.post<SuspensionResult>(`/admin/handymen/${encodeURIComponent(userId)}/reinstate`, undefined, { token }),
 };
 
-/** Where a document's link points: it's usually a path on our API, but a full web address is used as is. */
-export function documentUrl(url: string): string {
-  return /^https?:\/\//i.test(url) ? url : `${env.apiUrl}${url.startsWith("/") ? url : `/${url}`}`;
-}
+/** Where a document's link points. */
+export const documentUrl = fileUrl;
 
 /** The server has refused this person admin access, so whatever is on screen must go and nothing is retried. */
 export function isAccessRefused(e: unknown): boolean {

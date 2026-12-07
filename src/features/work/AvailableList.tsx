@@ -8,6 +8,7 @@ import { StaleNote } from "@/features/jobs/StaleNote";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { AvailableCard } from "./AvailableCard";
+import { useRecheckAccess } from "./useRecheckAccess";
 
 /** Open jobs for the handyman's approved trades. */
 export function AvailableList() {
@@ -17,6 +18,8 @@ export function AvailableList() {
     useCallback((signal: AbortSignal) => handymanJobsApi.available(getAccessToken(), signal), [getAccessToken]),
     () => JOB_POLL_MS,
   );
+
+  useRecheckAccess(state.status === "error" ? state.error : undefined);
 
   if (state.status === "loading") return <AppText tone="textMuted">Loading open jobs…</AppText>;
   if (state.status === "error") {

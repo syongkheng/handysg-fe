@@ -2,19 +2,22 @@ import { usePathname } from "expo-router";
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import { usePolling } from "@/hooks/usePolling";
+import { handymanAccess } from "./access";
 import { useHandymanApplications } from "./useHandymanApplications";
 
 /** How often to ask while an application is waiting for review. */
 export const PENDING_POLL_MS = 30_000;
 
 /**
- * True once we know the signed-in customer has at least one approved trade. For the tab bar, which
+ * True once we know the signed-in customer has Work to see: an approved trade, or an expired one
+ * (they may still hold jobs), and no suspension. For the tab bar, which
  * stays on screen: staff approve elsewhere, so until it's true this asks again on every change of
  * page, on coming back to the app, and every so often while an application is pending.
  */
 export function useIsApprovedHandyman(): boolean {
   const state = useHandymanApplications();
-  const approved = state.status === "done" && state.applications.some((a) => a.status === "APPROVED");
+  const access = state.status === "done" ? handymanAccess(state.applications) : "none";
+  const approved = access === "approved" || access === "lapsed";
   const pending = state.status === "done" && state.applications.some((a) => a.status === "PENDING");
   const { refresh } = state;
 

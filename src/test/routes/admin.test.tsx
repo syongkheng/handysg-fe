@@ -33,7 +33,9 @@ const ROW: AdminApplication = {
   hasDocument: true,
   rejectReason: null,
   reviewedAt: null,
+  expiresOn: null,
   applicant: { id: "user0001", username: "tan_ah_kow" },
+  suspended: false,
 };
 const row = (over: Partial<AdminApplication> = {}): AdminApplication => ({ ...ROW, ...over });
 const PDF: LicenceDocument = { url: "/files/tok1.sig", mime: "application/pdf", size: 340_000, expiresInSeconds: 300 };
@@ -42,6 +44,8 @@ const DETAIL: AdminApplicationDetail = {
   ...ROW,
   applicant: { ...ROW.applicant, email: "tan@example.test" },
   profileStatus: "PENDING_REVIEW",
+  suspendedAt: null,
+  suspendReason: null,
   document: PDF,
   realName: "Tan Ah Kow",
 };
@@ -187,7 +191,8 @@ describe("/admin", () => {
     expect(await screen.findByText(shown)).toBeOnTheScreen();
     expect(screen.queryByText("tan_ah_kow")).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-    expect(screen.queryByRole("radio")).toBeNull();
+    // The status filter goes with the list; only the section chips are left.
+    expect(screen.queryByRole("radio", { name: "Approved" })).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Home" }));
     await fireEvent.press(screen.getByRole("button", { name: "Admin" }));
     expect(admin.applications).toHaveBeenCalledTimes(2);
@@ -257,7 +262,7 @@ describe("/admin/[id]", () => {
     fact("Date reviewed", "4 Dec 2026, 10:00am");
     fact("Rejection reason", "Too blurry");
     expect(screen.getByText("Rejected")).toBeOnTheScreen();
-    expect(screen.getByText("Profile suspended")).toBeOnTheScreen();
+    expect(screen.getByText("This handyman is suspended")).toBeOnTheScreen();
     expect(screen.getByText("PDF · 332 KB")).toBeOnTheScreen();
   });
 
@@ -396,8 +401,16 @@ describe("reviewing", () => {
     await fireEvent.press(button(name));
   }
   const nameTick = () => screen.getByRole("checkbox", { name: "The full name matches the licence" });
+  const YEAR = String(new Date().getFullYear() + 2);
+  async function typeExpiry(day = "5", month = "3", year = YEAR) {
+    await fireEvent.changeText(screen.getByLabelText("Day"), day);
+    await fireEvent.changeText(screen.getByLabelText("Month"), month);
+    await fireEvent.changeText(screen.getByLabelText("Year"), year);
+  }
   async function askToApprove() {
     await fireEvent.press(approveCard());
+    // Typed once: it stays while switching between the two decisions.
+    await typeExpiry();
     await fireEvent.press(nameTick());
     await fireEvent.press(button("Approve application"));
   }
@@ -411,10 +424,10 @@ describe("reviewing", () => {
     await openDetail();
     admin.approve.mockResolvedValue(APPROVED);
     await askToApprove();
-    expect(screen.getByText("tan_ah_kow will be approved as a plumber. This can’t be undone in the app.")).toBeOnTheScreen();
+    expect(screen.getByText(`tan_ah_kow will be approved as a plumber, with a licence valid until 5 March ${YEAR}. This can’t be undone in the app.`)).toBeOnTheScreen();
     expect(admin.approve).not.toHaveBeenCalled();
     await confirm("Yes, approve");
-    expect(admin.approve).toHaveBeenCalledWith("Ap12abCD", "access-1", true);
+    expect(admin.approve).toHaveBeenCalledWith("Ap12abCD", "access-1", true, `${YEAR}-03-05`);
     expect(screen.getByText("Application approved")).toBeOnTheScreen();
     expect(screen.getByText("Approved")).toBeOnTheScreen();
     fact("Email", "tan@example.test");
@@ -442,6 +455,29 @@ describe("reviewing", () => {
     expect(button("Approve application")).toBeDisabled();
   });
 
+  it.each([
+    ["nothing typed", "", "", "", "Please enter the full expiry date from the licence."],
+    ["a day that doesn’t exist", "31", "2", "2099", "That date doesn’t seem to exist. Please check the day, month and year."],
+    ["a date gone by", "1", "1", "2020", "That date has passed, so this licence has expired. Reject it and ask for a current one."],
+    ["a mistyped year", "1", "1", "2099", "That’s more than 10 years away. Please check the year."],
+  ])("won't approve a licence with %s as its expiry date", async (_what, day, month, year, message) => {
+    await openDetail();
+    await fireEvent.press(approveCard());
+    await typeExpiry(day, month, year);
+    await fireEvent.press(nameTick());
+    await fireEvent.press(button("Approve application"));
+    expect(screen.getByText(message)).toBeOnTheScreen();
+    expect(screen.queryByText("Approve this application?")).toBeNull();
+  });
+
+  it("shows a refused expiry date under the field", async () => {
+    await openDetail();
+    admin.approve.mockRejectedValue(new ApiError(400, "invalid_request_expiresOn", "x", "expiresOn", "range"));
+    await askToApprove();
+    await confirm("Yes, approve");
+    expect(screen.getByText("HandySG couldn’t accept that date. Please check it against the licence.")).toBeOnTheScreen();
+  });
+
   it("asks for no tick for a locksmith", async () => {
     await openDetail({ trade: "LOCKSMITH", licenceType: "NONE", licenceNo: null, hasDocument: false, document: null });
     admin.approve.mockResolvedValue(APPROVED);
@@ -449,7 +485,7 @@ describe("reviewing", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
     await fireEvent.press(button("Approve application"));
     await confirm("Yes, approve");
-    expect(admin.approve).toHaveBeenCalledWith("Ap12abCD", "access-1", false);
+    expect(admin.approve).toHaveBeenCalledWith("Ap12abCD", "access-1", false, undefined);
   });
 
   it.each([
@@ -500,7 +536,7 @@ describe("reviewing", () => {
     await arm();
     expect(button(name)).toBeEnabled();
     // Cancel needs no wait, and the next opening waits again.
-    await fireEvent.press(button("Cancel"));
+    await fireEvent.press(button(decision === "approve" ? "Go back and check" : "Cancel"));
     await fireEvent.press(button(decision === "approve" ? "Approve application" : "Reject application"));
     await fireEvent.press(button(name));
     expect(admin[decision]).not.toHaveBeenCalled();

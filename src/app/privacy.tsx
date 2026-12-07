@@ -7,5 +7,6 @@ export default function PrivacyScreen() {
   // Breadcrumb: opened from the Data Usage Guide's link, or from settings. Only known values are shown.
   const { from } = useLocalSearchParams<{ from?: string }>();
   const settings = useSettingsParent();
-  return <LegalPage document="privacy" {...settings} parent={from === "data-usage" ? "Data Usage Guide" : settings.parent} />;
+  const back = from === "data-usage" ? ({ parent: "Data Usage Guide", fallbackHref: "/data-usage" } as const) : settings;
+  return <LegalPage document="privacy" {...back} />;
 }

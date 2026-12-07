@@ -9,7 +9,7 @@ import { SettingsGroup } from "@/features/settings/SettingsGroup";
 import { space } from "@/theme";
 import { APPLICATION_STATUS } from "./applicationStatus";
 import { openTrades } from "./applyRules";
-import { ApprovedTradeBadge } from "./ApprovedTradeBadge";
+import { ApprovedTradeBadge, SuspendedBadge } from "./ApprovedTradeBadge";
 import { useHandymanApplications } from "./useHandymanApplications";
 
 /**
@@ -28,11 +28,15 @@ export function HandymanProfileRows() {
   const open = () => requireAuth("apply to be a handyman", () => router.push("/handyman"));
   const applications = state.status === "done" ? state.applications : [];
   const inOrder = TRADES.flatMap((trade) => applications.filter((a) => a.trade === trade.id).map((a) => ({ trade, status: a.status })));
+  const suspended = applications.some((a) => a.suspended);
   const approved = inOrder.filter((a) => a.status === "APPROVED");
   const others = inOrder.filter((a) => a.status !== "APPROVED");
 
   let rows: ReactNode;
-  if (others.length > 0) {
+  // One badge says it all, and opens the reason.
+  if (suspended) {
+    rows = null;
+  } else if (others.length > 0) {
     rows = others.map(({ trade, status }) => <LinkRow key={trade.id} label={`${trade.name} application`} value={APPLICATION_STATUS[status].label} onPress={open} />);
   } else if (approved.length > 0) {
     rows = openTrades(applications).length > 0 ? <LinkRow label="Apply for another trade" onPress={open} /> : null;
@@ -45,7 +49,11 @@ export function HandymanProfileRows() {
 
   return (
     <>
-      {approved.length > 0 ? (
+      {suspended ? (
+        <View style={{ flexDirection: "row", marginVertical: -space[2] }}>
+          <SuspendedBadge onPress={open} />
+        </View>
+      ) : approved.length > 0 ? (
         // No row gap: each badge's 44px box already spaces wrapped lines. The negative margin takes
         // back some of that invisible padding, so the badges sit close under the name.
         <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space[2], marginVertical: -space[2] }}>

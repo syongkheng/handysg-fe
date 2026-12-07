@@ -5,6 +5,7 @@ import { handymanApi } from "@/api/handyman";
 import { handymanJobsApi } from "@/api/handymanJobs";
 import { jobsApi, type JobStatus } from "@/api/jobs";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
+import { handymanAccess } from "@/features/handyman/access";
 import { isFinished } from "@/features/jobs/jobFormat";
 
 export interface UnfinishedJobs {
@@ -46,13 +47,14 @@ export function useUnfinishedJobs(): UnfinishedJobs | undefined {
         const applications = await handymanApi.applications(getAccessToken(), controller.signal);
         // Never applied: can't hold a job.
         if (applications.length === 0) return 0;
-        // The job list is only open to approved handymen, but someone whose approval has lapsed may
-        // still hold jobs: unknown, not none.
-        if (!applications.some((a) => a.status === "APPROVED")) return undefined;
+        // The job list is only open to handymen approved now or before, and not suspended; anyone
+        // else may still hold jobs: unknown, not none.
+        const access = handymanAccess(applications);
+        if (access === "suspended" || access === "none") return undefined;
         try {
           return unfinished(await handymanJobsApi.list(getAccessToken(), controller.signal));
         } catch (e) {
-          if (isForbidden(e)) return undefined; // suspended, or the licence has run out
+          if (isForbidden(e)) return undefined; // suspended meanwhile
           throw e;
         }
       };

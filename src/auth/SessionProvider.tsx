@@ -24,6 +24,8 @@ export type Session = { status: "guest" } | { status: "signedIn"; user: SessionU
 interface SessionActions {
   /** After the email code is verified: keep the tokens and switch to signed in. */
   signIn: (tokens: AuthTokens) => Promise<void>;
+  /** Swaps in new tokens for the same log-in (the server issues them when the password changes). */
+  renewTokens: (tokens: AuthTokens) => Promise<void>;
   /** Ends this device's session on the server (best effort) and forgets the tokens. */
   signOut: () => Promise<void>;
   /** The current access token, for authenticated API calls. Null when signed out. */
@@ -35,7 +37,7 @@ interface SessionActions {
 const GUEST: Session = { status: "guest" };
 const SessionContext = createContext<Session>(GUEST);
 const noop = async () => {};
-const ActionsContext = createContext<SessionActions>({ signIn: noop, signOut: noop, getAccessToken: () => null, updateUser: () => {} });
+const ActionsContext = createContext<SessionActions>({ signIn: noop, renewTokens: noop, signOut: noop, getAccessToken: () => null, updateUser: () => {} });
 
 const toSessionUser = (u: ApiUser): SessionUser => ({ publicId: u.id, username: u.username, type: u.type, ageStatus: u.ageStatus });
 
@@ -156,7 +158,7 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
   }, []);
 
   const actions = useMemo<SessionActions>(
-    () => ({ signIn: (tokens) => apply(tokens), signOut, getAccessToken: () => accessToken.current, updateUser }),
+    () => ({ signIn: (tokens) => apply(tokens), renewTokens: (tokens) => apply(tokens, true), signOut, getAccessToken: () => accessToken.current, updateUser }),
     [apply, signOut, updateUser],
   );
 

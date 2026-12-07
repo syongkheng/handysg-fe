@@ -57,6 +57,9 @@ export default function ProfileScreen() {
       <SettingsGroup title="Addresses">
         <LinkRow label="Your addresses" value={addressCount} href="/addresses" />
       </SettingsGroup>
+      <SettingsGroup title="Security">
+        <LinkRow label="Change password" href="/account/password" />
+      </SettingsGroup>
       <SettingsGroup title="Your data">
         <LinkRow label="Export my data" href="/account/export" />
         <LinkRow label="Delete account" href="/account/delete" tone="danger" />

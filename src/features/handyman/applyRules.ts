@@ -13,6 +13,7 @@ export const LICENCE_BY_TRADE: Record<TradeId, LicenceType> = { PLUMBER: "PUB", 
  * for, or the server says they may apply again.
  */
 export function closedReason(applications: readonly HandymanApplication[], trade: TradeId): string | undefined {
+  if (applications.some((a) => a.suspended)) return "Not available while your handyman access is suspended";
   const a = applications.find((x) => x.trade === trade);
   if (!a || a.canReapply) return undefined;
   if (a.status === "PENDING") return "Application already in progress";

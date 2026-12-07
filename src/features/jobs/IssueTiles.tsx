@@ -85,6 +85,7 @@ function IssueTile({ trade, label, icon, picked, onPress }: { trade: Trade; labe
     <Pressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked: picked }}
+      aria-checked={picked}
       accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => ({

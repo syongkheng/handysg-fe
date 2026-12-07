@@ -40,7 +40,11 @@ export type JobEventType =
   | "CANCELLED"
   | "RELEASED"
   | "EXPIRED"
-  | "PASSED";
+  | "PASSED"
+  | "TIME_PROPOSED"
+  | "TIME_ACCEPTED"
+  | "TIME_DECLINED"
+  | "TIME_WITHDRAWN";
 
 /** One step in a job's history, oldest first. */
 export interface JobEvent {
@@ -57,6 +61,40 @@ export interface Cancellation {
   reasonCode: string | null;
 }
 
+/** A photo on a job. The link needs no log-in, works for a few minutes and changes on every read: never log it. */
+export interface JobPhoto {
+  id: string;
+  /** A path on the API. */
+  url: string;
+  mime: "image/jpeg" | "image/png";
+  expiresInSeconds: number;
+}
+
+/** How someone has been rated: never any single rating. */
+export interface Rating {
+  /** To one decimal; null while there are none. */
+  average: number | null;
+  count: number;
+}
+
+/** A new day and time one side has proposed and the other hasn't answered. */
+export interface TimeChange {
+  id: string;
+  proposedBy: "CUSTOMER" | "HANDYMAN";
+  scheduledDate: string;
+  timeSlot: TimeSlot;
+  createdAt: string;
+}
+
+export interface NewTime {
+  scheduledDate: string;
+  timeSlot: TimeSlot;
+}
+
+export type TimeChangeAnswer = "accept" | "decline" | "withdraw";
+
+export type TimeChangeAction = "PROPOSE_TIME" | "ACCEPT_TIME" | "DECLINE_TIME" | "WITHDRAW_TIME";
+
 /** The handyman who accepted, as the customer sees them. */
 export interface JobHandyman {
   /** Null once their account is deleted. */
@@ -70,9 +108,13 @@ export interface JobHandyman {
   /** HandySG staff matched the full name to the licence. Always false for locksmiths. */
   nameChecked: boolean;
   jobsCompleted: number;
+  /** As rated by customers. */
+  rating: Rating;
+  /** False when an unfinished job's handyman can no longer act on it (suspended, account gone, licence lapsed). */
+  available: boolean;
 }
 
-export type CustomerAction = "EDIT" | "CANCEL" | "APPROVE_QUOTE" | "DECLINE_QUOTE" | "CONFIRM_DONE" | "NOT_DONE";
+export type CustomerAction = "EDIT" | "CANCEL" | "APPROVE_QUOTE" | "DECLINE_QUOTE" | "CONFIRM_DONE" | "NOT_DONE" | "RATE" | TimeChangeAction;
 
 export type CancelReason = "CHANGED_PLANS" | "FOUND_SOMEONE_ELSE" | "HANDYMAN_LATE" | "QUOTE_NOT_RIGHT" | "OTHER";
 
@@ -90,6 +132,8 @@ export interface JobOptions {
   dates: { date: string; timeSlots: TimeSlot[] }[];
   descriptionMin: number;
   descriptionMax: number;
+  maxPhotos: number;
+  photoMaxBytes: number;
 }
 
 export interface PostJobInput {
@@ -141,6 +185,18 @@ export interface CustomerJob {
   events: JobEvent[];
   /** What the customer can do now. The server decides; the app only shows these. */
   actions: CustomerAction[];
+  unreadMessages: number;
+  /** A message can be sent now. */
+  canMessage: boolean;
+  /** I have a problem report on this job that HandySG hasn't resolved. */
+  reportOpen: boolean;
+  /** The stars I gave the other side on this job. */
+  myRating: number | null;
+  photoCount: number;
+  /** Filled on one job (and action answers); empty in lists. */
+  photos: JobPhoto[];
+  /** The proposed new time waiting for an answer. */
+  timeChange: TimeChange | null;
 }
 
 const jobPath = (id: string, action: string) => `/jobs/${encodeURIComponent(id)}/${action}`;
@@ -159,5 +215,18 @@ export const jobsApi = {
   declineQuote: (id: string, quoteId: string, token: string | null) => api.post<CustomerJob>(jobPath(id, "quote/decline"), { quoteId }, { token }),
   confirmDone: (id: string, token: string | null) => api.post<CustomerJob>(jobPath(id, "confirm-done"), undefined, { token }),
   notDone: (id: string, note: string, token: string | null) => api.post<CustomerJob>(jobPath(id, "not-done"), { note }, { token }),
+  /** Once, on a completed job; it can't be changed. 409 "already_rated" or "rating_closed". */
+  rate: (id: string, stars: number, token: string | null) => api.post<CustomerJob>(jobPath(id, "rating"), { stars }, { token }),
+  /** One JPG or PNG, only while the job is open. Not safe to repeat blindly: after a lost reply, reload the job first. */
+  addPhoto: (id: string, photo: Blob, token: string | null) => {
+    const form = new FormData();
+    form.append("photo", photo);
+    return api.post<CustomerJob>(jobPath(id, "photos"), form, { token });
+  },
+  removePhoto: (id: string, photoId: string, token: string | null) => api.delete<CustomerJob>(jobPath(id, `photos/${encodeURIComponent(photoId)}`), { token }),
+  /** A new proposal replaces the pending one. 409 "job_started" or "job_state_changed". */
+  proposeTime: (id: string, when: NewTime, token: string | null) => api.post<CustomerJob>(jobPath(id, "time-change"), when, { token }),
+  /** 409 "proposal_changed", or "time_unavailable" when accepting a window that has ended. */
+  answerTime: (id: string, answer: TimeChangeAnswer, proposalId: string, token: string | null) => api.post<CustomerJob>(jobPath(id, `time-change/${answer}`), { proposalId }, { token }),
   get: (id: string, token: string | null, signal?: AbortSignal) => api.get<CustomerJob>(`/jobs/${encodeURIComponent(id)}`, { token, signal }),
 };

@@ -145,9 +145,10 @@ export function jobStageLabel(job: Parameters<typeof jobStepIndex>[0]): string {
   return job.status === "CANCELLED" ? `Stopped at step ${i + 1} · ${JOB_STEPS[i]}` : `Step ${i + 1} of ${JOB_STEPS.length} · ${JOB_STEPS[i]}`;
 }
 
-/** 100 → "S$1.00", 3050 → "S$30.50". */
+/** 100 → "S$1.00", 1000000 → "S$10,000.00". Grouped by hand: not every device's number formatting can. */
 export function formatFee(cents: number): string {
-  return `S$${(cents / 100).toFixed(2)}`;
+  const [dollars, fraction] = (cents / 100).toFixed(2).split(".");
+  return `S$${dollars.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${fraction}`;
 }
 
 export function tradeName(id: TradeId): string {
@@ -160,6 +161,8 @@ export function whenLabel(job: Pick<CustomerJob, "urgency" | "scheduledDate" | "
   const day = job.scheduledDate ? dayLabel(job.scheduledDate, now) : "Scheduled";
   return job.timeSlot ? `${day}, ${TIME_SLOT_LABELS[job.timeSlot]}` : day;
 }
+
+export const photoCountText = (n: number) => `${n} ${n === 1 ? "photo" : "photos"}`;
 
 /** The job's first line, shortened, as its title in lists. */
 export function jobTitle(description: string, max = 60): string {
@@ -214,6 +217,8 @@ export function cancellationMessage(job: Pick<JobProgress, "trade" | "cancellati
   const mine = side === "HANDYMAN";
   const by = job.cancellation?.by;
   switch (job.cancellation?.reasonCode) {
+    case "ADMIN_CLOSED":
+      return "HandySG staff closed this job.";
     case "EXPIRED":
       return mine ? "No one accepted this job in time." : "No one accepted in time. Post it again when you’re ready.";
     case "CUSTOMER_NOT_HOME":

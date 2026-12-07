@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from "react";
 import { View, type ScrollViewInstance } from "react-native";
 import { ApiError } from "@/api/ApiError";
@@ -7,24 +7,33 @@ import { useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, BottomBar, Button, FilterChips, Screen } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { authErrorMessage } from "@/features/auth/authErrors";
+import { ReportEntry } from "@/features/report/ReportEntry";
 import { Notice } from "@/features/auth/Notice";
+import { ProposeTime } from "@/features/jobs/ProposeTime";
+import { RatingSection } from "@/features/jobs/RatingSection";
 import { StaleNote } from "@/features/jobs/StaleNote";
+import { TimeProposal } from "@/features/jobs/TimeProposal";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { AssignedJob } from "@/features/work/AssignedJob";
+import { HeldJobs } from "@/features/work/HeldJobs";
 import { GiveUpPanel } from "@/features/work/GiveUpPanel";
 import { PreviewJob } from "@/features/work/PreviewJob";
 import { QuoteForm } from "@/features/work/QuoteForm";
 import { confirmCopy, nextStep, STEP_LABEL, type ConfirmedAction } from "@/features/work/stepActions";
+import { useRecheckAccess } from "@/features/work/useRecheckAccess";
 import { WorkGate } from "@/features/work/WorkGate";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { isFinished } from "@/features/jobs/jobFormat";
+import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
+import { useGoBack } from "@/hooks/useGoBack";
 import { space } from "@/theme";
 
 function JobFrame({ children, footer, scrollRef }: { children: ReactNode; footer?: ReactNode; scrollRef?: Ref<ScrollViewInstance> }) {
+  const from = useOpenedFrom("Work", "/work");
   return (
     <Screen
       scrollRef={scrollRef}
-      header={<AppBar title="Job" parent="Work" fallbackHref="/work" />}
+      header={<AppBar title="Job" {...from} />}
       gap={space[6]}
       edges={footer ? ["left", "right"] : undefined}
       footer={footer}
@@ -42,7 +51,8 @@ const frame = (content: ReactNode, footer?: ReactNode) => <JobFrame footer={foot
 export default function WorkJobScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    <WorkGate frame={frame}>
+    // Suspended, they still see where it stands, any reason staff gave, and can report it.
+    <WorkGate frame={frame} whenSuspended={<HeldJobs key={id} only={id ?? ""} />}>
       <WorkJob key={id} id={id ?? ""} />
     </WorkGate>
   );
@@ -64,19 +74,21 @@ const FAILED: Record<Busy, string> = {
 const ETA_OPTIONS = ETA_MINUTES.map((m) => ({ value: m, label: `${m} min` }));
 
 function WorkJob({ id }: { id: string }) {
-  const router = useRouter();
   const { getAccessToken } = useSessionActions();
   /** Someone else got it as we tried, or we gave it up: nothing left to do here. */
-  const [left, setLeft] = useState<{ title: string; message: string; back: string }>();
+  const [left, setLeft] = useState<{ title: string; message: string; back: string; /** I held it, so I can still report it. */ held?: boolean }>();
   const { state, refresh, reload, apply } = useLiveData(
     useCallback((signal: AbortSignal) => handymanJobsApi.get(id, getAccessToken(), signal), [id, getAccessToken]),
     (job) => (left || isFinished(job.status) ? undefined : JOB_POLL_MS),
   );
+  useRecheckAccess(state.status === "error" ? state.error : undefined);
   const [confirming, setConfirming] = useState<Busy>();
   const [busy, setBusy] = useState<Busy>();
   const [error, setError] = useState<{ title: string; message: string }>();
   const [eta, setEta] = useState<EtaMinutes>();
   const [quoting, setQuoting] = useState(false);
+  const [givingUp, setGivingUp] = useState(false);
+  const [proposing, setProposing] = useState(false);
   /** The quote form was open when the job stopped taking quotes. */
   const [formClosed, setFormClosed] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -88,7 +100,7 @@ function WorkJob({ id }: { id: string }) {
   // Set at once, unlike state: a second tap must never send a second request.
   const inFlight = useRef(false);
 
-  const leave = () => (router.canGoBack() ? router.back() : router.replace("/work"));
+  const leave = useGoBack("/work");
 
   async function run(action: Busy, send: () => Promise<void>) {
     setConfirming(undefined);
@@ -111,6 +123,16 @@ function WorkJob({ id }: { id: string }) {
     }
   }
 
+  /** An action sent from part of the page, which says itself why it failed. */
+  async function act(send: (token: string | null) => Promise<HandymanJob>) {
+    try {
+      apply(await send(getAccessToken()));
+    } catch (e) {
+      if (e instanceof ApiError && (e.httpStatus === 409 || e.httpStatus === 404)) void refresh();
+      throw e;
+    }
+  }
+
   const accept = () => run("accept", async () => apply(await handymanJobsApi.accept(id, getAccessToken())));
   const pass = () =>
     run("pass", async () => {
@@ -121,14 +143,14 @@ function WorkJob({ id }: { id: string }) {
   const giveUp = (reason: ReleaseReason, note?: string) =>
     run("release", async () => {
       await handymanJobsApi.release(id, reason, note, getAccessToken());
-      setLeft({ title: "You gave up this job", message: "It’s back with other handymen. Thanks for letting the customer know.", back: "Go to Work" });
+      setLeft({ title: "You gave up this job", message: "It’s back with other handymen. Thanks for letting the customer know.", back: "Go to Work", held: true });
     });
   const confirmed = (action: ConfirmedAction) =>
     run(action, async () => {
       const token = getAccessToken();
       if (action === "CUSTOMER_NOT_HOME") {
         await handymanJobsApi.release(id, "CUSTOMER_NOT_HOME", undefined, token);
-        setLeft({ title: "Job closed", message: "You closed it because no one was home. The customer is told why.", back: "Go to Work" });
+        setLeft({ title: "Job closed", message: "You closed it because no one was home. The customer is told why.", back: "Go to Work", held: true });
       } else if (action === "ON_THE_WAY") apply(await handymanJobsApi.onTheWay(id, eta, token));
       else if (action === "ARRIVED") apply(await handymanJobsApi.arrived(id, token));
       else if (action === "START") apply(await handymanJobsApi.start(id, token));
@@ -142,6 +164,7 @@ function WorkJob({ id }: { id: string }) {
           {left.message}
         </Notice>
         <Button label={left.back} onPress={leave} />
+        {left.held ? <ReportEntry side="HANDYMAN" jobId={id} reported={false} /> : null}
       </>,
     );
   }
@@ -181,7 +204,11 @@ function WorkJob({ id }: { id: string }) {
   }
   // A question about something the job no longer allows is dropped, not saved for later.
   if (confirming && confirming !== "accept" && confirming !== "pass" && confirming !== "release" && !job.actions.includes(confirming)) setConfirming(undefined);
+  if (givingUp && !job.actions.includes("RELEASE")) setGivingUp(false);
+  if (proposing && !job.actions.includes("PROPOSE_TIME")) setProposing(false);
   const startQuote = () => {
+    setGivingUp(false);
+    setProposing(false);
     setQuoting(true);
     setFormClosed(false);
     setError(undefined);
@@ -194,7 +221,8 @@ function WorkJob({ id }: { id: string }) {
     const step = nextStep(job.actions);
     // With nothing to do on the visit and no quote yet, quoting is the page's main action.
     const quoteFirst = !step && canQuote && !job.quote;
-    const bar = !quoting && (!!step || quoteFirst);
+    // While giving up, the page's main action is put away: one thing to decide at a time.
+    const bar = !quoting && !givingUp && !proposing && (!!step || quoteFirst);
     const asking = confirming && confirming !== "accept" && confirming !== "pass" && confirming !== "release" ? confirming : undefined;
     const copy = asking ? confirmCopy(asking, eta) : undefined;
     const content = (
@@ -205,28 +233,50 @@ function WorkJob({ id }: { id: string }) {
             Your quote form was closed, as this job can’t take a quote now.
           </Notice>
         ) : null}
-        {bar ? null : failure}
+        {bar || givingUp ? null : failure}
         {quoting ? (
           <QuoteForm
             job={job}
             onClose={() => setQuoting(false)}
             onSend={async (input) => {
-              try {
-                apply(await handymanJobsApi.quote(id, input, getAccessToken()));
-                setQuoting(false);
-              } catch (e) {
-                if (e instanceof ApiError && (e.httpStatus === 409 || e.httpStatus === 404)) void refresh();
-                throw e;
-              }
+              await act((token) => handymanJobsApi.quote(id, input, token));
+              setQuoting(false);
             }}
           />
         ) : null}
-        <AssignedJob job={job} />
+        <AssignedJob
+          job={job}
+          refresh={() => void refresh()}
+          whenActions={
+            isFinished(job.status) || quoting ? null : (
+              <ProposeTime
+                job={job}
+                other="the customer"
+                open={proposing}
+                onOpenChange={(open) => {
+                  setProposing(open);
+                  if (open) setGivingUp(false);
+                }}
+                onPropose={(when) => act((token) => handymanJobsApi.proposeTime(id, when, token))}
+              />
+            )
+          }
+        >
+          <TimeProposal job={job} side="HANDYMAN" other="the customer" onAnswer={(answer, proposalId) => act((token) => handymanJobsApi.answerTime(id, answer, proposalId, token))} />
+          <RatingSection who="the customer" myRating={job.myRating} canRate={job.actions.includes("RATE")} onRate={(stars) => act((token) => handymanJobsApi.rate(id, stars, token))} />
+        </AssignedJob>
         {!quoting && canQuote && !quoteFirst ? <Button label={job.quote ? "Revise quote" : "Send a quote"} variant="secondary" onPress={startQuote} disabled={!!busy} /> : null}
         {!quoting && job.actions.includes("CUSTOMER_NOT_HOME") ? (
           <Button label="Customer not home" variant="warning" onPress={() => setConfirming("CUSTOMER_NOT_HOME")} disabled={!!busy} loading={busy === "CUSTOMER_NOT_HOME"} />
         ) : null}
-        {!quoting && job.actions.includes("RELEASE") ? <GiveUpPanel busy={!!busy} onGiveUp={(reason, note) => void giveUp(reason, note)} /> : null}
+        {givingUp ? failure : null}
+        {!quoting && job.actions.includes("RELEASE") ? <GiveUpPanel
+          open={givingUp}
+          onOpenChange={(open) => {
+            setGivingUp(open);
+            if (open) setProposing(false);
+          }} busy={!!busy} onGiveUp={(reason, note) => void giveUp(reason, note)} /> : null}
+        {quoting ? null : <ReportEntry side="HANDYMAN" jobId={job.id} reported={job.reportOpen} />}
         <DangerDialog
           visible={!!asking}
           tone={copy?.tone}

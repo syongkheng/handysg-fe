@@ -1,6 +1,6 @@
 import { api } from "./client";
 import type { SgAddress } from "./auth";
-import type { Cancellation, JobEvent, JobStatus, JobUrgency, Quote, TimeSlot, VisitStatus } from "./jobs";
+import type { Cancellation, JobEvent, JobPhoto, JobStatus, JobUrgency, NewTime, Quote, Rating, TimeChange, TimeChangeAction, TimeChangeAnswer, TimeSlot, VisitStatus } from "./jobs";
 import type { TradeId } from "@/features/home/trades";
 
 /** An open job a handyman could take: no address, no customer, contact details hidden in the text. */
@@ -14,11 +14,16 @@ export interface AvailableJob {
   postalSector: string;
   /** The district, "Singapore" if unknown. */
   area: string;
+  district: number | null;
+  /** In one of my preferred districts (false while I've chosen none). */
+  preferred: boolean;
   callOutFeeCents: number;
   openSince: string;
+  /** How many photos the customer added. They can be seen only once the job is mine. */
+  photoCount: number;
 }
 
-export type HandymanAction = "ACCEPT" | "PASS" | "SEND_QUOTE" | "ON_THE_WAY" | "ARRIVED" | "START" | "DONE" | "RELEASE" | "CUSTOMER_NOT_HOME";
+export type HandymanAction = "ACCEPT" | "PASS" | "SEND_QUOTE" | "ON_THE_WAY" | "ARRIVED" | "START" | "DONE" | "RELEASE" | "CUSTOMER_NOT_HOME" | "RATE" | TimeChangeAction;
 
 /** A job as the handyman sees it: one they hold, or a preview of an open one. */
 export interface HandymanJob extends AvailableJob {
@@ -29,7 +34,7 @@ export interface HandymanJob extends AvailableJob {
   statusChangedAt: string;
   acceptedAt: string | null;
   /** Both only while the job is mine and unfinished. */
-  customer: { username: string | null } | null;
+  customer: { username: string | null; rating: Rating } | null;
   address: SgAddress | null;
   quote: Quote | null;
   approvedQuote: Quote | null;
@@ -37,6 +42,29 @@ export interface HandymanJob extends AvailableJob {
   events: JobEvent[];
   /** What I can do now. The server decides; the app only shows these. */
   actions: HandymanAction[];
+  /** Mine and unfinished, but I no longer hold a usable licence for its trade. */
+  approvalLapsed: boolean;
+  unreadMessages: number;
+  canMessage: boolean;
+  /** I have a problem report on this job that HandySG hasn't resolved. */
+  reportOpen: boolean;
+  /** The stars I gave the customer on this job. */
+  myRating: number | null;
+  /** Only on one job (and action answers) that's mine, until it's marked done. */
+  photos: JobPhoto[];
+  /** The proposed new time waiting for an answer. */
+  timeChange: TimeChange | null;
+}
+
+/** A job still on me, or one staff closed: all a suspended handyman can see. Never an address, description or customer. */
+export interface HeldJob {
+  id: string;
+  trade: TradeId;
+  status: JobStatus;
+  statusChangedAt: string;
+  reportOpen: boolean;
+  /** Set once staff closed it. `reason` is null if since removed. */
+  staffClose: { reason: string | null; at: string } | null;
 }
 
 export interface AvailableJobs {
@@ -66,6 +94,8 @@ export const handymanJobsApi = {
   /** Jobs I hold or held: active first, then past. */
   list: (token: string | null, signal?: AbortSignal) => api.get<HandymanJob[]>("/handyman/jobs", { token, signal }),
   get: (id: string, token: string | null, signal?: AbortSignal) => api.get<HandymanJob>(path(id), { token, signal }),
+  /** Unfinished jobs on me and ones staff closed, latest first. Works while suspended. */
+  held: (token: string | null, signal?: AbortSignal) => api.get<HeldJob[]>("/handyman/jobs/held", { token, signal }),
   /** 409 "job_taken", "job_unavailable" or "too_many_active_jobs". */
   accept: (id: string, token: string | null) => api.post<HandymanJob>(path(id, "accept"), undefined, { token }),
   /** Hides an open job from me for good. */
@@ -75,6 +105,10 @@ export const handymanJobsApi = {
   arrived: (id: string, token: string | null) => api.post<HandymanJob>(path(id, "arrived"), undefined, { token }),
   start: (id: string, token: string | null) => api.post<HandymanJob>(path(id, "start"), undefined, { token }),
   done: (id: string, token: string | null) => api.post<HandymanJob>(path(id, "done"), undefined, { token }),
+  /** Once, on a completed job; it can't be changed. 409 "already_rated" or "rating_closed". */
+  rate: (id: string, stars: number, token: string | null) => api.post<HandymanJob>(path(id, "rating"), { stars }, { token }),
+  proposeTime: (id: string, when: NewTime, token: string | null) => api.post<HandymanJob>(path(id, "time-change"), when, { token }),
+  answerTime: (id: string, answer: TimeChangeAnswer, proposalId: string, token: string | null) => api.post<HandymanJob>(path(id, `time-change/${answer}`), { proposalId }, { token }),
   /** Gives the job up before work starts. "CUSTOMER_NOT_HOME" (once arrived) cancels it instead of reopening it. */
   release: (id: string, reasonCode: ReleaseReason, note: string | undefined, token: string | null) =>
     api.post<{ released: true }>(path(id, "release"), { reasonCode, ...(note ? { note } : {}) }, { token }),
