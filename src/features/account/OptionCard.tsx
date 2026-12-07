@@ -8,7 +8,8 @@ import { radius, size, space, useTheme } from "@/theme";
  * border on primary-subtle. Used as a radio inside a radiogroup. `trailing` goes on the right, e.g. an
  * edit pencil (its own button, separate from selecting the card). `disabled` blocks choosing it and
  * greys it out (muted fill and text, dashed border); the hint should then say why, unless that's
- * obvious, as while the form is being sent.
+ * obvious, as while the form is being sent. `fill` makes the card grow to its parent's height: set it
+ * on cards side by side in a row, so they match in height when one hint wraps.
  */
 export function OptionCard({
   title,
@@ -17,6 +18,7 @@ export function OptionCard({
   onPress,
   trailing,
   disabled = false,
+  fill = false,
 }: {
   title: string;
   hint: string;
@@ -24,6 +26,7 @@ export function OptionCard({
   onPress: () => void;
   trailing?: ReactNode;
   disabled?: boolean;
+  fill?: boolean;
 }) {
   const { color } = useTheme();
   // A selected card stays recognisable when disabled: its thicker border and dot, in grey.
@@ -39,6 +42,7 @@ export function OptionCard({
       onPress={onPress}
       style={{
         minHeight: size.tapTarget,
+        flexGrow: fill ? 1 : undefined,
         flexDirection: "row",
         gap: space[3],
         padding: space[4],

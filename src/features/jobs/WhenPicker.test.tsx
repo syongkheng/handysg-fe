@@ -1,4 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import type { JobOptions } from "@/api/jobs";
 import { renderWithTheme } from "@/test/render";
 import { WhenPicker, type WhenValue } from "./WhenPicker";
@@ -23,6 +24,15 @@ const render = (value: WhenValue, extra: Partial<Parameters<typeof WhenPicker>[0
 };
 
 describe("WhenPicker", () => {
+  it("side-by-side cards and time chips fill their row, day chips don't", async () => {
+    await render({ urgency: "SCHEDULED", date: "2030-01-08" });
+    const grow = (name: string | RegExp) => StyleSheet.flatten(screen.getByRole("radio", { name }).props.style).flexGrow;
+    expect(grow(/^Urgent · now/)).toBe(1);
+    expect(grow(/^Schedule/)).toBe(1);
+    for (const label of ["9am – 12pm", "12pm – 3pm", "3pm – 6pm"]) expect(grow(label)).toBe(1);
+    expect(grow("Tue 8 Jan")).toBeUndefined();
+  });
+
   it("urgent: shows the urgent note and no day or time rows", async () => {
     await render({ urgency: "URGENT" });
     expect(screen.getByRole("radio", { name: /^Urgent · now/ })).toBeChecked();

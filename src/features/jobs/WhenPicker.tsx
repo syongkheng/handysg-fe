@@ -15,7 +15,7 @@ export interface WhenValue {
 /**
  * "When?": Urgent now, or Schedule for a day (from today up to the bookable limit, as a row of day
  * chips you can swipe) and a time window, each row under a small overline label. Time chips are
- * always one line, so they're all the same height; a window that's too soon today is disabled
+ * one line (and `fill` keeps them level if a label wraps); a window that's too soon today is disabled
  * (muted, dashed) and one line under the row explains why. Used when posting a job and when editing one.
  */
 export function WhenPicker({
@@ -49,13 +49,14 @@ export function WhenPicker({
       {scheduledOnly ? null : (
         <View accessibilityRole="radiogroup" accessibilityLabel="When" style={{ flexDirection: "row", gap: space[3] }}>
           <View style={{ flex: 1 }}>
-            <OptionCard title="Urgent · now" hint="As soon as possible" selected={value.urgency === "URGENT"} onPress={() => onChange({ urgency: "URGENT" })} />
+            <OptionCard title="Urgent · now" hint="As soon as possible" selected={value.urgency === "URGENT"} onPress={() => onChange({ urgency: "URGENT" })} fill />
           </View>
           <View style={{ flex: 1 }}>
             <OptionCard
               title="Schedule"
               hint={lastDay ? `Up to ${dayLabel(lastDay.date)}` : "Pick a day"}
               selected={value.urgency === "SCHEDULED"}
+              fill
               onPress={() => onChange({ urgency: "SCHEDULED", date: value.date ?? options.dates[0]?.date, timeSlot: value.timeSlot })}
             />
           </View>
@@ -112,6 +113,7 @@ export function WhenPicker({
                       accessibilityLabel={open ? s.label : `${s.label}, too soon to book today`}
                       selected={open && value.timeSlot === s.id}
                       disabled={!open}
+                      fill
                       onPress={() => onChange({ ...value, urgency: "SCHEDULED", timeSlot: s.id })}
                     />
                   </View>
@@ -155,6 +157,7 @@ function ChoiceChip({
   onPress,
   accessibilityLabel,
   minWidth,
+  fill = false,
 }: {
   label: string;
   sublabel?: string;
@@ -163,6 +166,8 @@ function ChoiceChip({
   onPress: () => void;
   accessibilityLabel?: string;
   minWidth?: number;
+  /** Grow to the parent's height (time chips in a row), so they match if a label wraps. */
+  fill?: boolean;
 }) {
   const { color } = useTheme();
   return (
@@ -175,6 +180,7 @@ function ChoiceChip({
       onPress={onPress}
       style={{
         minWidth,
+        flexGrow: fill ? 1 : undefined,
         minHeight: size.tapTarget,
         paddingVertical: space[2],
         paddingHorizontal: space[2],
