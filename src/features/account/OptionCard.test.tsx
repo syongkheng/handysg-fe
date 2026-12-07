@@ -5,6 +5,17 @@ import { color } from "@/theme/tokens.generated";
 import { OptionCard } from "./OptionCard";
 
 describe("OptionCard", () => {
+  it("grows to its parent's height only with fill", async () => {
+    await renderWithTheme(
+      <>
+        <OptionCard title="Filled" hint="h" selected={false} onPress={jest.fn()} fill />
+        <OptionCard title="Plain" hint="h" selected={false} onPress={jest.fn()} />
+      </>,
+    );
+    expect(StyleSheet.flatten(screen.getByRole("radio", { name: "Filled. h" }).props.style).flexGrow).toBe(1);
+    expect(StyleSheet.flatten(screen.getByRole("radio", { name: "Plain. h" }).props.style).flexGrow).toBeUndefined();
+  });
+
   it("is a radio named by its title and hint, and calls onPress", async () => {
     const onPress = jest.fn();
     await renderWithTheme(<OptionCard title="Readable" hint="Decrypted for you." selected={false} onPress={onPress} />);
