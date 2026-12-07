@@ -5,6 +5,7 @@ import { authApi, type AgeStatus, type ApiUser, type AuthTokens } from "@/api/au
 import { setAgeGateListener, setSessionRecovery } from "@/api/client";
 import { stopSharing } from "@/features/tracking/sharing";
 import { bindLiveSession } from "@/features/tracking/trackingAuth";
+import { refreshSession } from "./refreshSession";
 import { tokenStore } from "./tokenStore";
 
 export type UserType = "CUSTOMER" | "TECHNICIAN" | "ADMIN";
@@ -51,10 +52,12 @@ const toSessionUser = (u: ApiUser): SessionUser => ({ publicId: u.id, username: 
 export function SessionProvider({ children, initialSession }: { children: ReactNode; initialSession?: Session }) {
   const [session, setSession] = useState<Session>(initialSession ?? GUEST);
   const accessToken = useRef<string | null>(null);
+  // True once the session is really over (signed out, refused, nothing saved); false while it is still being restored.
+  const signedOut = useRef(!!initialSession);
 
   // Location pings use this session's token while the app is alive.
   useEffect(() => {
-    bindLiveSession(() => accessToken.current);
+    bindLiveSession(() => accessToken.current, () => signedOut.current);
     return () => bindLiveSession(null);
   }, []);
 
@@ -66,6 +69,7 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
     if (!renewal) ownTokens.current = new Set();
     ownTokens.current.add(tokens.accessToken);
     accessToken.current = tokens.accessToken;
+    signedOut.current = false;
     await tokenStore.set(tokens.refreshToken);
     setSession({ status: "signedIn", user: toSessionUser(tokens.user) });
   }, []);
@@ -76,12 +80,16 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
     let cancelled = false;
     (async () => {
       try {
-        const saved = await tokenStore.get();
-        if (!saved) return;
-        const tokens = await authApi.refresh(saved);
+        const tokens = await refreshSession();
+        if (!tokens) {
+          signedOut.current = true;
+          return;
+        }
         if (!cancelled) await apply(tokens);
-      } catch {
-        // An expired or revoked token can't be used again; a network failure just means "guest for now".
+      } catch (err) {
+        // An expired or revoked token can't be used again; a network failure just means "guest for now"
+        // (and a location being shared keeps going: the session isn't over, only not restored yet).
+        if (err instanceof ApiError && err.httpStatus >= 400 && err.httpStatus < 500) signedOut.current = true;
       }
     })();
     return () => {
@@ -107,6 +115,7 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
     if (initialSession) return; // tests drive the session themselves
     const expire = async () => {
       accessToken.current = null;
+      signedOut.current = true;
       ownTokens.current = new Set();
       setSession(GUEST);
       void stopSharing("signed_out");
@@ -120,12 +129,11 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
       if (accessToken.current !== rejected) return ownTokens.current.has(rejected) ? accessToken.current : null;
       renewing.current ??= (async () => {
         try {
-          const saved = await tokenStore.get();
-          if (!saved) {
+          const tokens = await refreshSession();
+          if (!tokens) {
             await expire();
             return null;
           }
-          const tokens = await authApi.refresh(saved);
           await apply(tokens, true);
           return tokens.accessToken;
         } catch (err) {
@@ -160,6 +168,7 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
   const signOut = useCallback(async () => {
     const saved = await tokenStore.get().catch(() => null);
     accessToken.current = null;
+    signedOut.current = true;
     ownTokens.current = new Set();
     setSession(GUEST);
     void stopSharing("signed_out");

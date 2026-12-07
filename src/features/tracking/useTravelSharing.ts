@@ -78,7 +78,12 @@ export function useTravelSharing(id: string, job: Pick<HandymanJob, "status" | "
   /** Runs `send` (the set-off) between asking and starting. A failed `send` leaves nothing started. */
   const setOff = useCallback(
     async (send: () => Promise<void>) => {
-      if (!isSharingSupported) return send();
+      if (!isSharingSupported) {
+        // Web can't share a position: say so, so the customer sees "isn't sharing" rather than waiting.
+        await send();
+        await declineSharing(id);
+        return;
+      }
       handled.current = true;
       const outcome = await requestPermission();
       try {
@@ -89,7 +94,7 @@ export function useTravelSharing(id: string, job: Pick<HandymanJob, "status" | "
       }
       await begin(outcome);
     },
-    [begin],
+    [begin, id],
   );
 
   /** "Share my location": asks again, which may open the phone's settings. */

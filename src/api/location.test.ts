@@ -1,5 +1,6 @@
-jest.unmock("@/api/location");
 import { handymanLocationApi, jobLocationApi } from "./location";
+
+jest.unmock("@/api/location");
 
 const reply = (data: unknown) => Promise.resolve({ ok: true, status: 200, json: async () => ({ code: 200, status: "x", data }) });
 const fetchMock = jest.fn();
