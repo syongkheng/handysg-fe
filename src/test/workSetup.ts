@@ -7,6 +7,7 @@ import { handymanJobsApi } from "@/api/handymanJobs";
 import { jobsApi } from "@/api/jobs";
 import { tokenStore } from "@/auth/tokenStore";
 import { clearHandymanCache } from "@/features/handyman/useHandymanApplications";
+import { resetSharingForTests } from "@/features/tracking/sharing";
 import { tokens } from "./authApiMock";
 import { availableJob, handymanJob } from "./jobFixtures";
 
@@ -34,6 +35,7 @@ export async function resetWork() {
   const work = handymanJobsApi as jest.Mocked<typeof handymanJobsApi>;
   const applications = handymanApi.applications as jest.Mock;
   jest.clearAllMocks();
+  resetSharingForTests();
   Object.values(auth).forEach((f) => f.mockReset());
   Object.values(work).forEach((f) => (f as jest.Mock).mockReset());
   await act(async () => clearHandymanCache());

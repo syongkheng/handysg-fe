@@ -3,6 +3,8 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvide
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo } from "react";
+// The background location task must exist at the top level of the bundle, not inside a component.
+import "@/features/tracking/travelTask";
 import { SessionProvider, useSession } from "@/auth/SessionProvider";
 import { LaunchPage } from "@/hooks/useGoBack";
 import { fontAssets, ThemeProvider, useTheme, WebKeyboard } from "@/theme";

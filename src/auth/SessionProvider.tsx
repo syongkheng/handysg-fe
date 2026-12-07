@@ -3,6 +3,8 @@ import { router } from "expo-router";
 import { ApiError } from "@/api/ApiError";
 import { authApi, type AgeStatus, type ApiUser, type AuthTokens } from "@/api/auth";
 import { setAgeGateListener, setSessionRecovery } from "@/api/client";
+import { stopSharing } from "@/features/tracking/sharing";
+import { bindLiveSession } from "@/features/tracking/trackingAuth";
 import { tokenStore } from "./tokenStore";
 
 export type UserType = "CUSTOMER" | "TECHNICIAN" | "ADMIN";
@@ -49,6 +51,12 @@ const toSessionUser = (u: ApiUser): SessionUser => ({ publicId: u.id, username: 
 export function SessionProvider({ children, initialSession }: { children: ReactNode; initialSession?: Session }) {
   const [session, setSession] = useState<Session>(initialSession ?? GUEST);
   const accessToken = useRef<string | null>(null);
+
+  // Location pings use this session's token while the app is alive.
+  useEffect(() => {
+    bindLiveSession(() => accessToken.current);
+    return () => bindLiveSession(null);
+  }, []);
 
   // Every access token issued during the current log-in (the first one plus each renewal). A late 401
   // is only retried if it was sent with one of these, never with a token from someone else's log-in.
@@ -101,6 +109,7 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
       accessToken.current = null;
       ownTokens.current = new Set();
       setSession(GUEST);
+      void stopSharing("signed_out");
       await tokenStore.clear().catch(() => {});
       setExpiries((n) => n + 1);
     };
@@ -153,6 +162,7 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
     accessToken.current = null;
     ownTokens.current = new Set();
     setSession(GUEST);
+    void stopSharing("signed_out");
     await tokenStore.clear().catch(() => {});
     if (saved) await authApi.logout(saved).catch(() => {});
   }, []);

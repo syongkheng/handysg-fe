@@ -32,3 +32,51 @@ jest.mock("@/api/notifications", () => ({
     markRead: jest.fn(() => Promise.resolve({ unread: 0 })),
   },
 }));
+
+// Native location and its background task: a phone with everything allowed, doing nothing, unless a test says otherwise.
+jest.mock("expo-location", () => ({
+  Accuracy: { Lowest: 1, Low: 2, Balanced: 3, High: 4, Highest: 5, BestForNavigation: 6 },
+  ActivityType: { Other: 1, AutomotiveNavigation: 2, Fitness: 3, OtherNavigation: 4, Airborne: 5 },
+  hasServicesEnabledAsync: jest.fn(() => Promise.resolve(true)),
+  requestForegroundPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true, canAskAgain: true })),
+  requestBackgroundPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true, canAskAgain: true })),
+  getForegroundPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true, canAskAgain: true })),
+  getBackgroundPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true, canAskAgain: true })),
+  startLocationUpdatesAsync: jest.fn(() => Promise.resolve()),
+  stopLocationUpdatesAsync: jest.fn(() => Promise.resolve()),
+  hasStartedLocationUpdatesAsync: jest.fn(() => Promise.resolve(false)),
+  watchPositionAsync: jest.fn(() => Promise.resolve({ remove: jest.fn() })),
+}));
+jest.mock("expo-task-manager", () => ({ defineTask: jest.fn() }));
+
+// What is saved to resume sharing (a job id only): in memory.
+jest.mock("@/features/tracking/sharingStore", () => {
+  let saved: string | null = null;
+  return {
+    sharingStore: {
+      get: jest.fn(async () => saved),
+      set: jest.fn(async (id: string) => {
+        saved = id;
+      }),
+      clear: jest.fn(async () => {
+        saved = null;
+      }),
+    },
+  };
+});
+
+// The map is native code (MapLibre): tests see a stand-in that shows what it was given.
+jest.mock("@/features/tracking/LiveMap", () => {
+  const { View } = jest.requireActual("react-native");
+  const { createElement } = jest.requireActual("react");
+  return {
+    LiveMap: (props: { lat: number; lng: number; accuracyM?: number; stale: boolean }) =>
+      createElement(View, { testID: "live-map", accessibilityLabel: JSON.stringify(props) }),
+  };
+});
+
+// Nobody is sharing a location, and nothing is sent, unless a test says otherwise.
+jest.mock("@/api/location", () => ({
+  jobLocationApi: { get: jest.fn(() => Promise.resolve({ state: "NONE" })) },
+  handymanLocationApi: { send: jest.fn(() => Promise.resolve({ accepted: true })) },
+}));

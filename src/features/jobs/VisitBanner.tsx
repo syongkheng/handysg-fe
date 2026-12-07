@@ -1,5 +1,6 @@
 import type { CustomerJob } from "@/api/jobs";
 import { Notice } from "@/features/auth/Notice";
+import { LiveLocationCard } from "@/features/tracking/LiveLocationCard";
 import { lastEvent } from "./events";
 import { formatWhen, handymanName, tradeName } from "./jobFormat";
 
@@ -12,9 +13,12 @@ export function VisitBanner({ job }: { job: CustomerJob }) {
   if (travelling && job.visitStatus === "ON_THE_WAY") {
     const estimate = job.etaMinutes ? `About ${job.etaMinutes} min, by their own estimate. ` : "";
     return (
-      <Notice tone="info" title={`${who} is on the way`}>
-        {`${estimate}${since}`.trim() || "They’ve set off."}
-      </Notice>
+      <>
+        <Notice tone="info" title={`${who} is on the way`}>
+          {`${estimate}${since}`.trim() || "They’ve set off."}
+        </Notice>
+        <LiveLocationCard job={job} who={who} />
+      </>
     );
   }
   if (travelling && job.visitStatus === "ARRIVED") {
