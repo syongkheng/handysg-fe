@@ -9,6 +9,13 @@ export interface LegalSection {
   body: string;
 }
 
+/** Matches CONSENT_VERSIONS.PRIVACY "interim-2026-12-07.1" in backend/src/consent/Consent.ts. */
+const INTERIM_PRIVACY: LegalSection = {
+  title: "Interim version",
+  body: "This is an interim version, dated 7 December 2026 (first update that day). It may change. HandySG operates this app. Contact details: to be confirmed.",
+};
+
+/** Matches CONSENT_VERSIONS.TERMS "interim-2026-12-06.2". */
 const INTERIM: LegalSection = {
   title: "Interim version",
   body: "This is an interim version, dated 6 December 2026 (second update that day). It may change. HandySG operates this app. Contact details: to be confirmed.",
@@ -16,7 +23,7 @@ const INTERIM: LegalSection = {
 
 export const WHAT_WE_COLLECT: LegalSection = {
   title: "What we collect",
-  body: "Your username, email and password, your date of birth, the addresses you save, and the details and any photos you add to a job. As a job goes on we also collect quotes, notes, messages, proposed new times, problem reports, reasons for cancelling or giving up a job, star ratings, and a record of who did what and when. If you apply to be a handyman, we also collect your full name, the trades you apply for and, for plumbers and electricians, your licence numbers, copies of your licences and the date each approved licence expires. Handymen can also turn on standby and pick preferred postal districts, which we store.",
+  body: "Your username, email and password, your date of birth, the addresses you save, and the details and any photos you add to a job. As a job goes on we also collect quotes, notes, messages, proposed new times, problem reports, reasons for cancelling or giving up a job, star ratings, and a record of who did what and when. If you apply to be a handyman, we also collect your full name, the trades you apply for and, for plumbers and electricians, your licence numbers, copies of your licences and the date each approved licence expires. Handymen can also turn on standby and pick preferred postal districts, which we store. While a handyman is on the way to a job, we also receive where their phone is (see Live location).",
 };
 
 export const WHO_SEES_ADDRESS: LegalSection = {
@@ -59,6 +66,11 @@ export const STANDBY: LegalSection = {
   body: "Handymen can turn on standby and pick preferred postal districts. With standby on, we email you when an urgent job in your approved trades opens in those districts (all districts if none are chosen); the email names only the trade. Standby is off unless you turn it on, and you can turn it off at any time. Both settings are cleared if you delete your account.",
 };
 
+export const LIVE_LOCATION: LegalSection = {
+  title: "Live location",
+  body: "While a handyman is on the way to your job, their phone sends its location to us about every few seconds and you can see where they are in the app until they arrive, the job is cancelled or given up, or the job is otherwise no longer on the way. We keep only their latest position, stored encrypted, and clear it as soon as they stop being on the way. We don’t keep a history of positions, show them to anyone else or include them in your data export. If they turn location off, you are told they aren’t sharing. If you are a handyman, once you tell the customer you’re on your way, the app asks to use your location and shares it, also when HandySG is in the background or your phone is locked if you allow location “Always”, until you arrive or the job is no longer on the way. You can say no and still set off. Sharing happens only from the phone app, not the website. The map is drawn from OpenStreetMap tiles, so the area being shown, and the network address of the device showing it, is requested from a map provider.",
+};
+
 export const PROBLEM_REPORTS: LegalSection = {
   title: "Problem reports",
   body: "If you report a problem with a job, we collect the category you pick, what you write, which job it is and when you sent it. What you write is stored encrypted. In the app only HandySG staff can read it, not the other person on the job. It is removed if you delete your account.",
@@ -81,7 +93,7 @@ export const WHO_SEES_APPLICATION: LegalSection = {
 
 export const HOW_WE_PROTECT: LegalSection = {
   title: "How we protect it",
-  body: "Your addresses, date of birth, full name, messages and what you write in problem reports are encrypted. Your password is stored only as a one-way hash. Licence documents and job photos are kept in private storage and shown through short-lived links to those allowed to see them. A copy of your data includes your own as email attachments.",
+  body: "Your addresses, date of birth, full name, messages, what you write in problem reports and a handyman’s live position are encrypted. Your password is stored only as a one-way hash. Licence documents and job photos are kept in private storage and shown through short-lived links to those allowed to see them. A copy of your data includes your own as email attachments.",
 };
 
 export const TERMS: readonly LegalSection[] = [
@@ -97,7 +109,7 @@ export const TERMS: readonly LegalSection[] = [
 ];
 
 export const PRIVACY_POLICY: readonly LegalSection[] = [
-  INTERIM,
+  INTERIM_PRIVACY,
   WHAT_WE_COLLECT,
   {
     title: "Date of birth",
@@ -115,6 +127,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
   NEW_TIMES,
   RATINGS,
   STANDBY,
+  LIVE_LOCATION,
   PROBLEM_REPORTS,
   STAFF_ACTIONS,
   JOB_UPDATES,

@@ -7,7 +7,8 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "sg.handysg.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -16,7 +17,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "sg.handysg.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -34,7 +36,20 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
-      ]
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "HandySG uses your location while you are on your way to a job, so your customer can see where you are until you arrive. This also works when your screen is off.",
+          "locationWhenInUsePermission": "HandySG uses your location while you are on your way to a job, so your customer can see where you are until you arrive.",
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "locationAlwaysPermission": "HandySG uses your location while you are on your way to a job, so your customer can see where you are until you arrive. This also works when your screen is off."
+        }
+      ],
+      "@maplibre/maplibre-react-native"
     ],
     "scheme": "handysg",
     "experiments": {

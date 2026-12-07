@@ -1,8 +1,8 @@
-import { parseEnv } from "./env";
+import { DEV_MAP_TILE_URL, parseEnv } from "./env";
 
 describe("parseEnv", () => {
   it("accepts an http URL in development and strips trailing slashes", () => {
-    expect(parseEnv({ EXPO_PUBLIC_API_URL: " http://localhost:3000// " }, true)).toEqual({ apiUrl: "http://localhost:3000", isDev: true });
+    expect(parseEnv({ EXPO_PUBLIC_API_URL: " http://localhost:3000// " }, true)).toMatchObject({ apiUrl: "http://localhost:3000", isDev: true });
   });
 
   it("accepts https in production", () => {
@@ -24,5 +24,20 @@ describe("parseEnv", () => {
 
   it("refuses plain http in production builds", () => {
     expect(() => parseEnv({ EXPO_PUBLIC_API_URL: "http://api.handysg.sg" }, false)).toThrow(/https:\/\/ in production/);
+  });
+
+  describe("the map tile URL", () => {
+    const api = { EXPO_PUBLIC_API_URL: "https://api.handysg.sg" };
+    it("defaults to OpenStreetMap in development and to none in a release build", () => {
+      expect(parseEnv(api, true).mapTileUrl).toBe(DEV_MAP_TILE_URL);
+      expect(parseEnv(api, false).mapTileUrl).toBe("");
+    });
+    it("takes a configured template", () => {
+      const url = "https://tiles.example.sg/{z}/{x}/{y}.png";
+      expect(parseEnv({ ...api, EXPO_PUBLIC_MAP_TILE_URL: ` ${url} ` }, false).mapTileUrl).toBe(url);
+    });
+    it.each(["not a url", "http://tiles.example.sg/{z}/{x}/{y}.png", "https://tiles.example.sg/tile.png"])("rejects %p", (v) => {
+      expect(() => parseEnv({ ...api, EXPO_PUBLIC_MAP_TILE_URL: v }, true)).toThrow(/EXPO_PUBLIC_MAP_TILE_URL/);
+    });
   });
 });

@@ -70,20 +70,20 @@ describe("App routes", () => {
     await renderRouter(appRoutes, { initialUrl: "/data-usage" });
     expect(
       await screen.findByText(
-        "Your username, email and password, your date of birth, the addresses you save, and the details and any photos you add to a job. As a job goes on we also collect quotes, notes, messages, proposed new times, problem reports, reasons for cancelling or giving up a job, star ratings, and a record of who did what and when. If you apply to be a handyman, we also collect your full name, the trades you apply for and, for plumbers and electricians, your licence numbers, copies of your licences and the date each approved licence expires. Handymen can also turn on standby and pick preferred postal districts, which we store.",
+        "Your username, email and password, your date of birth, the addresses you save, and the details and any photos you add to a job. As a job goes on we also collect quotes, notes, messages, proposed new times, problem reports, reasons for cancelling or giving up a job, star ratings, and a record of who did what and when. If you apply to be a handyman, we also collect your full name, the trades you apply for and, for plumbers and electricians, your licence numbers, copies of your licences and the date each approved licence expires. Handymen can also turn on standby and pick preferred postal districts, which we store. While a handyman is on the way to a job, we also receive where their phone is (see Live location).",
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText(/The handyman who accepts sees your address, unit number, full description and username until they mark the job done/)).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "What customers see about a handyman" })).toBeOnTheScreen();
     expect(screen.getByText(/HandySG doesn’t take payment in the app yet/)).toBeOnTheScreen();
     expect(
-      screen.getByText("Your addresses, date of birth, full name, messages and what you write in problem reports are encrypted. Your password is stored only as a one-way hash. Licence documents and job photos are kept in private storage and shown through short-lived links to those allowed to see them. A copy of your data includes your own as email attachments."),
+      screen.getByText("Your addresses, date of birth, full name, messages, what you write in problem reports and a handyman’s live position are encrypted. Your password is stored only as a one-way hash. Licence documents and job photos are kept in private storage and shown through short-lived links to those allowed to see them. A copy of your data includes your own as email attachments."),
     ).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Who sees your handyman application" })).toBeOnTheScreen();
     expect(
       screen.getByText("HandySG staff who review handyman applications can see your username, email, trade, full name, licence number and licence file. For plumbers and electricians, they confirm that your name matches your licence before approving, and record the date it expires. After that date you can’t take or start new work in that trade until you’re approved again, and jobs you haven’t started go back to other handymen. What they view and decide is recorded."),
     ).toBeOnTheScreen();
-    for (const name of ["Messages", "Problem reports", "What HandySG staff can see and do", "Updates about your jobs"]) expect(screen.getByRole("header", { name })).toBeOnTheScreen();
+    for (const name of ["Messages", "Problem reports", "What HandySG staff can see and do", "Updates about your jobs", "Live location"]) expect(screen.getByRole("header", { name })).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Where it is kept" })).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Your choices" })).toBeOnTheScreen();
     expect(screen.queryByRole("header", { name: "Contacting your handyman" })).toBeNull();
