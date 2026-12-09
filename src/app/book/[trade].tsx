@@ -1,22 +1,23 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BackHandler, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError } from "@/api/ApiError";
-import { authApi, type SavedAddress } from "@/api/auth";
+import { authApi, type SavedAddress, type SgAddress } from "@/api/auth";
 import { jobsApi, type CustomerJob, type JobOptions } from "@/api/jobs";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
-import { AppBar, AppText, Button, Card, Icon, Screen, TextField, type IconName } from "@/components";
+import { AppBar, AppText, Button, Card, Icon, Screen, TextField, TextLink, type IconName } from "@/components";
 import { SheetInsets } from "@/components/SheetInsets";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { StepHeader } from "@/features/auth/StepHeader";
+import { bookingDraft } from "@/features/booking/bookingDraft";
 import { TRADES, type Trade } from "@/features/home/trades";
 import { AddressPicker } from "@/features/jobs/AddressPicker";
 import { BookingBar } from "@/features/jobs/BookingBar";
 import { IssueTiles, pickedIssues, SOMETHING_ELSE, toggleIssue } from "@/features/jobs/IssueTiles";
-import { formatAddress, formatFee, photoCountText, whenLabel } from "@/features/jobs/jobFormat";
+import { expiryLine, formatAddress, formatFee, photoCountText, whenLabel } from "@/features/jobs/jobFormat";
 import { StepTransition } from "@/features/jobs/StepTransition";
 import { WhenPicker, type WhenValue } from "@/features/jobs/WhenPicker";
 import type { PickedPhoto } from "@/features/handyman/licenceFile";
@@ -35,14 +36,14 @@ type Step = (typeof STEPS)[number];
  * /book/locksmith. Photos are optional, chosen on the review step and sent once the job is posted.
  */
 export default function BookScreen() {
-  const { trade: tradeParam } = useLocalSearchParams<{ trade: string }>();
+  const { trade: tradeParam, again } = useLocalSearchParams<{ trade: string; again?: string }>();
   const trade = TRADES.find((t) => t.id.toLowerCase() === tradeParam?.toLowerCase());
-  const signedIn = useSession().status === "signedIn";
+  const session = useSession();
 
   return (
     <SheetInsets>
-      {trade && signedIn ? (
-        <BookFlow trade={trade} />
+      {trade && session.status === "signedIn" ? (
+        <BookFlow trade={trade} userId={session.user.publicId} againId={again} />
       ) : (
         <Screen keyboardInsets header={<AppBar title={trade ? `Request ${trade.withArticle}` : "Book a job"} action="close" fallbackHref="/" />} gap={space[6]}>
           <SignedInOnly reason={trade ? `book ${trade.withArticle}` : "book a job"}>
@@ -54,7 +55,12 @@ export default function BookScreen() {
   );
 }
 
-function BookFlow({ trade }: { trade: Trade }) {
+/** The same address among the saved ones (a job keeps its own copy, so match by what it says). */
+function sameAddress(a: SgAddress, b: SgAddress) {
+  return a.postalCode === b.postalCode && a.line1 === b.line1 && (a.floor ?? "") === (b.floor ?? "") && (a.unit ?? "") === (b.unit ?? "");
+}
+
+function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; againId?: string }) {
   const router = useRouter();
   const { getAccessToken } = useSessionActions();
   const [options, setOptions] = useState<JobOptions>();
@@ -73,6 +79,13 @@ function BookFlow({ trade }: { trade: Trade }) {
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<string>();
   const [posted, setPosted] = useState<CustomerJob>();
+  // Where the words came from, for the quiet line above the form: a saved draft, or an earlier job.
+  const [prefilled, setPrefilled] = useState<"draft" | "again">();
+  const [draftReady, setDraftReady] = useState(false);
+  const [againAddress, setAgainAddress] = useState<SgAddress>();
+  const done = useRef(false);
+  // Nothing is saved until the customer changes something: a copied job never overwrites the saved draft.
+  const edited = useRef(false);
   // Chosen on the last step, and sent one by one once the job exists.
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const upload = usePhotoUpload(setPosted);
@@ -83,6 +96,64 @@ function BookFlow({ trade }: { trade: Trade }) {
     const back = BackHandler.addEventListener("hardwareBackPress", () => true);
     return () => back.remove();
   }, [sending]);
+
+  // Once, on opening: "Book again" copies the earlier job's problem and address; otherwise the saved draft comes back.
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      if (againId) {
+        try {
+          const token = getAccessToken();
+          // The form's limit comes from the API: a copied job is cut to fit it.
+          const [job, { descriptionMax }] = await Promise.all([jobsApi.get(againId, token), jobsApi.options(token)]);
+          if (live && job.trade === trade.id && job.description.trim()) {
+            setDescription(job.description.slice(0, descriptionMax));
+            setAgainAddress(job.address);
+            setPrefilled("again");
+            return;
+          }
+        } catch {
+          // The earlier job can't be read: an empty form is fine.
+        }
+      }
+      const draft = await bookingDraft.load(userId, trade.id);
+      if (live && draft) {
+        setDescription(draft.description);
+        setChosenAddressId(draft.addressId);
+        setPrefilled("draft");
+      }
+    })().finally(() => live && setDraftReady(true));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening
+  }, []);
+
+  // A copied job's address: the saved one that matches (the default applies when none does).
+  const copiedAddressId = againAddress && addresses ? addresses.find((a) => sameAddress(a, againAddress))?.id : undefined;
+  const pickedAddressId = chosenAddressId ?? copiedAddressId;
+
+  // Keep what's typed, so backing out or restarting the app doesn't lose it. Not the day, time or photos.
+  useEffect(() => {
+    if (!draftReady || !edited.current || posted || done.current) return;
+    const timer = setTimeout(() => {
+      if (done.current) return;
+      if (description.trim()) void bookingDraft.save(userId, trade.id, { description, addressId: pickedAddressId });
+      else void bookingDraft.clear(userId, trade.id);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [description, pickedAddressId, draftReady, posted, userId, trade.id]);
+
+  function startOver() {
+    done.current = false;
+    edited.current = true;
+    setDescription("");
+    setSomethingElse(false);
+    setChosenAddressId(undefined);
+    setAgainAddress(undefined);
+    setPrefilled(undefined);
+    void bookingDraft.clear(userId, trade.id);
+  }
 
   // Reload on focus: coming back from "Add an address" shows the new one.
   useFocusEffect(
@@ -149,7 +220,7 @@ function BookFlow({ trade }: { trade: Trade }) {
     );
   }
   if (loadError) return frame(<Notice title="Couldn’t load the booking form">{loadError}</Notice>, undefined, false);
-  if (!options || !addresses) return frame(<AppText tone="textMuted">Loading…</AppText>, undefined, false);
+  if (!options || !addresses || !draftReady) return frame(<AppText tone="textMuted">Loading…</AppText>, undefined, false);
 
   const tradeLower = trade.name.toLowerCase();
   const min = options.descriptionMin;
@@ -157,7 +228,7 @@ function BookFlow({ trade }: { trade: Trade }) {
   const posting = description.trim();
   const whenValue: WhenValue = when.urgency === "SCHEDULED" && !when.date ? { ...when, date: options.dates[0]?.date } : when;
   // The chosen address, or the default one until the customer picks.
-  const addressId = addresses.some((a) => a.id === chosenAddressId) ? chosenAddressId : (addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id);
+  const addressId = addresses.some((a) => a.id === pickedAddressId) ? pickedAddressId : (addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id);
   const address = addresses.find((a) => a.id === addressId);
 
   const problemError = posting.length < min ? `Pick what’s wrong, or describe it (at least ${min} characters).` : undefined;
@@ -190,6 +261,8 @@ function BookFlow({ trade }: { trade: Trade }) {
         },
         getAccessToken(),
       );
+      done.current = true;
+      void bookingDraft.clear(userId, trade.id);
       setPosted(job);
       void upload.send(job.id, photos, 0);
     } catch (e) {
@@ -217,18 +290,29 @@ function BookFlow({ trade }: { trade: Trade }) {
           <TradeHeader trade={trade} title="What’s wrong?">
             {`${LICENCE_LINE[trade.id]}. Tap what fits, then add details.`}
           </TradeHeader>
+          {prefilled ? (
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] }}>
+              <AppText variant="xs" tone="textMuted" style={{ flex: 1 }}>
+                {prefilled === "draft" ? "Draft restored" : "Copied from your earlier job. You can change it."}
+              </AppText>
+              <TextLink label="Start over" variant="sm" onPress={startOver} />
+            </View>
+          ) : null}
           <IssueTiles
             trade={trade}
             picked={pickedIssues(description, somethingElse)}
             onToggle={(label) =>
-              label === SOMETHING_ELSE ? setSomethingElse((v) => !v) : setDescription((d) => toggleIssue(d, label).slice(0, max))
+              label === SOMETHING_ELSE ? setSomethingElse((v) => !v) : (edited.current = true, setDescription((d) => toggleIssue(d, label).slice(0, max)))
             }
           />
           <TextField
             label="Describe the problem"
             placeholder={PLACEHOLDERS[trade.id]}
             value={description}
-            onChangeText={(t) => setDescription(t.slice(0, max))}
+            onChangeText={(t) => {
+              edited.current = true;
+              setDescription(t.slice(0, max));
+            }}
             multiline
             rows={2}
             maxLength={max}
@@ -256,7 +340,10 @@ function BookFlow({ trade }: { trade: Trade }) {
           <StepHeader icon="pin" title="Where?">
             {`The address where you need the ${tradeLower}.`}
           </StepHeader>
-          <AddressPicker addresses={addresses} selectedId={addressId} onSelect={setChosenAddressId} />
+          <AddressPicker addresses={addresses} selectedId={addressId} onSelect={(id) => {
+              edited.current = true;
+              setChosenAddressId(id);
+            }} />
           {error ? (
             <AppText variant="xs" tone="danger" accessibilityLiveRegion="polite">
               {error}
@@ -407,6 +494,7 @@ function Posted({ job, trade, upload, onRetryPhotos, onView, onHome }: { job: Cu
           ? `Licensed ${trade.name.toLowerCase()}s can now accept it.`
           : `Licensed ${trade.name.toLowerCase()}s can now accept it for ${whenLabel(job).replace(/^(Today|Tomorrow)/, (w) => w.toLowerCase())}.`}
       </StepHeader>
+      {job.expiresDt ? <AppText tone="textMuted">{expiryLine(job.expiresDt)}</AppText> : null}
       <Card>
         <SummaryRow label="When" value={whenLabel(job)} />
         <SummaryRow label="Where" value={formatAddress(job.address)} />

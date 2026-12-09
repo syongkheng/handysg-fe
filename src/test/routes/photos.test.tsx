@@ -41,6 +41,8 @@ const OPTIONS: JobOptions = {
   descriptionMax: 1000,
   maxPhotos: 3,
   photoMaxBytes: 10_485_760,
+  urgentExpiryHours: 24,
+  sameDayLeadMinutes: 60,
 };
 const HOME: SavedAddress = { id: "AdHome01", label: "Home", isDefault: true, postalCode: "560406", line1: "406 ANG MO KIO AVENUE 10" };
 

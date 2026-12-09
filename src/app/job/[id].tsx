@@ -17,7 +17,7 @@ import { lastEvent } from "@/features/jobs/events";
 import { ReportEntry } from "@/features/report/ReportEntry";
 import { ReleasedNotice } from "@/features/jobs/ReleasedNotice";
 import { HandymanCard } from "@/features/jobs/HandymanCard";
-import { cancellationMessage, formatAddress, formatFee, formatPostedAt, handymanName, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, tradeName, whenLabel } from "@/features/jobs/jobFormat";
+import { cancellationMessage, formatAddress, formatFee, expiryLine, formatPostedAt, handymanName, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, tradeName, whenLabel } from "@/features/jobs/jobFormat";
 import { ProposeTime } from "@/features/jobs/ProposeTime";
 import { QuoteSection, type QuoteAnswer } from "@/features/jobs/QuoteSection";
 import { RatingSection } from "@/features/jobs/RatingSection";
@@ -251,6 +251,7 @@ function JobDetail() {
       ) : (
         <Card>
           <Timeline current={jobStepIndex(job)} waitingFor={jobWaitingFor(job)} />
+          {job.status === "OPEN" && job.expiresDt ? <AppText>{expiryLine(job.expiresDt)}</AppText> : null}
           {editable ? (
             <AppText variant="xs" tone="textMuted">
               Once one accepts, the job is locked to them and they send you a quote. Until then, you can edit or cancel it.
@@ -342,11 +343,6 @@ function JobDetail() {
         ) : (
           <Card>
             <AppText weight={600}>{whenLabel(job)}</AppText>
-            {job.urgency === "URGENT" ? (
-              <AppText variant="xs" tone="textMuted">
-                Urgent work may cost more. That’s part of the handyman’s quote.
-              </AppText>
-            ) : null}
           </Card>
         )}
       </EditableSection>
@@ -393,6 +389,14 @@ function JobDetail() {
       {job.actions.includes("CANCEL") && !editing ? (
         // Keyed: a new handyman, or none any more, starts it afresh, with nothing half-chosen.
         <CancelJob key={job.handyman ? `held:${job.handyman.username}` : "open"} trade={trade} accepted={!!job.handyman} busy={cancelling} onCancel={(reason) => void cancelJob(reason)} />
+      ) : null}
+
+      {finished ? (
+        <Button
+          label="Book again"
+          variant="secondary"
+          onPress={() => open({ pathname: "/book/[trade]", params: { trade: job.trade.toLowerCase(), again: job.id } })}
+        />
       ) : null}
 
       {reportable ? <ReportEntry side="CUSTOMER" jobId={job.id} reported={job.reportOpen} /> : null}

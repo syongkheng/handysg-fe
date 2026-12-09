@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import * as Location from "expo-location";
 import { getSharing, startSharing, resetSharingForTests } from "@/features/tracking/sharing";
 import { SessionProvider, useSession, useSessionActions, type Session } from "./SessionProvider";
+import { bookingDraft } from "@/features/booking/bookingDraft";
 import { tokenStore } from "./tokenStore";
 
 jest.mock("@/api/auth", () => ({ authApi: { refresh: jest.fn(), logout: jest.fn() } }));
@@ -132,6 +133,29 @@ describe("signIn / signOut", () => {
     expect(getSharing().jobId).toBeNull();
     expect(Location.stopLocationUpdatesAsync).toHaveBeenCalled();
     (Location.hasStartedLocationUpdatesAsync as jest.Mock).mockResolvedValue(false);
+  });
+
+  it("signOut throws away the signed-in person's unfinished booking, and only theirs", async () => {
+    await bookingDraft.save("aZ3kP9qL", "PLUMBER", { description: "The tap drips." });
+    await bookingDraft.save("OtherUsr", "PLUMBER", { description: "Someone else's." });
+    const { result } = await renderHook(useBoth, { wrapper: wrapper({ status: "guest" }) });
+    await act(() => result.current.actions.signIn(tokens(1)));
+    await act(() => result.current.actions.signOut());
+    await expect(bookingDraft.load("aZ3kP9qL", "PLUMBER")).resolves.toBeUndefined();
+    await expect(bookingDraft.load("OtherUsr", "PLUMBER")).resolves.toEqual({ description: "Someone else's.", addressId: undefined });
+  });
+
+  it("a save still pending when signing out leaves no draft, and saving works again after the next sign-in", async () => {
+    const { result } = await renderHook(useBoth, { wrapper: wrapper({ status: "guest" }) });
+    await act(() => result.current.actions.signIn(tokens(1)));
+    const out = act(() => result.current.actions.signOut());
+    await bookingDraft.save("aZ3kP9qL", "PLUMBER", { description: "Late save." });
+    await out;
+    await bookingDraft.save("aZ3kP9qL", "PLUMBER", { description: "Later save." });
+    await expect(bookingDraft.load("aZ3kP9qL", "PLUMBER")).resolves.toBeUndefined();
+    await act(() => result.current.actions.signIn(tokens(1)));
+    await bookingDraft.save("aZ3kP9qL", "PLUMBER", { description: "Back again." });
+    await expect(bookingDraft.load("aZ3kP9qL", "PLUMBER")).resolves.toEqual({ description: "Back again.", addressId: undefined });
   });
 
   it("signOut without a saved token doesn't call the server", async () => {
@@ -334,6 +358,20 @@ describe("renewing an expired access token (API client 401)", () => {
     });
     expect(result.current.session).toEqual({ status: "guest" });
     expect(getSharing().jobId).toBeNull();
+  });
+
+  it("an expired session that can't be renewed throws away the unfinished booking", async () => {
+    const { result } = await signedIn();
+    await bookingDraft.save("aZ3kP9qL", "PLUMBER", { description: "The tap drips." });
+    await store.clear();
+    unauthorized();
+    await act(async () => {
+      await api.get("/jobs", { token: "access-1" }).catch(() => {});
+    });
+    expect(result.current.session).toEqual({ status: "guest" });
+    await expect(bookingDraft.load("aZ3kP9qL", "PLUMBER")).resolves.toBeUndefined();
+    await bookingDraft.save("aZ3kP9qL", "PLUMBER", { description: "Late save." });
+    await expect(bookingDraft.load("aZ3kP9qL", "PLUMBER")).resolves.toBeUndefined();
   });
 
   it("calls that expire together and fail to renew open log-in only once", async () => {

@@ -256,3 +256,21 @@ export function cancellationMessage(job: Pick<JobProgress, "trade" | "cancellati
 export function handymanName(h: Pick<JobHandyman, "fullName" | "username">): string {
   return h.fullName ?? h.username ?? "Handyman (account deleted)";
 }
+
+/**
+ * "2026-12-09T18:00:00.000+08:00" → "today at 6pm", "tomorrow at 12:30pm" or "Fri 11 Dec at 3pm" (Singapore time).
+ * For when an unaccepted job is cancelled by the system.
+ */
+export function formatExpiry(iso: string, now: Date = new Date()): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
+  if (!m) return iso;
+  const [, , , , h, mi] = m;
+  const hour = Number(h);
+  const time = `${hour % 12 === 0 ? 12 : hour % 12}${mi === "00" ? "" : `:${mi}`}${hour < 12 ? "am" : "pm"}`;
+  const day = dayLabel(iso.slice(0, 10), now);
+  return `${day === "Today" || day === "Tomorrow" ? day.toLowerCase() : day} at ${time}`;
+}
+
+/** The waiting job's one line: when it is cancelled if nobody accepts. Never promises a handyman will come. */
+export const expiryLine = (expiresDt: string, now: Date = new Date()) =>
+  `No one has accepted yet. We’ll cancel it automatically ${formatExpiry(expiresDt, now)} if no one does.`;

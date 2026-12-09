@@ -134,6 +134,10 @@ export interface JobOptions {
   descriptionMax: number;
   maxPhotos: number;
   photoMaxBytes: number;
+  /** Hours an urgent job stays open before it is cancelled if nobody accepts. */
+  urgentExpiryHours: number;
+  /** A window today can be booked only if it starts at least this many minutes from now. */
+  sameDayLeadMinutes: number;
 }
 
 export interface PostJobInput {
@@ -180,6 +184,10 @@ export interface CustomerJob {
   /** The quote waiting for an answer, else the approved one. */
   quote: Quote | null;
   approvedQuote: Quote | null;
+  /** While a new quote waits: the total of the one it replaced (or that was declined), else null. */
+  previousQuoteTotalCents: number | null;
+  /** When the job is cancelled automatically if nobody accepts it (ISO 8601, Singapore time). Null unless OPEN. */
+  expiresDt: string | null;
   cancellation: Cancellation | null;
   /** Filled on one job (and action answers); empty in lists. */
   events: JobEvent[];

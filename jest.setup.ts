@@ -80,3 +80,21 @@ jest.mock("@/api/location", () => ({
   jobLocationApi: { get: jest.fn(() => Promise.resolve({ state: "NONE" })) },
   handymanLocationApi: { send: jest.fn(() => Promise.resolve({ accepted: true })) },
 }));
+
+// An unfinished booking is kept in memory here, and starts empty in every test file.
+jest.mock("@/features/booking/draftStorage", () => {
+  const saved = new Map<string, string>();
+  return {
+    /** For a test that needs a clean start. */
+    resetDraftStorage: () => saved.clear(),
+    draftStorage: {
+      get: jest.fn(async (k: string) => saved.get(k) ?? null),
+      set: jest.fn(async (k: string, v: string) => {
+        saved.set(k, v);
+      }),
+      remove: jest.fn(async (k: string) => {
+        saved.delete(k);
+      }),
+    },
+  };
+});

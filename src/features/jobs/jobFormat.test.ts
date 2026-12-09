@@ -7,6 +7,8 @@ import {
   dayChip,
   dayLabel,
   etaText,
+  expiryLine,
+  formatExpiry,
   postedAgo,
   formatAddress,
   formatDate,
@@ -400,5 +402,17 @@ describe("etaText", () => {
     expect(etaText({ visitStatus: "ON_THE_WAY", etaMinutes: null })).toBeUndefined();
     expect(etaText({ visitStatus: "ARRIVED", etaMinutes: 15 })).toBeUndefined();
     expect(etaText({ visitStatus: "NONE", etaMinutes: 15 })).toBeUndefined();
+  });
+});
+
+describe("formatExpiry", () => {
+  const now = new Date("2026-12-09T03:00:00Z"); // 11am in Singapore
+  it("says today, tomorrow or the day, and the time in Singapore", () => {
+    expect(formatExpiry("2026-12-09T18:00:00.000+08:00", now)).toBe("today at 6pm");
+    expect(formatExpiry("2026-12-10T12:00:00.000+08:00", now)).toBe("tomorrow at 12pm");
+    expect(formatExpiry("2026-12-12T15:30:00.000+08:00", now)).toBe("Sat 12 Dec at 3:30pm");
+  });
+  it("the waiting line never promises anyone will come", () => {
+    expect(expiryLine("2026-12-09T18:00:00.000+08:00", now)).toBe("No one has accepted yet. We’ll cancel it automatically today at 6pm if no one does.");
   });
 });

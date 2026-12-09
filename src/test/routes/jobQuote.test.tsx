@@ -111,11 +111,22 @@ describe("answering the quote", () => {
   it("shows the figures and how payment works, with nothing chosen", async () => {
     await open(quoted());
     for (const figure of ["S$1.00", "S$80.00", "S$39.50", "S$120.50"]) expect(screen.getByText(figure)).toBeOnTheScreen();
-    expect(screen.getByText("HandySG doesn’t take payment in the app yet. Pay the handyman directly after the job is done.")).toBeOnTheScreen();
+    expect(screen.getByText("You pay the handyman directly after the job. HandySG doesn’t take payment in the app.")).toBeOnTheScreen();
     expect(screen.queryByRole("radio", { checked: true })).toBeNull();
     expect(screen.queryByRole("button", { name: "Approve quote" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Decline quote" })).toBeNull();
     expect(screen.queryByText("The repair cost is quoted by the handyman.", { exact: false })).toBeNull();
+  });
+
+  it("a first quote shows no 'Was'; a revised one shows what it replaces, with the handyman's note", async () => {
+    await open(quoted());
+    expect(screen.queryByText(/^Was /)).toBeNull();
+  });
+
+  it("a revised quote says 'Was S$X, now S$Y' with the note", async () => {
+    await open(quoted({ previousQuoteTotalCents: 9000, quote: quote({ note: "Needs a longer pipe" }) }));
+    expect(screen.getByText("Was S$90.00, now S$120.50")).toBeOnTheScreen();
+    expect(screen.getByText("Note from the handyman: Needs a longer pipe")).toBeOnTheScreen();
   });
 
   it("approve: choose, submit, then confirm with the total read back", async () => {
@@ -137,7 +148,7 @@ describe("answering the quote", () => {
     await open(quoted({ approvedQuote: quote({ id: "Old", status: "APPROVED", totalCents: 5000 }) }));
     await choose(/^Decline\./);
     await press("Decline quote");
-    expect(screen.getByText("The plumber can send you a new one. The approved quote of S$50.00 still stands.")).toBeOnTheScreen();
+    expect(screen.getByText("You’re declining the S$120.50 quote. The plumber can send you a new one. The approved quote of S$50.00 still stands.")).toBeOnTheScreen();
     await confirm("Yes, decline");
     expect(jobs.declineQuote).toHaveBeenCalledWith("Jb12abCD", "Qt12abCD", "access-1");
   });

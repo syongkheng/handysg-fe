@@ -51,7 +51,7 @@ export function QuoteSection({ job, onAnswer }: { job: CustomerJob; onAnswer: (a
           Please check the new one before you answer.
         </Notice>
       ) : null}
-      <QuoteCard quote={quote} paymentNote={CUSTOMER_PAYMENT_NOTE} />
+      <QuoteCard quote={quote} paymentNote={CUSTOMER_PAYMENT_NOTE} previousCents={pendingId ? (earlier?.totalCents ?? job.previousQuoteTotalCents) : null} />
       {earlier ? <AppText variant="xs" tone="textMuted">{`Approved earlier: ${formatFee(earlier.totalCents)}. It still stands if you decline this one.`}</AppText> : null}
       {error ? <Notice title="Couldn’t send your answer">{error}</Notice> : null}
       {pendingId && (canApprove || canDecline) ? (
@@ -133,7 +133,7 @@ function Decision({
         tone="warning"
         armDelayMs={CONFIRM_ARM_MS}
         title="Decline this quote?"
-        message={`The ${trade} can send you a new one.${earlier ? ` The approved quote of ${formatFee(earlier.totalCents)} still stands.` : ""}`}
+        message={`You’re declining the ${total} quote. The ${trade} can send you a new one.${earlier ? ` The approved quote of ${formatFee(earlier.totalCents)} still stands.` : ""}`}
         confirmLabel="Yes, decline"
         cancelLabel="Not yet"
         onConfirm={() => void send()}
