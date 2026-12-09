@@ -15,6 +15,7 @@ export const color = {
     "primaryHover": "#174AA8",
     "primarySubtle": "#E8F0FD",
     "onPrimary": "#FFFFFF",
+    "nowPanel": "#D9E6FB",
     "link": "#1F5FD6",
     "success": "#2D7A3A",
     "successText": "#1E5A28",
@@ -32,6 +33,10 @@ export const color = {
     "catLocksmithBg": "#EEF7EE",
     "badgeApproved": "#5CCB8F",
     "badgeApprovedBg": "#10291C",
+    "tabBadge": "#1F5FD6",
+    "tabBadgeText": "#FFFFFF",
+    "tabBadgeNeeds": "#8A4B00",
+    "tabBadgeNeedsText": "#FFFFFF",
     "scrim": "rgba(16, 32, 58, 0.48)",
     "focusRing": "rgba(31, 95, 214, 0.8)"
   },
@@ -48,6 +53,7 @@ export const color = {
     "primaryHover": "#4A80EA",
     "primarySubtle": "#17264A",
     "onPrimary": "#FFFFFF",
+    "nowPanel": "#1B2F5C",
     "link": "#7EA6F4",
     "success": "#5CCB8F",
     "successText": "#5CCB8F",
@@ -65,6 +71,10 @@ export const color = {
     "catLocksmithBg": "#10291C",
     "badgeApproved": "#5CCB8F",
     "badgeApprovedBg": "#10291C",
+    "tabBadge": "#2F6AE0",
+    "tabBadgeText": "#FFFFFF",
+    "tabBadgeNeeds": "#FFB866",
+    "tabBadgeNeedsText": "#0B1220",
     "scrim": "rgba(0, 0, 0, 0.6)",
     "focusRing": "rgba(126, 166, 244, 0.8)"
   }

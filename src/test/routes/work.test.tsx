@@ -80,7 +80,7 @@ describe("open jobs", () => {
 
   it("lists them with area, time and fee, and opens one", async () => {
     await renderRouter(appRoutes, { initialUrl: "/work" });
-    const card = await screen.findByRole("button", { name: "Leaking pipe. Under the kitchen sink.. Plumber · Ang Mo Kio. Tue 8 Jan, 9am – 12pm. Call-out fee S$1.00" });
+    const card = await screen.findByRole("button", { name: /^Leaking pipe\. Under the kitchen sink\.\. Plumber · Ang Mo Kio\. Tue 8 Jan, 9am – 12pm\. Posted \d+ days? ago\. Call-out fee S\$1\.00$/ });
     await fireEvent.press(card);
     expect(screen).toHavePathname("/work/Jb12abCD");
     expect(await screen.findByText("The address stays hidden until you accept.")).toBeOnTheScreen();

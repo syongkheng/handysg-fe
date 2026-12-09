@@ -21,6 +21,7 @@ import { PreviewJob } from "@/features/work/PreviewJob";
 import { QuoteForm } from "@/features/work/QuoteForm";
 import { confirmCopy, nextStep, STEP_LABEL, type ConfirmedAction } from "@/features/work/stepActions";
 import { useRecheckAccess } from "@/features/work/useRecheckAccess";
+import { refreshAvailableCount } from "@/features/work/useAvailableCount";
 import { WorkGate } from "@/features/work/WorkGate";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { isFinished } from "@/features/jobs/jobFormat";
@@ -117,6 +118,7 @@ function WorkJob({ id }: { id: string }) {
     } catch (e) {
       if (e instanceof ApiError && (e.code === "job_taken" || e.code === "job_unavailable")) {
         setLeft({ title: "This job is no longer open", message: e.message, back: "Back to open jobs" });
+        refreshAvailableCount();
       } else {
         setError({ title: FAILED[action], message: authErrorMessage(e) });
         if (e instanceof ApiError && (e.httpStatus === 409 || e.httpStatus === 404)) void refresh();
@@ -137,16 +139,22 @@ function WorkJob({ id }: { id: string }) {
     }
   }
 
-  const accept = () => run("accept", async () => apply(await handymanJobsApi.accept(id, getAccessToken())));
+  const accept = () =>
+    run("accept", async () => {
+      apply(await handymanJobsApi.accept(id, getAccessToken()));
+      refreshAvailableCount();
+    });
   const pass = () =>
     run("pass", async () => {
       await handymanJobsApi.pass(id, getAccessToken());
+      refreshAvailableCount();
       leave();
     });
 
   const giveUp = (reason: ReleaseReason, note?: string) =>
     run("release", async () => {
       await handymanJobsApi.release(id, reason, note, getAccessToken());
+      refreshAvailableCount();
       setLeft({ title: "You gave up this job", message: "It’s back with other handymen. Thanks for letting the customer know.", back: "Go to Work", held: true });
     });
   const confirmed = (action: ConfirmedAction) =>

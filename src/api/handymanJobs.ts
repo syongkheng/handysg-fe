@@ -91,6 +91,8 @@ const path = (id: string, action?: string) => `/handyman/jobs/${encodeURICompone
 /** The approved handyman's side of jobs. Every call needs the access token; 403 "handyman_not_approved" otherwise. */
 export const handymanJobsApi = {
   available: (token: string | null, signal?: AbortSignal) => api.get<AvailableJobs>("/handyman/jobs/available", { token, signal }),
+  /** How many open jobs `available` could show (not capped at 50): the Work tab's badge. 403 "handyman_not_approved" like `available`. */
+  availableCount: (token: string | null, signal?: AbortSignal) => api.get<{ count: number }>("/handyman/jobs/available/count", { token, signal }),
   /** Jobs I hold or held: active first, then past. */
   list: (token: string | null, signal?: AbortSignal) => api.get<HandymanJob[]>("/handyman/jobs", { token, signal }),
   get: (id: string, token: string | null, signal?: AbortSignal) => api.get<HandymanJob>(path(id), { token, signal }),

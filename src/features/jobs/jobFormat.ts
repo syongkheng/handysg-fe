@@ -139,6 +139,22 @@ export function jobWaitingFor(job: Pick<JobProgress, "status" | "trade" | "visit
   }
 }
 
+/** How long ago, in plain words: "Posted just now", "Posted 12 min ago", "Posted 3 hr ago", "Posted 2 days ago". */
+export function postedAgo(iso: string, now: Date = new Date()): string {
+  const minutes = Math.floor((now.getTime() - Date.parse(iso)) / 60_000);
+  if (!Number.isFinite(minutes) || minutes < 1) return "Posted just now";
+  if (minutes < 60) return `Posted ${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Posted ${hours} hr ago`;
+  const days = Math.floor(hours / 24);
+  return `Posted ${days} ${days === 1 ? "day" : "days"} ago`;
+}
+
+/** "Arriving in about 15 min" while the handyman is on the way and gave an estimate; otherwise nothing. */
+export function etaText(job: Pick<JobProgress, "visitStatus"> & { etaMinutes?: number | null }): string | undefined {
+  return job.visitStatus === "ON_THE_WAY" && job.etaMinutes ? `Arriving in about ${job.etaMinutes} min` : undefined;
+}
+
 /** The progress bar's hold label: "Step 1 of 4 · Posted", or "Stopped at step 1 · Posted" once cancelled. */
 export function jobStageLabel(job: Parameters<typeof jobStepIndex>[0]): string {
   const i = jobStepIndex(job);

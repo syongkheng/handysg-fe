@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { AppText, Button, FilterChips, Screen } from "@/components";
 import { Notice } from "@/features/auth/Notice";
@@ -48,7 +48,14 @@ function Jobs({ view, onView }: { view: WorkView; onView: (view: WorkView) => vo
 
 /** The handyman's tab: open jobs to take, and the ones they hold. Only approved handymen get it; the page also guards itself. */
 export default function WorkScreen() {
-  const [view, setView] = useState<WorkView>("available");
+  // The Active job panel's "+N more" lands on My work; `at` makes a later tap count too.
+  const { view: asked, at } = useLocalSearchParams<{ view?: string; at?: string }>();
+  const [view, setView] = useState<WorkView>(asked === "mine" ? "mine" : "available");
+  const [seen, setSeen] = useState(at);
+  if (at !== seen) {
+    setSeen(at);
+    if (asked === "mine") setView("mine");
+  }
   const frame = (content: ReactNode) => (
     <Screen edges={["top", "left", "right"]}>
       <AppText variant="2xl" accessibilityRole="header">

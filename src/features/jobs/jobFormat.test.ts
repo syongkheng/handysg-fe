@@ -6,6 +6,8 @@ import {
   cancellationMessage,
   dayChip,
   dayLabel,
+  etaText,
+  postedAgo,
   formatAddress,
   formatDate,
   formatFee,
@@ -372,5 +374,31 @@ describe("handymanName", () => {
     expect(handymanName({ fullName: "Samuel Tan", username: "sam" })).toBe("Samuel Tan");
     expect(handymanName({ fullName: null, username: "sam" })).toBe("sam");
     expect(handymanName({ fullName: null, username: null })).toBe("Handyman (account deleted)");
+  });
+});
+
+describe("postedAgo", () => {
+  const now = new Date("2026-12-09T04:00:00Z");
+  const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
+  it("reads in plain words", () => {
+    expect(postedAgo(ago(20_000), now)).toBe("Posted just now");
+    expect(postedAgo(ago(12 * 60_000 + 30_000), now)).toBe("Posted 12 min ago");
+    expect(postedAgo(ago(59 * 60_000), now)).toBe("Posted 59 min ago");
+    expect(postedAgo(ago(60 * 60_000), now)).toBe("Posted 1 hr ago");
+    expect(postedAgo(ago(5.5 * 3_600_000), now)).toBe("Posted 5 hr ago");
+    expect(postedAgo(ago(24 * 3_600_000), now)).toBe("Posted 1 day ago");
+    expect(postedAgo(ago(3 * 86_400_000), now)).toBe("Posted 3 days ago");
+  });
+  it("never goes negative when the phone's clock is behind", () => {
+    expect(postedAgo(ago(-5 * 60_000), now)).toBe("Posted just now");
+  });
+});
+
+describe("etaText", () => {
+  it("is only for a handyman on the way who gave an estimate", () => {
+    expect(etaText({ visitStatus: "ON_THE_WAY", etaMinutes: 15 })).toBe("Arriving in about 15 min");
+    expect(etaText({ visitStatus: "ON_THE_WAY", etaMinutes: null })).toBeUndefined();
+    expect(etaText({ visitStatus: "ARRIVED", etaMinutes: 15 })).toBeUndefined();
+    expect(etaText({ visitStatus: "NONE", etaMinutes: 15 })).toBeUndefined();
   });
 });
