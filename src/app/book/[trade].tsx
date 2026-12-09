@@ -84,6 +84,8 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
   const [draftReady, setDraftReady] = useState(false);
   const [againAddress, setAgainAddress] = useState<SgAddress>();
   const done = useRef(false);
+  // Nothing is saved until the customer changes something: a copied job never overwrites the saved draft.
+  const edited = useRef(false);
   // Chosen on the last step, and sent one by one once the job exists.
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const upload = usePhotoUpload(setPosted);
@@ -101,9 +103,11 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
     (async () => {
       if (againId) {
         try {
-          const job = await jobsApi.get(againId, getAccessToken());
+          const token = getAccessToken();
+          // The form's limit comes from the API: a copied job is cut to fit it.
+          const [job, { descriptionMax }] = await Promise.all([jobsApi.get(againId, token), jobsApi.options(token)]);
           if (live && job.trade === trade.id && job.description.trim()) {
-            setDescription(job.description.slice(0, 1000));
+            setDescription(job.description.slice(0, descriptionMax));
             setAgainAddress(job.address);
             setPrefilled("again");
             return;
@@ -131,7 +135,7 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
 
   // Keep what's typed, so backing out or restarting the app doesn't lose it. Not the day, time or photos.
   useEffect(() => {
-    if (!draftReady || posted || done.current) return;
+    if (!draftReady || !edited.current || posted || done.current) return;
     const timer = setTimeout(() => {
       if (done.current) return;
       if (description.trim()) void bookingDraft.save(userId, trade.id, { description, addressId: pickedAddressId });
@@ -142,6 +146,7 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
 
   function startOver() {
     done.current = false;
+    edited.current = true;
     setDescription("");
     setSomethingElse(false);
     setChosenAddressId(undefined);
@@ -297,14 +302,17 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
             trade={trade}
             picked={pickedIssues(description, somethingElse)}
             onToggle={(label) =>
-              label === SOMETHING_ELSE ? setSomethingElse((v) => !v) : setDescription((d) => toggleIssue(d, label).slice(0, max))
+              label === SOMETHING_ELSE ? setSomethingElse((v) => !v) : (edited.current = true, setDescription((d) => toggleIssue(d, label).slice(0, max)))
             }
           />
           <TextField
             label="Describe the problem"
             placeholder={PLACEHOLDERS[trade.id]}
             value={description}
-            onChangeText={(t) => setDescription(t.slice(0, max))}
+            onChangeText={(t) => {
+              edited.current = true;
+              setDescription(t.slice(0, max));
+            }}
             multiline
             rows={2}
             maxLength={max}
@@ -332,7 +340,10 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
           <StepHeader icon="pin" title="Where?">
             {`The address where you need the ${tradeLower}.`}
           </StepHeader>
-          <AddressPicker addresses={addresses} selectedId={addressId} onSelect={setChosenAddressId} />
+          <AddressPicker addresses={addresses} selectedId={addressId} onSelect={(id) => {
+              edited.current = true;
+              setChosenAddressId(id);
+            }} />
           {error ? (
             <AppText variant="xs" tone="danger" accessibilityLiveRegion="polite">
               {error}

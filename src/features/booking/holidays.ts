@@ -11,7 +11,7 @@ const HOLIDAYS: Record<string, string> = {
   "2027-01-01": "New Year’s Day",
   "2027-02-06": "Chinese New Year",
   "2027-02-07": "Chinese New Year",
-  "2027-02-08": "Chinese New Year (day off)",
+  "2027-02-08": "Chinese New Year (off in lieu)",
   "2027-03-10": "Hari Raya Puasa",
   "2027-03-26": "Good Friday",
   "2027-05-01": "Labour Day",

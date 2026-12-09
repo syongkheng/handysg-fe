@@ -75,6 +75,7 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
     ownTokens.current.add(tokens.accessToken);
     accessToken.current = tokens.accessToken;
     signedOut.current = false;
+    bookingDraft.reopen(tokens.user.id);
     await tokenStore.set(tokens.refreshToken);
     setSession({ status: "signedIn", user: toSessionUser(tokens.user) });
   }, []);
@@ -119,10 +120,14 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
   useEffect(() => {
     if (initialSession) return; // tests drive the session themselves
     const expire = async () => {
+      const who = userId.current;
+      // No draft stays on the device after a forced log-out; closing first stops a pending save.
+      if (who) bookingDraft.close(who);
       accessToken.current = null;
       signedOut.current = true;
       ownTokens.current = new Set();
       setSession(GUEST);
+      if (who) await bookingDraft.clearAll(who);
       void stopSharing("signed_out");
       await tokenStore.clear().catch(() => {});
       setExpiries((n) => n + 1);
@@ -171,13 +176,16 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
   }, []);
 
   const signOut = useCallback(async () => {
-    // The unfinished booking is the signed-in person's: it doesn't stay for the next one.
-    if (userId.current) await bookingDraft.clearAll(userId.current);
+    // The unfinished booking is the signed-in person's: it doesn't stay for the next one. Closing first
+    // stops a save still waiting on the booking screen; the clearing comes after the session has ended.
+    const who = userId.current;
+    if (who) bookingDraft.close(who);
     const saved = await tokenStore.get().catch(() => null);
     accessToken.current = null;
     signedOut.current = true;
     ownTokens.current = new Set();
     setSession(GUEST);
+    if (who) await bookingDraft.clearAll(who);
     void stopSharing("signed_out");
     await tokenStore.clear().catch(() => {});
     if (saved) await authApi.logout(saved).catch(() => {});

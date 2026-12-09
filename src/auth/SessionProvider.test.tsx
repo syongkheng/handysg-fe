@@ -145,6 +145,19 @@ describe("signIn / signOut", () => {
     await expect(bookingDraft.load("OtherUsr", "PLUMBER")).resolves.toEqual({ description: "Someone else's.", addressId: undefined });
   });
 
+  it("a save still pending when signing out leaves no draft, and saving works again after the next sign-in", async () => {
+    const { result } = await renderHook(useBoth, { wrapper: wrapper({ status: "guest" }) });
+    await act(() => result.current.actions.signIn(tokens(1)));
+    const out = act(() => result.current.actions.signOut());
+    await bookingDraft.save("aZ3kP9qL", "PLUMBER", { description: "Late save." });
+    await out;
+    await bookingDraft.save("aZ3kP9qL", "PLUMBER", { description: "Later save." });
+    await expect(bookingDraft.load("aZ3kP9qL", "PLUMBER")).resolves.toBeUndefined();
+    await act(() => result.current.actions.signIn(tokens(1)));
+    await bookingDraft.save("aZ3kP9qL", "PLUMBER", { description: "Back again." });
+    await expect(bookingDraft.load("aZ3kP9qL", "PLUMBER")).resolves.toEqual({ description: "Back again.", addressId: undefined });
+  });
+
   it("signOut without a saved token doesn't call the server", async () => {
     const { result } = await renderHook(useBoth, { wrapper: wrapper({ status: "guest" }) });
     await act(() => result.current.actions.signOut());
@@ -345,6 +358,20 @@ describe("renewing an expired access token (API client 401)", () => {
     });
     expect(result.current.session).toEqual({ status: "guest" });
     expect(getSharing().jobId).toBeNull();
+  });
+
+  it("an expired session that can't be renewed throws away the unfinished booking", async () => {
+    const { result } = await signedIn();
+    await bookingDraft.save("aZ3kP9qL", "PLUMBER", { description: "The tap drips." });
+    await store.clear();
+    unauthorized();
+    await act(async () => {
+      await api.get("/jobs", { token: "access-1" }).catch(() => {});
+    });
+    expect(result.current.session).toEqual({ status: "guest" });
+    await expect(bookingDraft.load("aZ3kP9qL", "PLUMBER")).resolves.toBeUndefined();
+    await bookingDraft.save("aZ3kP9qL", "PLUMBER", { description: "Late save." });
+    await expect(bookingDraft.load("aZ3kP9qL", "PLUMBER")).resolves.toBeUndefined();
   });
 
   it("calls that expire together and fail to renew open log-in only once", async () => {

@@ -416,6 +416,22 @@ describe("Book a job: book again", () => {
     expect(screen.getByRole("radio", { name: /^Home\./ })).toBeChecked();
   });
 
+  it("leaves a saved draft untouched until the customer edits, and cuts a long copy to the API's limit", async () => {
+    const DRAFT_KEY = "handysg.bookingDraft.aZ3kP9qL.plumber";
+    const saveDelay = () => act(async () => void (await jest.advanceTimersByTimeAsync(500)));
+    await draftStorage.set(DRAFT_KEY, JSON.stringify({ description: "My old draft here." }));
+    jobs.options.mockResolvedValue({ ...OPTIONS, descriptionMax: 20 });
+    jobs.get.mockResolvedValue(posted({ description: "Leaking pipe under the kitchen sink, again and again.", address: OFFICE }));
+    await renderRouter(appRoutes, { initialUrl: "/book/plumber?again=Jb12abCD" });
+    const field = await screen.findByLabelText("Describe the problem");
+    expect(field).toHaveProp("value", "Leaking pipe under t");
+    await saveDelay();
+    expect(JSON.parse((await draftStorage.get(DRAFT_KEY)) ?? "null")).toEqual({ description: "My old draft here." });
+    await fireEvent.changeText(field, "Changed words here.");
+    await saveDelay();
+    expect(JSON.parse((await draftStorage.get(DRAFT_KEY)) ?? "null")).toEqual({ description: "Changed words here.", addressId: "AdOffc01" });
+  });
+
   it("opens an empty form when the earlier job can't be read", async () => {
     jobs.get.mockRejectedValue(new ApiError(404, "not_found", "Not found"));
     await renderRouter(appRoutes, { initialUrl: "/book/plumber?again=Jb12abCD" });
