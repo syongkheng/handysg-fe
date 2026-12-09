@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSession } from "@/auth/SessionProvider";
 import { AppText, Icon } from "@/components";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { radius, size, space, useTheme } from "@/theme";
@@ -49,6 +50,13 @@ export const isViewingJob = (pathname: string, jobId: string): boolean =>
  * It never carries content: see bannerFor.
  */
 export function EventBanner() {
+  const session = useSession();
+  const userId = session.status === "signedIn" ? session.user.publicId : undefined;
+  // A banner belongs to the person who was signed in when it came: sign-out or another account starts over (state, timers, and the one sliding away).
+  return userId ? <SignedInBanner key={userId} /> : null;
+}
+
+function SignedInBanner() {
   const { color } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();

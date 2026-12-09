@@ -1,7 +1,8 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { ApiError } from "@/api/ApiError";
-import { useEventSignals, useOnEventsConnected } from "@/features/events/EventsContext";
+import { loadedJustNow, useOnEventsConnected, useSignalRefresh } from "@/features/events/EventsContext";
+import type { EventSignal } from "@/features/events/eventStream";
 import { usePolling } from "@/hooks/usePolling";
 
 export type LiveState<T> =
@@ -36,6 +37,7 @@ export function useLiveData<T>(
   const issued = useRef(0);
   const settled = useRef(0);
   const focus = useRef<AbortController | null>(null);
+  const loadedAt = useRef(0);
 
   const refresh = useCallback(async () => {
     const signal = focus.current?.signal;
@@ -46,6 +48,7 @@ export function useLiveData<T>(
       const data = await load(signal);
       if (outdated()) return;
       settled.current = order;
+      loadedAt.current = Date.now();
       setHeld({ source: load, state: { status: "done", data, stale: false } });
     } catch (error) {
       if (outdated()) return;
@@ -82,12 +85,12 @@ export function useLiveData<T>(
 
   const state: LiveState<T> = held?.source === load ? held.state : { status: "loading" };
   usePolling(refresh, state.status === "done" ? pollEvery?.(state.data) : undefined, { steady });
-  useEventSignals((s) => {
-    if (signals && (signals === "any" || signals === s.jobId)) void refresh();
-  });
+  // A burst of signals is one refresh; the first load of a screen that is still fresh isn't repeated when the stream connects.
+  const wanted = useCallback((s: EventSignal) => !!signals && (signals === "any" || signals === s.jobId), [signals]);
+  useSignalRefresh(wanted, () => void refresh());
   useOnEventsConnected(() => {
-    if (signals) void refresh();
+    if (signals && !loadedJustNow(loadedAt.current)) void refresh();
   });
 
-  return { state, refresh, reload, apply };
+  return { state, refresh, reload, apply, loadedAt };
 }

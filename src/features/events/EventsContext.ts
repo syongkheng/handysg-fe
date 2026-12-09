@@ -44,3 +44,32 @@ export function useOnEventsConnected(handler: () => void): void {
   }, [handler]);
   useEffect(() => bus.onConnected(() => latest.current()), [bus]);
 }
+
+/** A burst of signals (one chat message can bring a few) makes one refresh, this long after the last. */
+export const SIGNAL_DEBOUNCE_MS = 300;
+/** A source whose load finished this recently doesn't load again just because the stream connected. */
+export const CONNECT_FRESH_MS = 3_000;
+
+/** Did a load finish (`loadedAt`, ms since 1970; 0 = never) too recently to be worth repeating on connect? */
+export const loadedJustNow = (loadedAt: number): boolean => loadedAt > 0 && Date.now() - loadedAt < CONNECT_FRESH_MS;
+
+/**
+ * Runs `refresh` for the signals `match` accepts, but a burst of them only once: a trailing
+ * `SIGNAL_DEBOUNCE_MS` after the last. Signals that don't match don't count or delay anything.
+ */
+export function useSignalRefresh(match: (signal: EventSignal) => boolean, refresh: () => void): void {
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const latest = useRef({ match, refresh });
+  useEffect(() => {
+    latest.current = { match, refresh };
+  }, [match, refresh]);
+  useEventSignals((signal) => {
+    if (!latest.current.match(signal)) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      timer.current = undefined;
+      latest.current.refresh();
+    }, SIGNAL_DEBOUNCE_MS);
+  });
+  useEffect(() => () => clearTimeout(timer.current), []);
+}

@@ -18,6 +18,13 @@ jest.mock("expo-router", () => ({
   usePathname: () => mockPath,
   useRouter: () => ({ push: mockPush }),
 }));
+let mockSession:
+  | { status: "guest" }
+  | { status: "signedIn"; user: { publicId: string } } = {
+  status: "signedIn",
+  user: { publicId: "u1" },
+};
+jest.mock("@/auth/SessionProvider", () => ({ useSession: () => mockSession }));
 let mockReduced = false;
 jest.mock("@/hooks/useReducedMotion", () => ({
   useReducedMotion: () => mockReduced,
@@ -69,6 +76,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockPath = "/";
   mockReduced = false;
+  mockSession = { status: "signedIn", user: { publicId: "u1" } };
   mockPush.mockClear();
   handlers.clear();
 });
@@ -257,5 +265,35 @@ describe("EventBanner", () => {
     expect(screen.getByText("New message")).toBeOnTheScreen();
     await advance(2_100);
     expect(screen.getByText("Handyman accepted your job")).toBeOnTheScreen();
+  });
+
+  it("drops the banner and the one waiting at sign-out, so nothing can be tapped", async () => {
+    const view = await show();
+    await send(sig());
+    await send(sig({ jobId: "other001", kind: "ACCEPTED", type: "job" }));
+    expect(screen.getByText("New message")).toBeOnTheScreen();
+    mockSession = { status: "guest" };
+    await view.rerender(tree());
+    expect(screen.queryByTestId("event-banner")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Opens it\./ })).toBeNull();
+    // the pending one doesn't come back later, nor does anything for a signed-out app
+    await advance(10_000);
+    expect(screen.queryByTestId("event-banner")).toBeNull();
+    await send(sig());
+    expect(screen.queryByTestId("event-banner")).toBeNull();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("starts clean when another account signs in", async () => {
+    const view = await show();
+    await send(sig());
+    await send(sig({ jobId: "other001", kind: "ACCEPTED", type: "job" }));
+    mockSession = { status: "signedIn", user: { publicId: "u2" } };
+    await view.rerender(tree());
+    expect(screen.queryByTestId("event-banner")).toBeNull();
+    await advance(10_000);
+    expect(screen.queryByTestId("event-banner")).toBeNull();
+    await send(sig());
+    expect(screen.getByText("New message")).toBeOnTheScreen();
   });
 });

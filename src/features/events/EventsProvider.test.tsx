@@ -259,4 +259,37 @@ describe("EventsProvider", () => {
     await advance(1_000);
     expect(calls[0].token).toBe("tok-2");
   });
+
+  it("stops after a 403 until the account changes, even coming back to the app", async () => {
+    const view = await render(tree());
+    await flush();
+    await act(async () => calls[0].fail(new StreamRefused(403)));
+    await advance(120_000);
+    expect(calls).toHaveLength(1);
+    await act(async () => appStateListener("background"));
+    await act(async () => appStateListener("active"));
+    await advance(60_000);
+    expect(calls).toHaveLength(1);
+    mockSession = {
+      status: "signedIn",
+      user: { publicId: "u2", ageStatus: "OK" },
+    };
+    await view.rerender(tree());
+    await flush();
+    expect(calls).toHaveLength(2);
+  });
+
+  it("waits twice the longest backoff after a 429, and carries on after that", async () => {
+    await render(tree());
+    await flush();
+    await act(async () => calls[0].fail(new StreamRefused(429)));
+    await advance(29_999);
+    expect(calls).toHaveLength(1);
+    await advance(1);
+    expect(calls).toHaveLength(2);
+    // and a 429 doesn't spoil the normal backoff after it
+    await act(async () => calls[1].fail(new StreamRefused(503)));
+    await advance(1_000);
+    expect(calls).toHaveLength(3);
+  });
 });

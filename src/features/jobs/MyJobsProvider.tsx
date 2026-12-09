@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, type ReactNode } from "react";
 import { jobsApi, type CustomerJob } from "@/api/jobs";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
-import { useEventSignals, useOnEventsConnected } from "@/features/events/EventsContext";
+import { loadedJustNow, useOnEventsConnected, useSignalRefresh } from "@/features/events/EventsContext";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { isFinished } from "./jobFormat";
 import { LIST_POLL_MS, useLiveData } from "./useLiveData";
@@ -71,7 +71,7 @@ export function MyJobsProvider({ children }: { children: ReactNode }) {
     },
     [userId, getAccessToken],
   );
-  const { state, refresh: liveRefresh, reload: liveReload } = useLiveData(load, (jobs) => (jobs.some((j) => !isFinished(j.status)) ? LIST_POLL_MS : undefined));
+  const { state, refresh: liveRefresh, reload: liveReload, loadedAt } = useLiveData(load, (jobs) => (jobs.some((j) => !isFinished(j.status)) ? LIST_POLL_MS : undefined));
   // `load` runs synchronously inside these calls, so the flag is consumed there and cleared here either way.
   const refreshNow = useCallback(() => {
     bypass.current = true;
@@ -80,8 +80,12 @@ export function MyJobsProvider({ children }: { children: ReactNode }) {
     return done;
   }, [liveRefresh]);
   // The live stream says something changed (or came back): ask now, not at the next poll.
-  useEventSignals(() => void (userId && refreshNow()));
-  useOnEventsConnected(() => void (userId && refreshNow()));
+  // A burst of signals is one request, and a list loaded a moment ago isn't loaded again on connect.
+  useSignalRefresh(
+    useCallback(() => !!userId, [userId]),
+    () => void refreshNow(),
+  );
+  useOnEventsConnected(() => void (userId && !loadedJustNow(loadedAt.current) && refreshNow()));
   const reload = useCallback(() => {
     bypass.current = true;
     liveReload();

@@ -24,6 +24,9 @@ export {
   useOnEventsConnected,
 } from "./EventsContext";
 
+/** Far past the last backoff step, so a 429 waits as long as the slowest retry. */
+const MAX_BACKOFF_ATTEMPT = 99;
+
 const isAway = (state: string | null | undefined) =>
   state === "background" || state === "inactive";
 
@@ -38,7 +41,7 @@ const renewAccess = (token: string | null) =>
  * The one live connection (Server-Sent Events, GET /events) for the signed-in person, kept across
  * every screen. It carries signals only; what a signal changes is fetched through the normal
  * endpoints, and after every (re)connect everything is fetched once more, because nothing is
- * replayed. Reconnects with backoff (1, 2, 5, then 15 seconds, with jitter), closes in the
+ * replayed. Reconnects with backoff (1, 2, 5, then 15 seconds, with jitter; twice that after a 429; never after a 403, until the account changes), closes in the
  * background and on sign-out, and gives up quietly on any failure: the polls keep working, only
  * slower while connected. A refused token is renewed once, then backed off like any other failure.
  * Without a settled, signed-in account it makes no request.
@@ -81,6 +84,8 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     let attempt = 0;
     let renewed = false;
     let running = false;
+    // A 403 (suspended, locked, no date of birth) won't change by asking again: quiet until the account does.
+    let halted = false;
 
     /** A pause that `wake()` can cut short (going to the background, coming back, stopping). */
     const wait = (ms: number) =>
@@ -95,7 +100,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
       });
 
     async function loop() {
-      if (running) return;
+      if (running || halted) return;
       running = true;
       try {
         while (!stopped && !away) {
@@ -106,6 +111,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
           }
           const controller = new AbortController();
           abort = controller;
+          let slowDown = false;
           try {
             await runEventStream(token, controller.signal, {
               onOpen: () => {
@@ -127,10 +133,15 @@ export function EventsProvider({ children }: { children: ReactNode }) {
               await renewAccess(token);
               continue;
             }
+            if (e instanceof StreamRefused && !controller.signal.aborted) {
+              if (e.httpStatus === 403) halted = true;
+              else if (e.httpStatus === 429) slowDown = true;
+            }
           }
           setConnected(false);
-          if (stopped || away) break;
-          await wait(reconnectDelay(attempt++));
+          if (stopped || away || halted) break;
+          // Too many requests: wait longer than the slowest retry, not the normal backoff.
+          await wait(slowDown ? reconnectDelay(MAX_BACKOFF_ATTEMPT) * 2 : reconnectDelay(attempt++));
         }
       } finally {
         running = false;
@@ -144,7 +155,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
       if (away) {
         abort?.abort();
         wake?.();
-      } else if (was) {
+      } else if (was && !halted) {
         attempt = 0;
         if (running) wake?.();
         else void loop();

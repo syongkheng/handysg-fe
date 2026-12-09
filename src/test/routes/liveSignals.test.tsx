@@ -45,12 +45,18 @@ const counts = () => ({
 });
 
 beforeEach(async () => {
+  jest.useFakeTimers();
   await resetWork();
   await signInHandyman();
   (jest.requireMock("@/api/handyman").handymanApi.applications as jest.Mock).mockResolvedValue([]);
   stream.mockClear();
   (notificationsApi.list as jest.Mock).mockClear();
 });
+
+afterEach(() => jest.useRealTimers());
+
+/** Wait out the signal debounce. */
+const settle = (ms = 400) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
 
 async function open() {
   await renderRouter({ _layout: RootLayout, index: Screen, "job/[id]/messages": () => <Text>chat page</Text> }, { initialUrl: "/" });
@@ -59,24 +65,41 @@ async function open() {
 }
 
 describe("the live stream in the app", () => {
-  it("opens once signed in, and a (re)connect refreshes every shared list once", async () => {
+  it("opens once signed in; a connect right after the first load doesn't fetch it all again", async () => {
     await open();
     expect(stream).toHaveBeenCalledTimes(1);
     expect(stream.mock.calls[0][0]).toBe("access-1");
     const before = counts();
     await act(async () => handlers().onOpen());
-    const after = counts();
-    expect(after.mine).toBeGreaterThan(before.mine);
-    expect(after.work).toBeGreaterThan(before.work);
-    expect(after.count).toBeGreaterThan(before.count);
-    expect(after.notices).toBeGreaterThan(before.notices);
+    expect(counts()).toEqual(before);
   });
 
-  it("a signal refreshes the lists, the count and the unread number now", async () => {
+  it("a (re)connect once those loads are older refreshes every shared list once", async () => {
+    await open();
+    const before = counts();
+    const now = Date.now();
+    const spy = jest.spyOn(Date, "now").mockReturnValue(now + 10_000);
+    await act(async () => handlers().onOpen());
+    spy.mockRestore();
+    const after = counts();
+    expect(after.mine).toBe(before.mine + 1);
+    expect(after.work).toBe(before.work + 1);
+    expect(after.count).toBe(before.count + 1);
+    expect(after.notices).toBe(before.notices + 1);
+  });
+
+  it("a burst of signals refreshes the lists, the count and the unread number once each", async () => {
     await open();
     await act(async () => handlers().onOpen());
+    await settle();
     const before = counts();
-    await act(async () => handlers().onSignal(signal({ kind: "ACCEPTED", type: "job" })));
+    await act(async () => {
+      handlers().onSignal(signal({ kind: "ACCEPTED", type: "job" }));
+      handlers().onSignal(signal());
+      handlers().onSignal(signal());
+    });
+    expect(counts()).toEqual(before);
+    await settle();
     const after = counts();
     expect(after.mine).toBe(before.mine + 1);
     expect(after.work).toBe(before.work + 1);

@@ -57,51 +57,51 @@ function AppStack() {
     <NavigationThemeProvider value={navTheme}>
       {/* One live stream for the whole signed-in app, and the banner it feeds, above every screen. */}
       <EventsProvider>
-      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-      <LaunchPage>
-        <Stack
-          screenOptions={{
-            contentStyle: { backgroundColor: color.bg },
-            // No native headers anywhere: every page draws its own <AppBar /> (see CLAUDE.md, App rules).
-            headerShown: false,
-          }}
-        >
-          <Stack.Protected guard={gated} redirectTo="/">
-            <Stack.Screen name="date-of-birth" options={{ gestureEnabled: false }} />
-          </Stack.Protected>
-          <Stack.Protected guard={!gated} redirectTo="/date-of-birth">
-            <Stack.Screen name="(tabs)" />
-            {/* Log-in and sign-up: one modal with its own stack inside (src/app/(auth)/_layout.tsx). */}
-            <Stack.Screen name="(auth)" options={{ presentation: "modal" }} />
-            <Stack.Screen name="diagnostics" />
-            <Stack.Screen name="data-usage" />
-            <Stack.Screen name="language" />
-            {/* Post a job: a modal over Home, like the wireframe's full-screen booking sheet. */}
-            <Stack.Screen name="book/[trade]" options={{ presentation: "modal" }} />
-            <Stack.Screen name="job/[id]" />
-            <Stack.Screen name="job/[id]/messages" />
-          <Stack.Screen name="job/[id]/report" options={{ presentation: "modal" }} />
-            <Stack.Screen name="work/preferences" />
-            <Stack.Screen name="work/[id]" />
-            <Stack.Screen name="work/[id]/messages" />
-          <Stack.Screen name="work/[id]/report" options={{ presentation: "modal" }} />
-            <Stack.Screen name="addresses" />
-            <Stack.Screen name="notifications" />
-            <Stack.Screen name="account/password" />
-            <Stack.Screen name="handyman" />
-            <Stack.Screen name="handyman/[trade]" />
-            <Stack.Screen name="admin/[id]" />
-          <Stack.Screen name="admin/report/[id]" />
-          <Stack.Screen name="admin/job/[id]" />
-          </Stack.Protected>
-          {/* Open to everyone, locked or not: the legal pages and the account's PDPA rights. */}
-          <Stack.Screen name="terms" />
-          <Stack.Screen name="privacy" />
-          <Stack.Screen name="account/export" />
-          <Stack.Screen name="account/delete" options={{ gestureEnabled: false }} />
-        </Stack>
-      </LaunchPage>
-      <EventBanner />
+        <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+        <LaunchPage>
+          <Stack
+            screenOptions={{
+              contentStyle: { backgroundColor: color.bg },
+              // No native headers anywhere: every page draws its own <AppBar /> (see CLAUDE.md, App rules).
+              headerShown: false,
+            }}
+          >
+            <Stack.Protected guard={gated} redirectTo="/">
+              <Stack.Screen name="date-of-birth" options={{ gestureEnabled: false }} />
+            </Stack.Protected>
+            <Stack.Protected guard={!gated} redirectTo="/date-of-birth">
+              <Stack.Screen name="(tabs)" />
+              {/* Log-in and sign-up: one modal with its own stack inside (src/app/(auth)/_layout.tsx). */}
+              <Stack.Screen name="(auth)" options={{ presentation: "modal" }} />
+              <Stack.Screen name="diagnostics" />
+              <Stack.Screen name="data-usage" />
+              <Stack.Screen name="language" />
+              {/* Post a job: a modal over Home, like the wireframe's full-screen booking sheet. */}
+              <Stack.Screen name="book/[trade]" options={{ presentation: "modal" }} />
+              <Stack.Screen name="job/[id]" />
+              <Stack.Screen name="job/[id]/messages" />
+              <Stack.Screen name="job/[id]/report" options={{ presentation: "modal" }} />
+              <Stack.Screen name="work/preferences" />
+              <Stack.Screen name="work/[id]" />
+              <Stack.Screen name="work/[id]/messages" />
+              <Stack.Screen name="work/[id]/report" options={{ presentation: "modal" }} />
+              <Stack.Screen name="addresses" />
+              <Stack.Screen name="notifications" />
+              <Stack.Screen name="account/password" />
+              <Stack.Screen name="handyman" />
+              <Stack.Screen name="handyman/[trade]" />
+              <Stack.Screen name="admin/[id]" />
+              <Stack.Screen name="admin/report/[id]" />
+              <Stack.Screen name="admin/job/[id]" />
+            </Stack.Protected>
+            {/* Open to everyone, locked or not: the legal pages and the account's PDPA rights. */}
+            <Stack.Screen name="terms" />
+            <Stack.Screen name="privacy" />
+            <Stack.Screen name="account/export" />
+            <Stack.Screen name="account/delete" options={{ gestureEnabled: false }} />
+          </Stack>
+        </LaunchPage>
+        <EventBanner />
       </EventsProvider>
     </NavigationThemeProvider>
   );

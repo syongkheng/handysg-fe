@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 import { handymanJobsApi, type HandymanJob } from "@/api/handymanJobs";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
-import { useEventSignals, useOnEventsConnected } from "@/features/events/EventsContext";
+import { loadedJustNow, useOnEventsConnected, useSignalRefresh } from "@/features/events/EventsContext";
 import type { HandymanAccess } from "@/features/handyman/access";
 import { isFinished } from "@/features/jobs/jobFormat";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
@@ -39,10 +39,13 @@ export function HandymanJobsProvider({ access, children }: { access: HandymanAcc
     (signal: AbortSignal) => (enabled && userId ? handymanJobsApi.list(getAccessToken(), signal) : Promise.resolve<HandymanJob[]>([])),
     [enabled, userId, getAccessToken],
   );
-  const { state, refresh, reload } = useLiveData(load, (jobs) => (jobs.some((j) => !isFinished(j.status)) ? JOB_POLL_MS : undefined));
+  const { state, refresh, reload, loadedAt } = useLiveData(load, (jobs) => (jobs.some((j) => !isFinished(j.status)) ? JOB_POLL_MS : undefined));
   // The live stream says something changed (or came back): ask now, not at the next poll.
-  useEventSignals(() => void (enabled && refresh()));
-  useOnEventsConnected(() => void (enabled && refresh()));
+  useSignalRefresh(
+    useCallback(() => enabled, [enabled]),
+    () => void refresh(),
+  );
+  useOnEventsConnected(() => void (enabled && !loadedJustNow(loadedAt.current) && refresh()));
 
   const value = useMemo<HandymanJobs>(() => {
     if (!enabled) return { status: "done", jobs: [], stale: false, refresh, reload };
