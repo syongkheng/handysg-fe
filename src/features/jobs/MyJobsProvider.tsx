@@ -34,7 +34,7 @@ const SHARE_MS = 2_000;
 export function MyJobsProvider({ children }: { children: ReactNode }) {
   const session = useSession();
   const { getAccessToken } = useSessionActions();
-  const userId = session.status === "signedIn" && session.user.type === "CUSTOMER" && session.user.ageStatus === "OK" ? session.user.publicId : undefined;
+  const userId = session.status === "signedIn" && session.user.ageStatus === "OK" ? session.user.publicId : undefined;
   const inFlight = useRef<{ at: number; promise: Promise<CustomerJob[]> } | undefined>(undefined);
 
   // Set by `refreshNow` and `reload` below: that one must not reuse a request that started before the action.

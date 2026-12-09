@@ -143,12 +143,13 @@ describe("the shared jobs list", () => {
     expect(jobs.list).toHaveBeenCalledTimes(1);
   });
 
-  it("makes no request for staff", async () => {
+  it("loads the jobs staff posted too, since staff can book", async () => {
     await resetWork();
+    jobs.list.mockResolvedValue([accepted()]);
     await signInHandyman("ADMIN");
     await open();
-    expect(jobs.list).not.toHaveBeenCalled();
-    expect(card()).toBeNull();
+    await screen.findByTestId("pinned-job");
+    expect(jobs.list).toHaveBeenCalledTimes(1);
   });
 
   it("makes no request for guests", async () => {
