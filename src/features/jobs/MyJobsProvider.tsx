@@ -14,8 +14,10 @@ export type MyJobsState =
 export type MyJobs = MyJobsState & {
   /** Throws away what's shown and asks again ("Try again"). */
   reload: () => void;
-  /** Asks again, keeping what's shown meanwhile (pull to refresh, "Retry"). */
+  /** Asks again, keeping what's shown meanwhile (on focus); may share a request that just started. */
   refresh: () => Promise<void>;
+  /** Like `refresh`, but always a new request: for what the person asked for (pull to refresh, "Retry") or after an action. */
+  refreshNow: () => Promise<void>;
 };
 
 const MyJobsContext = createContext<MyJobs | null>(null);
@@ -35,30 +37,59 @@ export function MyJobsProvider({ children }: { children: ReactNode }) {
   const userId = session.status === "signedIn" && session.user.type === "CUSTOMER" && session.user.ageStatus === "OK" ? session.user.publicId : undefined;
   const inFlight = useRef<{ at: number; promise: Promise<CustomerJob[]> } | undefined>(undefined);
 
+  // Set by `refreshNow` and `reload` below: that one must not reuse a request that started before the action.
+  const bypass = useRef(false);
+
   const load = useCallback(
     (signal: AbortSignal) => {
       if (!userId) return Promise.resolve<CustomerJob[]>([]);
+      const skip = bypass.current;
+      bypass.current = false;
       const running = inFlight.current;
-      if (running && Date.now() - running.at < SHARE_MS) return running.promise;
-      const promise = jobsApi.list(getAccessToken(), signal);
-      const entry = { at: Date.now(), promise };
-      inFlight.current = entry;
-      const clear = () => {
-        if (inFlight.current === entry) inFlight.current = undefined;
-      };
-      promise.then(clear, clear);
-      return promise;
+      let promise: Promise<CustomerJob[]>;
+      if (!skip && running && Date.now() - running.at < SHARE_MS) {
+        promise = running.promise;
+      } else {
+        // The shared request belongs to no caller: it has no signal, so one caller leaving can't abort it for another.
+        const shared = jobsApi.list(getAccessToken());
+        const entry = { at: Date.now(), promise: shared };
+        inFlight.current = entry;
+        const clear = () => {
+          if (inFlight.current === entry) inFlight.current = undefined;
+        };
+        shared.then(clear, clear);
+        promise = shared;
+      }
+      // Each caller only drops its own answer when it has been aborted.
+      return new Promise<CustomerJob[]>((resolve, reject) => {
+        const gone = () => reject(new DOMException("Aborted", "AbortError"));
+        if (signal.aborted) return gone();
+        signal.addEventListener("abort", gone, { once: true });
+        promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", gone));
+      });
     },
     [userId, getAccessToken],
   );
-  const { state, refresh, reload } = useLiveData(load, (jobs) => (jobs.some((j) => !isFinished(j.status)) ? LIST_POLL_MS : undefined));
+  const { state, refresh: liveRefresh, reload: liveReload } = useLiveData(load, (jobs) => (jobs.some((j) => !isFinished(j.status)) ? LIST_POLL_MS : undefined));
+  // `load` runs synchronously inside these calls, so the flag is consumed there and cleared here either way.
+  const refreshNow = useCallback(() => {
+    bypass.current = true;
+    const done = liveRefresh();
+    bypass.current = false;
+    return done;
+  }, [liveRefresh]);
+  const reload = useCallback(() => {
+    bypass.current = true;
+    liveReload();
+    bypass.current = false;
+  }, [liveReload]);
 
   const value = useMemo<MyJobs>(() => {
-    if (!userId) return { status: "done", jobs: [], stale: false, reload, refresh };
-    if (state.status === "done") return { status: "done", jobs: state.data, stale: state.stale, reload, refresh };
-    if (state.status === "error") return { status: "error", message: authErrorMessage(state.error), reload, refresh };
-    return { status: "loading", reload, refresh };
-  }, [userId, state, reload, refresh]);
+    if (!userId) return { status: "done", jobs: [], stale: false, reload, refresh: liveRefresh, refreshNow };
+    if (state.status === "done") return { status: "done", jobs: state.data, stale: state.stale, reload, refresh: liveRefresh, refreshNow };
+    if (state.status === "error") return { status: "error", message: authErrorMessage(state.error), reload, refresh: liveRefresh, refreshNow };
+    return { status: "loading", reload, refresh: liveRefresh, refreshNow };
+  }, [userId, state, reload, liveRefresh, refreshNow]);
 
   return <MyJobsContext.Provider value={value}>{children}</MyJobsContext.Provider>;
 }

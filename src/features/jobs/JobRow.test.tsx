@@ -235,6 +235,13 @@ describe("BookingBar", () => {
     expect(screen.getByRole("button", { name: /New time to answer\. 2 new messages\./ })).toBeOnTheScreen();
   });
 
+  it("shows no unread cue on a finished job, from either side", async () => {
+    await renderWithTheme(<JobRow job={job({ status: "COMPLETED", unreadMessages: 3 })} onPress={jest.fn()} />);
+    expect(screen.queryByText("3 new messages")).toBeNull();
+    await renderWithTheme(<JobRow job={job({ id: "Jb98", status: "CANCELLED", unreadMessages: 2 })} side="HANDYMAN" onPress={jest.fn()} />);
+    expect(screen.queryByText("2 new messages")).toBeNull();
+  });
+
   it("says one new message in the singular and shows nothing extra when there is nothing", async () => {
     await renderWithTheme(<JobRow job={job({ status: "ACCEPTED", unreadMessages: 1 })} onPress={jest.fn()} />);
     expect(screen.getByText("1 new message")).toBeOnTheScreen();

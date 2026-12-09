@@ -6,7 +6,7 @@ import { ApiError } from "@/api/ApiError";
 import { handymanApi } from "@/api/handyman";
 import { handymanJobsApi } from "@/api/handymanJobs";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
-import { AVAILABLE_COUNT_POLL_MS } from "@/features/work/useAvailableCount";
+import { AVAILABLE_COUNT_POLL_MS, refreshAvailableCount } from "@/features/work/useAvailableCount";
 import { handymanJob } from "@/test/jobFixtures";
 import { approval, resetWork, signInHandyman } from "@/test/workSetup";
 import { appRoutes } from "./routes";
@@ -98,7 +98,44 @@ describe("the Work tab's number", () => {
   });
 });
 
+describe("one access check for the tab bar", () => {
+  it("fetches the applications once when the tabs open", async () => {
+    work.availableCount.mockResolvedValue({ count: 2 });
+    await open();
+    expect(applications).toHaveBeenCalledTimes(1);
+    expect(workTab("Work, 2 open jobs")).not.toBeNull();
+  });
+});
+
+describe("a change while a poll is in flight", () => {
+  it("asks once more when it lands, so the number isn't from before the change", async () => {
+    work.availableCount.mockResolvedValue({ count: 1 });
+    await open("/work");
+    let release: (v: { count: number }) => void = () => {};
+    work.availableCount.mockImplementationOnce(() => new Promise((r) => (release = r)));
+    work.availableCount.mockResolvedValue({ count: 7 });
+    const before = work.availableCount.mock.calls.length;
+    await advance(AVAILABLE_COUNT_POLL_MS); // the poll starts and hangs
+    expect(work.availableCount).toHaveBeenCalledTimes(before + 1);
+    await act(async () => refreshAvailableCount()); // the list changed meanwhile: dropped before, queued now
+    expect(work.availableCount).toHaveBeenCalledTimes(before + 1);
+    await act(async () => release({ count: 1 })); // the old answer lands, then the queued ask runs
+    await advance(50);
+    expect(work.availableCount).toHaveBeenCalledTimes(before + 2);
+    expect(workTab("Work, 7 open jobs")).not.toBeNull();
+  });
+});
+
 describe("who gets the number", () => {
+  it("an account shut behind the date of birth makes no request", async () => {
+    const { authApi } = jest.requireMock("@/api/auth");
+    const { tokens } = jest.requireActual("@/test/authApiMock");
+    authApi.refresh.mockResolvedValue(tokens({ user: { ...tokens().user, ageStatus: "DOB_REQUIRED" } }));
+    await open();
+    await advance(AVAILABLE_COUNT_POLL_MS * 2);
+    expect(work.availableCount).not.toHaveBeenCalled();
+  });
+
   it("a handyman whose approval has lapsed keeps the tab but has no number and no request", async () => {
     applications.mockResolvedValue([approval({ status: "EXPIRED" })]);
     await open();

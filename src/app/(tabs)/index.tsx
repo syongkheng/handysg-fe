@@ -86,7 +86,7 @@ const RECENT_JOBS = 3;
 function RecentJobs() {
   const router = useRouter();
   const jobs = useMyJobs();
-  useRegisterRefresh(jobs.refresh);
+  useRegisterRefresh(jobs.refreshNow);
   const { refresh } = jobs;
   // Opening the tab asks again (a request already on its way is shared).
   useFocusEffect(
@@ -99,7 +99,7 @@ function RecentJobs() {
   if (jobs.jobs.length === 0) return <AppText tone="textMuted">No jobs yet. Pick a trade above to book one.</AppText>;
   return (
     <View style={{ gap: space[3] }}>
-      {jobs.stale ? <StaleNote onRetry={jobs.refresh} /> : null}
+      {jobs.stale ? <StaleNote onRetry={jobs.refreshNow} /> : null}
       {jobs.jobs.slice(0, RECENT_JOBS).map((job) => (
         <JobRow key={job.id} job={job} onPress={() => router.push({ pathname: "/job/[id]", params: { id: job.id } })} />
       ))}

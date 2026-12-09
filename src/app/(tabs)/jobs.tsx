@@ -31,7 +31,7 @@ function MyJobs() {
   );
 
   return (
-    <Screen edges={["top", "left", "right"]} {...usePullRefresh(jobs.refresh)}>
+    <Screen edges={["top", "left", "right"]} {...usePullRefresh(jobs.refreshNow)}>
       <AppText variant="2xl" accessibilityRole="header">
         Jobs
       </AppText>
@@ -42,7 +42,7 @@ function MyJobs() {
           <Button label="Try again" variant="secondary" onPress={jobs.reload} />
         </>
       ) : null}
-      {jobs.status === "done" && jobs.stale ? <StaleNote onRetry={jobs.refresh} /> : null}
+      {jobs.status === "done" && jobs.stale ? <StaleNote onRetry={jobs.refreshNow} /> : null}
       {jobs.status === "done" && jobs.jobs.length === 0 ? (
         <EmptyState icon="jobs" title="No jobs yet" action={{ label: "Book a job", onPress: () => router.navigate("/") }}>
           Book a plumber, electrician or locksmith from Home.

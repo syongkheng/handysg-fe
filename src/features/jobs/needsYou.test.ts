@@ -1,7 +1,7 @@
-import type { CustomerAction } from "@/api/jobs";
+import type { CustomerAction, CustomerJob } from "@/api/jobs";
 import { badgeText, jobsNeedingYou, jobsTabLabel, needsCustomer, waitsOnCustomer } from "./needsYou";
 
-const j = (actions: CustomerAction[] = [], unreadMessages = 0) => ({ actions, unreadMessages });
+const j = (actions: CustomerAction[] = [], unreadMessages = 0, status: CustomerJob["status"] = "ACCEPTED") => ({ actions, unreadMessages, status });
 
 describe("what needs the customer", () => {
   it("answers are quotes, 'is it done?' and a new time; cancelling or editing is not waiting", () => {
@@ -14,6 +14,12 @@ describe("what needs the customer", () => {
   it("unread messages count too", () => {
     expect(needsCustomer(j([], 2))).toBe(true);
     expect(needsCustomer(j())).toBe(false);
+  });
+
+  it("unread messages on a finished job don't count: they can't be answered", () => {
+    expect(needsCustomer(j([], 2, "COMPLETED"))).toBe(false);
+    expect(needsCustomer(j([], 2, "CANCELLED"))).toBe(false);
+    expect(jobsNeedingYou([j([], 4, "COMPLETED"), j([], 1, "CANCELLED"), j([], 1)])).toBe(1);
   });
 
   it("counts jobs, not messages", () => {

@@ -5,7 +5,7 @@ import { AppText, Icon, PressableCard, StatusPill, type IconName } from "@/compo
 import { TradeIconChip } from "@/features/handyman/TradeIconChip";
 import { TRADES } from "@/features/home/trades";
 import { radius, size, space, useTheme } from "@/theme";
-import { etaText, JOB_STEPS, jobStageLabel, jobStatusPill, jobStatusTime, jobStepIndex, jobTitle, jobWaitingFor, tradeName, whenLabel, type JobProgress, type JobSide } from "./jobFormat";
+import { etaText, isFinished, JOB_STEPS, jobStageLabel, jobStatusPill, jobStatusTime, jobStepIndex, jobTitle, jobWaitingFor, tradeName, whenLabel, type JobProgress, type JobSide } from "./jobFormat";
 
 /** What a job card shows, from either side. The handyman's also names the district. */
 type RowJob = JobProgress &
@@ -33,7 +33,7 @@ function cuesFor(job: RowJob, side: JobSide): Cue[] {
   const eta = side === "CUSTOMER" ? etaText(job) : undefined;
   if (eta) cues.push({ icon: "pin", text: eta, tone: "textMuted" });
   if (job.actions?.includes("ACCEPT_TIME")) cues.push({ icon: "calendar", text: "New time to answer", tone: "warningText" });
-  const unread = job.unreadMessages ?? 0;
+  const unread = isFinished(job.status) ? 0 : (job.unreadMessages ?? 0); // a finished job's thread can't be answered
   if (unread > 0) cues.push({ icon: "message", text: `${unread} new ${unread === 1 ? "message" : "messages"}`, tone: "link" });
   return cues;
 }

@@ -3,7 +3,7 @@ import type { ColorValue } from "react-native";
 import { useSession } from "@/auth/SessionProvider";
 import { AppText } from "@/components";
 import { Icon, type IconName } from "@/components/Icon";
-import { useIsApprovedHandyman } from "@/features/handyman/useIsApprovedHandyman";
+import { useHandymanAccess } from "@/features/handyman/useIsApprovedHandyman";
 import { MyJobsProvider, useMyJobs } from "@/features/jobs/MyJobsProvider";
 import { badgeText, jobsNeedingYou, jobsTabLabel } from "@/features/jobs/needsYou";
 import { TabBarWithJob } from "@/features/jobs/TabBarWithJob";
@@ -50,10 +50,11 @@ function TabsWithBadges() {
   const { color } = useTheme();
   const jobs = useMyJobs();
   const needYou = jobs.status === "done" ? jobsNeedingYou(jobs.jobs) : 0;
-  const open = useAvailableCount();
+  const { access, recheck } = useHandymanAccess();
+  const open = useAvailableCount(access, recheck);
   const session = useSession();
   const admin = session.status === "signedIn" && session.user.type === "ADMIN";
-  const handyman = useIsApprovedHandyman();
+  const handyman = access === "approved" || access === "lapsed";
   return (
     <Tabs
       tabBar={(props) => <TabBarWithJob {...props} />}

@@ -71,7 +71,7 @@ describe("Jobs lists: signed in", () => {
     jobs.get.mockResolvedValue(FOUR[1]);
     await renderRouter(appRoutes, { initialUrl: "/jobs" });
     expect(await screen.findByText("Leaking pipe.")).toBeOnTheScreen();
-    expect(jobs.list).toHaveBeenCalledWith("access-1", expect.any(AbortSignal));
+    expect(jobs.list).toHaveBeenCalledWith("access-1");
     expect(screen.getByText("Water heater.")).toBeOnTheScreen();
     // Once in the list, and again on the card pinned above the tab bar.
     expect(screen.getAllByText("Quote to approve")).toHaveLength(2);
