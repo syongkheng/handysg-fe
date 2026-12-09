@@ -6,6 +6,8 @@ import { useEffect, useMemo } from "react";
 // The background location task must exist at the top level of the bundle, not inside a component.
 import "@/features/tracking/travelTask";
 import { SessionProvider, useSession } from "@/auth/SessionProvider";
+import { EventBanner } from "@/features/events/EventBanner";
+import { EventsProvider } from "@/features/events/EventsProvider";
 import { LaunchPage } from "@/hooks/useGoBack";
 import { fontAssets, ThemeProvider, useTheme, WebKeyboard } from "@/theme";
 
@@ -53,6 +55,8 @@ function AppStack() {
 
   return (
     <NavigationThemeProvider value={navTheme}>
+      {/* One live stream for the whole signed-in app, and the banner it feeds, above every screen. */}
+      <EventsProvider>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <LaunchPage>
         <Stack
@@ -97,6 +101,8 @@ function AppStack() {
           <Stack.Screen name="account/delete" options={{ gestureEnabled: false }} />
         </Stack>
       </LaunchPage>
+      <EventBanner />
+      </EventsProvider>
     </NavigationThemeProvider>
   );
 }

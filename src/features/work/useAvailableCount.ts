@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/api/ApiError";
 import { handymanJobsApi } from "@/api/handymanJobs";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
+import { useEventSignals, useOnEventsConnected } from "@/features/events/EventsContext";
 import type { HandymanAccess } from "@/features/handyman/access";
 import { usePolling } from "@/hooks/usePolling";
 
@@ -72,7 +73,11 @@ export function useAvailableCount(access: HandymanAccess, recheck: () => Promise
       void refresh();
     }, [refresh]),
   );
-  usePolling(() => refresh(), enabled ? AVAILABLE_COUNT_POLL_MS : undefined);
+  // No signal says a new job opened, so this poll keeps its rate while the stream is connected.
+  usePolling(() => refresh(), enabled ? AVAILABLE_COUNT_POLL_MS : undefined, { steady: true });
+  // My own jobs changed (a handyman's limit, a job reopened) or the stream came back: bring the number in line.
+  useEventSignals(() => void refresh(true));
+  useOnEventsConnected(() => void refresh(true));
   useEffect(() => {
     refreshers.add(refresh);
     return () => {

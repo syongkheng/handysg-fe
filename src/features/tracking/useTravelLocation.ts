@@ -34,5 +34,5 @@ export function useTravelLocation(jobId: string) {
     },
     [jobId, getAccessToken],
   );
-  return useLiveData(load, () => LOCATION_POLL_MS).state;
+  return useLiveData(load, () => LOCATION_POLL_MS, { steady: true }).state;
 }

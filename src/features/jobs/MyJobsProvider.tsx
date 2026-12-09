@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, type ReactNode } from "react";
 import { jobsApi, type CustomerJob } from "@/api/jobs";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
+import { useEventSignals, useOnEventsConnected } from "@/features/events/EventsContext";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { isFinished } from "./jobFormat";
 import { LIST_POLL_MS, useLiveData } from "./useLiveData";
@@ -78,6 +79,9 @@ export function MyJobsProvider({ children }: { children: ReactNode }) {
     bypass.current = false;
     return done;
   }, [liveRefresh]);
+  // The live stream says something changed (or came back): ask now, not at the next poll.
+  useEventSignals(() => void (userId && refreshNow()));
+  useOnEventsConnected(() => void (userId && refreshNow()));
   const reload = useCallback(() => {
     bypass.current = true;
     liveReload();

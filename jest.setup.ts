@@ -33,6 +33,13 @@ jest.mock("@/api/notifications", () => ({
   },
 }));
 
+// The live stream (Server-Sent Events): never opened for real. A test that wants one takes the handlers
+// from the mock's calls (see src/test/routes/liveSignals.test.tsx); by default it just stays quietly open.
+jest.mock("@/features/events/eventStream", () => ({
+  ...jest.requireActual("@/features/events/eventStream"),
+  runEventStream: jest.fn((_token: string, signal: AbortSignal) => new Promise<void>((_resolve, reject) => signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError"))))),
+}));
+
 // Native location and its background task: a phone with everything allowed, doing nothing, unless a test says otherwise.
 jest.mock("expo-location", () => ({
   Accuracy: { Lowest: 1, Low: 2, Balanced: 3, High: 4, Highest: 5, BestForNavigation: 6 },

@@ -11,5 +11,5 @@ export function useNotifications() {
   const { getAccessToken } = useSessionActions();
   const userId = session.status === "signedIn" ? session.user.publicId : undefined;
   const load = useCallback((signal: AbortSignal) => (userId ? notificationsApi.list(getAccessToken(), signal) : Promise.resolve(NONE)), [userId, getAccessToken]);
-  return useLiveData(load, () => (userId ? LIST_POLL_MS : undefined));
+  return useLiveData(load, () => (userId ? LIST_POLL_MS : undefined), { signals: "any" });
 }
