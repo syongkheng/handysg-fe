@@ -1,4 +1,5 @@
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback } from "react";
 import { View } from "react-native";
 import { useSession } from "@/auth/SessionProvider";
 import { useRequireAuth } from "@/auth/useRequireAuth";
@@ -11,7 +12,7 @@ import { useAddresses } from "@/features/address/useAddresses";
 import { formatAddress } from "@/features/jobs/jobFormat";
 import { JobRow } from "@/features/jobs/JobRow";
 import { StaleNote } from "@/features/jobs/StaleNote";
-import { useMyJobs } from "@/features/jobs/useMyJobs";
+import { useMyJobs } from "@/features/jobs/MyJobsProvider";
 import { useNotifications } from "@/features/notify/useNotifications";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { space } from "@/theme";
@@ -86,6 +87,13 @@ function RecentJobs() {
   const router = useRouter();
   const jobs = useMyJobs();
   useRegisterRefresh(jobs.refresh);
+  const { refresh } = jobs;
+  // Opening the tab asks again (a request already on its way is shared).
+  useFocusEffect(
+    useCallback(() => {
+      void refresh();
+    }, [refresh]),
+  );
   if (jobs.status === "loading") return <SkeletonList label="Loading your jobs" count={2} />;
   if (jobs.status === "error") return <AppText tone="textMuted">{jobs.message}</AppText>;
   if (jobs.jobs.length === 0) return <AppText tone="textMuted">No jobs yet. Pick a trade above to book one.</AppText>;

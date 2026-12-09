@@ -215,4 +215,30 @@ describe("BookingBar", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Find a plumber" }));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  it("says how soon the handyman arrives, on the customer's side only", async () => {
+    const travelling = job({ status: "ACCEPTED", visitStatus: "ON_THE_WAY", etaMinutes: 15 });
+    await renderWithTheme(<JobRow job={travelling} onPress={jest.fn()} />);
+    expect(screen.getByText("Arriving in about 15 min")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: /On the way\. Arriving in about 15 min\./ })).toBeOnTheScreen();
+  });
+
+  it("does not repeat the customer's estimate to the handyman who gave it", async () => {
+    await renderWithTheme(<JobRow job={job({ status: "ACCEPTED", visitStatus: "ON_THE_WAY", etaMinutes: 15 })} side="HANDYMAN" onPress={jest.fn()} />);
+    expect(screen.queryByText("Arriving in about 15 min")).toBeNull();
+  });
+
+  it("shows unread messages and a new time to answer, in words", async () => {
+    await renderWithTheme(<JobRow job={job({ status: "ACCEPTED", unreadMessages: 2, actions: ["ACCEPT_TIME", "DECLINE_TIME"] })} onPress={jest.fn()} />);
+    expect(screen.getByText("2 new messages")).toBeOnTheScreen();
+    expect(screen.getByText("New time to answer")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: /New time to answer\. 2 new messages\./ })).toBeOnTheScreen();
+  });
+
+  it("says one new message in the singular and shows nothing extra when there is nothing", async () => {
+    await renderWithTheme(<JobRow job={job({ status: "ACCEPTED", unreadMessages: 1 })} onPress={jest.fn()} />);
+    expect(screen.getByText("1 new message")).toBeOnTheScreen();
+    await renderWithTheme(<JobRow job={job({ id: "Jb99", status: "ACCEPTED" })} onPress={jest.fn()} />);
+    expect(screen.queryByText("New time to answer")).toBeNull();
+  });
 });

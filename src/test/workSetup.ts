@@ -45,6 +45,7 @@ export async function resetWork() {
   applications.mockResolvedValue([approval()]);
   (jobsApi.list as jest.Mock).mockResolvedValue([]);
   work.available.mockResolvedValue({ approvedTrades: ["PLUMBER"], jobs: [availableJob()] });
+  work.availableCount.mockResolvedValue({ count: 0 });
   work.list.mockResolvedValue([]);
   work.held.mockResolvedValue([]);
   work.get.mockResolvedValue(handymanJob());

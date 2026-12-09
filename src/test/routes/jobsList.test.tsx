@@ -73,7 +73,8 @@ describe("Jobs lists: signed in", () => {
     expect(await screen.findByText("Leaking pipe.")).toBeOnTheScreen();
     expect(jobs.list).toHaveBeenCalledWith("access-1", expect.any(AbortSignal));
     expect(screen.getByText("Water heater.")).toBeOnTheScreen();
-    expect(screen.getByText("Quote to approve")).toBeOnTheScreen();
+    // Once in the list, and again on the card pinned above the tab bar.
+    expect(screen.getAllByText("Quote to approve")).toHaveLength(2);
     expect(screen.getByText("Electrician · Urgent · now")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: /^Power trips\./ }));
     expect(screen).toHavePathname("/job/Jb000002");

@@ -32,6 +32,10 @@ export const color = {
     "catLocksmithBg": "#EEF7EE",
     "badgeApproved": "#5CCB8F",
     "badgeApprovedBg": "#10291C",
+    "tabBadge": "#1F5FD6",
+    "tabBadgeText": "#FFFFFF",
+    "tabBadgeNeeds": "#8A4B00",
+    "tabBadgeNeedsText": "#FFFFFF",
     "scrim": "rgba(16, 32, 58, 0.48)",
     "focusRing": "rgba(31, 95, 214, 0.8)"
   },
@@ -65,6 +69,10 @@ export const color = {
     "catLocksmithBg": "#10291C",
     "badgeApproved": "#5CCB8F",
     "badgeApprovedBg": "#10291C",
+    "tabBadge": "#2F6AE0",
+    "tabBadgeText": "#FFFFFF",
+    "tabBadgeNeeds": "#FFB866",
+    "tabBadgeNeedsText": "#0B1220",
     "scrim": "rgba(0, 0, 0, 0.6)",
     "focusRing": "rgba(126, 166, 244, 0.8)"
   }

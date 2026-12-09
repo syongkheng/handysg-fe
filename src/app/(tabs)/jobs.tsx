@@ -1,6 +1,7 @@
+import { useCallback } from "react";
 import { View } from "react-native";
 import type { CustomerJob } from "@/api/jobs";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useSession } from "@/auth/SessionProvider";
 import { AppText, Button, EmptyState, Screen, SkeletonList, usePullRefresh } from "@/components";
 import { GuestTab } from "@/features/auth/GuestTab";
@@ -8,7 +9,7 @@ import { Notice } from "@/features/auth/Notice";
 import { isFinished } from "@/features/jobs/jobFormat";
 import { JobRow } from "@/features/jobs/JobRow";
 import { StaleNote } from "@/features/jobs/StaleNote";
-import { useMyJobs } from "@/features/jobs/useMyJobs";
+import { useMyJobs } from "@/features/jobs/MyJobsProvider";
 import { space } from "@/theme";
 
 export default function JobsScreen() {
@@ -21,6 +22,13 @@ export default function JobsScreen() {
 function MyJobs() {
   const router = useRouter();
   const jobs = useMyJobs();
+  // Opening the tab asks again (a request already on its way is shared).
+  const { refresh } = jobs;
+  useFocusEffect(
+    useCallback(() => {
+      void refresh();
+    }, [refresh]),
+  );
 
   return (
     <Screen edges={["top", "left", "right"]} {...usePullRefresh(jobs.refresh)}>

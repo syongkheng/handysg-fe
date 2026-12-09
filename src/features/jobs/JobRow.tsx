@@ -1,14 +1,42 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import type { CustomerJob } from "@/api/jobs";
-import { AppText, Icon, PressableCard, StatusPill } from "@/components";
+import { AppText, Icon, PressableCard, StatusPill, type IconName } from "@/components";
 import { TradeIconChip } from "@/features/handyman/TradeIconChip";
 import { TRADES } from "@/features/home/trades";
 import { radius, size, space, useTheme } from "@/theme";
-import { JOB_STEPS, jobStageLabel, jobStatusPill, jobStatusTime, jobStepIndex, jobTitle, jobWaitingFor, tradeName, whenLabel, type JobProgress, type JobSide } from "./jobFormat";
+import { etaText, JOB_STEPS, jobStageLabel, jobStatusPill, jobStatusTime, jobStepIndex, jobTitle, jobWaitingFor, tradeName, whenLabel, type JobProgress, type JobSide } from "./jobFormat";
 
 /** What a job card shows, from either side. The handyman's also names the district. */
-type RowJob = JobProgress & Pick<CustomerJob, "description" | "urgency" | "scheduledDate" | "timeSlot" | "statusChangedAt"> & { area?: string };
+type RowJob = JobProgress &
+  Pick<CustomerJob, "description" | "urgency" | "scheduledDate" | "timeSlot" | "statusChangedAt"> & {
+    area?: string;
+    unreadMessages?: number;
+    actions?: readonly string[];
+    etaMinutes?: number | null;
+  };
+
+interface Cue {
+  icon: IconName;
+  text: string;
+  /** Words and an icon always, so the colour is never the only signal. */
+  tone: "link" | "warningText" | "textMuted";
+}
+
+/**
+ * Small notes under the meta line, where the data exists: the arrival estimate (the customer's
+ * side), a new time waiting for an answer (the status pill already says so for a quote or a
+ * "is it done?") and unread messages.
+ */
+function cuesFor(job: RowJob, side: JobSide): Cue[] {
+  const cues: Cue[] = [];
+  const eta = side === "CUSTOMER" ? etaText(job) : undefined;
+  if (eta) cues.push({ icon: "pin", text: eta, tone: "textMuted" });
+  if (job.actions?.includes("ACCEPT_TIME")) cues.push({ icon: "calendar", text: "New time to answer", tone: "warningText" });
+  const unread = job.unreadMessages ?? 0;
+  if (unread > 0) cues.push({ icon: "message", text: `${unread} new ${unread === 1 ? "message" : "messages"}`, tone: "link" });
+  return cues;
+}
 
 /**
  * Design system "Job card": the trade's icon chip, the job's title (up to two lines) over a meta
@@ -24,12 +52,13 @@ export function JobRow({ job, onPress, side = "CUSTOMER" }: { job: RowJob; onPre
   const title = jobTitle(job.description);
   const cancelled = job.status === "CANCELLED";
   const trade = TRADES.find((t) => t.id === job.trade);
+  const cues = cuesFor(job, side);
 
   return (
     <PressableCard
       accessibilityRole={onPress ? "button" : undefined}
       accessible
-      accessibilityLabel={`${title}. ${meta}. ${pill.label}. ${progressSummary(job, side)}`}
+      accessibilityLabel={[title, meta, pill.label, ...cues.map((c) => c.text), progressSummary(job, side)].join(". ")}
       accessibilityHint={onPress ? "Opens the job" : undefined}
       disabled={!onPress}
       onPress={onPress}
@@ -52,6 +81,18 @@ export function JobRow({ job, onPress, side = "CUSTOMER" }: { job: RowJob; onPre
               </AppText>
             ) : null}
           </View>
+          {cues.length > 0 ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space[3], rowGap: space[1] }}>
+              {cues.map((c) => (
+                <View key={c.text} style={{ flexDirection: "row", alignItems: "center", gap: space[1] }}>
+                  <Icon name={c.icon} size={size.iconXs} color={color[c.tone]} />
+                  <AppText variant="xs" weight={600} tone={c.tone}>
+                    {c.text}
+                  </AppText>
+                </View>
+              ))}
+            </View>
+          ) : null}
         </View>
         {onPress ? <Icon name="chevronRight" size={size.iconSm} color={color.textMuted} /> : null}
       </View>
