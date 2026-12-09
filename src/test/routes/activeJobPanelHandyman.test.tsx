@@ -36,7 +36,7 @@ describe("the handyman's Active job panel", () => {
     await open();
     const button = await screen.findByRole("button", { name: "Your job in progress. Plumber. On the way. You’re on your way. Send the quote once you’ve seen the job. Opens the job." });
     const inside = within(screen.getByTestId("pinned-job"));
-    expect(inside.getByText("Your job in progress")).toBeOnTheScreen();
+    expect(inside.queryByText("Your job in progress")).toBeNull();
     expect(inside.getByText("On the way")).toBeOnTheScreen();
     expect(inside.queryByText(/tan_ah_kow|ANG MO KIO|560406|AMK Court|91234567|Heater/i)).toBeNull();
     await fireEvent.press(button);
@@ -123,7 +123,7 @@ describe("a person who is both customer and handyman", () => {
     await open();
     expect(await screen.findByText("Your job")).toBeOnTheScreen();
     expect(screen.getAllByTestId("pinned-job")).toHaveLength(1);
-    expect(within(screen.getByTestId("pinned-job")).getByText("Electrician")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("pinned-job")).getByText(/^Electrician/)).toBeOnTheScreen();
   });
 
   it("shows the customer's booking when an answer is due, labelled 'Needs you'", async () => {

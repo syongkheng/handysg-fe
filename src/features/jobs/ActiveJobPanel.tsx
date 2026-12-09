@@ -88,36 +88,22 @@ export function ActiveJobPanel({ insets }: { insets: { left: number; right: numb
       >
         <TradeIconChip trade={tile} />
         <View style={{ flex: 1, gap: space[1] }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space[1] }}>
-            <Icon name={labelIcon} size={size.iconXs} color={mustAct ? color.warningText : color.textMuted} />
-            <AppText variant="xs" weight={600} tone={mustAct ? "warningText" : "textMuted"} numberOfLines={1}>
-              {mustAct ? "Needs you" : label}
-            </AppText>
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
-            <AppText weight={600} numberOfLines={1} style={{ flexShrink: 1 }}>
-              {trade}
-            </AppText>
-            <View
-              style={{
-                flexShrink: 0,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: space[1],
-                paddingVertical: space[1],
-                paddingHorizontal: space[2],
-                borderRadius: radius.full,
-                backgroundColor: color.surface,
-              }}
-            >
-              <Icon name={pill.icon} size={size.iconXs} color={ink} />
-              <AppText variant="xs" weight={600} style={{ color: ink }} numberOfLines={1}>
-                {pill.label}
+          {mustAct || panel.both ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space[1] }}>
+              <Icon name={labelIcon} size={size.iconXs} color={mustAct ? color.warningText : color.textMuted} />
+              <AppText variant="xs" weight={600} tone={mustAct ? "warningText" : "textMuted"} numberOfLines={1}>
+                {mustAct ? "Needs you" : label}
               </AppText>
             </View>
+          ) : null}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
+            <Icon name={pill.icon} size={size.iconSm} color={ink} />
+            <AppText weight={700} numberOfLines={1} style={{ color: ink, flexShrink: 1 }}>
+              {pill.label}
+            </AppText>
           </View>
-          <AppText variant="xs" tone="textMuted" numberOfLines={2}>
-            {second}
+          <AppText variant="sm" tone="textMuted" numberOfLines={2}>
+            {second ? `${trade} · ${second}` : trade}
           </AppText>
         </View>
         <Icon name="chevronRight" size={size.iconSm} color={color.textMuted} />

@@ -40,7 +40,7 @@ describe("the Active job panel", () => {
     const pinned = await screen.findByRole("button", { name: "Active job. Plumber. On the way, arriving in about 15 minutes. Samuel Tan. Opens the job." });
     expect(pinned).toBeOnTheScreen();
     const inside = within(screen.getByTestId("pinned-job"));
-    expect(inside.getByText("Samuel Tan · Arriving in about 15 min")).toBeOnTheScreen();
+    expect(inside.getByText("Plumber · Samuel Tan · Arriving in about 15 min")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Wallet" }));
     expect(card()).toBeOnTheScreen();
     await fireEvent.press(pinned);
@@ -54,7 +54,7 @@ describe("the Active job panel", () => {
     await open();
     const inside = within(await screen.findByTestId("pinned-job"));
     expect(inside.queryByText(/Leaking pipe|91234567|ANG MO KIO|560406|PUB-12345|AMK Court/i)).toBeNull();
-    expect(inside.getByText("Samuel Tan")).toBeOnTheScreen();
+    expect(inside.getByText("Plumber · Samuel Tan")).toBeOnTheScreen();
   });
 
   it("shows nothing for open, finished or cancelled jobs, or no jobs", async () => {
@@ -80,7 +80,7 @@ describe("the Active job panel", () => {
     jobs.list.mockResolvedValue([accepted({ handyman: handyman({ available: false }) })]);
     await open();
     await screen.findByTestId("pinned-job");
-    expect(screen.getByText("Needs your attention")).toBeOnTheScreen();
+    expect(screen.getByText("Plumber · Needs your attention")).toBeOnTheScreen();
     expect(screen.queryByText("Samuel Tan")).toBeNull();
     expect(screen.queryByText(/age|suspend/i)).toBeNull();
   });
