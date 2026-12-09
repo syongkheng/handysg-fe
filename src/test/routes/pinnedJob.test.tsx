@@ -40,7 +40,7 @@ describe("the Active job panel", () => {
     const pinned = await screen.findByRole("button", { name: "Active job. Plumber. On the way, arriving in about 15 minutes. Samuel Tan. Opens the job." });
     expect(pinned).toBeOnTheScreen();
     const inside = within(screen.getByTestId("pinned-job"));
-    expect(inside.getByText("Plumber · Samuel Tan · Arriving in about 15 min")).toBeOnTheScreen();
+    expect(inside.getByText("Samuel Tan · Arriving in about 15 min")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Wallet" }));
     expect(card()).toBeOnTheScreen();
     await fireEvent.press(pinned);

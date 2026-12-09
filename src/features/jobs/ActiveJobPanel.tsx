@@ -103,7 +103,7 @@ export function ActiveJobPanel({ insets }: { insets: { left: number; right: numb
             </AppText>
           </View>
           <AppText variant="sm" tone="textMuted" numberOfLines={2}>
-            {second ? `${trade} · ${second}` : trade}
+            {!second ? trade : second.includes("Arriving") ? second : `${trade} · ${second}`}
           </AppText>
         </View>
         <Icon name="chevronRight" size={size.iconSm} color={color.textMuted} />
