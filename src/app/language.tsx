@@ -22,7 +22,7 @@ export default function LanguageScreen() {
                 aria-checked={selected}
                 accessibilityLabel={lang.label}
                 style={{
-                  minHeight: size.tapTarget,
+                  minHeight: size.row,
                   flexDirection: "row",
                   alignItems: "center",
                   paddingVertical: space[3],

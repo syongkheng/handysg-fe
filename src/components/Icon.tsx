@@ -81,6 +81,14 @@ const glyphs = {
       <Path d="M9 12l2 2 4-4" />
     </>
   ),
+  /** Admin tab: a clipboard with a tick (review work), apart from the shield that means licensed. */
+  clipboardCheck: (
+    <>
+      <Rect x="8" y="2" width="8" height="4" rx="1" />
+      <Path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+      <Path d="M9 14l2 2 4-4" />
+    </>
+  ),
   checkCircle: (
     <>
       <Circle cx="12" cy="12" r="9" />

@@ -30,8 +30,7 @@ export function StatusPill({ label, tone = "neutral", icon, style }: { label: st
           backgroundColor: color[t.bg],
           borderRadius: radius.full,
           paddingVertical: space[1],
-          // 4px × 10px is the pill recipe in the design-system README; 10 sits between space-2 and space-3.
-          paddingHorizontal: 10,
+          paddingHorizontal: space[3],
         },
         style,
       ]}

@@ -44,7 +44,7 @@ export default function BookScreen() {
       {trade && signedIn ? (
         <BookFlow trade={trade} />
       ) : (
-        <Screen header={<AppBar title={trade ? `Request ${trade.withArticle}` : "Book a job"} action="close" fallbackHref="/" />} gap={space[6]}>
+        <Screen keyboardInsets header={<AppBar title={trade ? `Request ${trade.withArticle}` : "Book a job"} action="close" fallbackHref="/" />} gap={space[6]}>
           <SignedInOnly reason={trade ? `book ${trade.withArticle}` : "book a job"}>
             <Notice title="We don’t offer that service">Go back and pick a plumber, electrician or locksmith.</Notice>
           </SignedInOnly>
@@ -114,7 +114,7 @@ function BookFlow({ trade }: { trade: Trade }) {
 
   // Each step remounts the screen (key), so it opens scrolled to the top and the progress bar animates.
   const frame = (children: ReactNode, footer?: ReactNode, withStep = true) => (
-    <Screen
+    <Screen keyboardInsets
       key={withStep ? step : "flow"}
       header={
         <AppBar
@@ -345,7 +345,7 @@ function ReviewRow({ icon, label, value, onChange, last = false }: { icon: IconN
         borderBottomColor: color.border,
       }}
     >
-      <View style={{ paddingTop: 2 }}>
+      <View style={{ paddingTop: space[1] / 2 }}>
         <Icon name={icon} size={size.iconMd} color={color.textMuted} />
       </View>
       <View style={{ flex: 1, gap: space[1] }}>
@@ -388,9 +388,7 @@ function PrivacyNote({ children }: { children: string }) {
   const { color } = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[2] }}>
-      <View style={{ paddingTop: 1 }}>
-        <Icon name="lock" size={size.iconSm} color={color.textMuted} />
-      </View>
+      <Icon name="lock" size={size.iconSm} color={color.textMuted} />
       <AppText variant="xs" tone="textMuted" style={{ flex: 1 }}>
         {children}
       </AppText>

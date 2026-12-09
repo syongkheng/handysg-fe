@@ -44,7 +44,7 @@ type EditField = "description" | "when" | "address";
 export default function JobDetailScreen() {
   const from = useOpenedFrom("Jobs", "/jobs");
   return (
-    <Screen header={<AppBar title="Job details" {...from} />} gap={space[6]}>
+    <Screen keyboardInsets header={<AppBar title="Job details" {...from} />} gap={space[6]}>
       <SignedInOnly reason="see your jobs">
         <JobDetail />
       </SignedInOnly>

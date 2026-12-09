@@ -27,7 +27,7 @@ export function AdminJobsList({ filter, onFilter }: { filter: JobFilter; onFilte
   return (
     <>
       <FilterChips label="Job status" options={FILTERS} value={filter} onChange={onFilter} />
-      <AdminLoadState what="jobs" loaded={!!data} failure={failure} reload={reload} />
+      <AdminLoadState list what="jobs" loaded={!!data} failure={failure} reload={reload} />
       {data?.length === 0 ? <AppText tone="textMuted">No jobs here.</AppText> : null}
       {data?.map((job) => (
         <Row key={job.id} job={job} onPress={() => open({ pathname: "/admin/job/[id]", params: { id: job.id } })} />

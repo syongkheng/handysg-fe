@@ -111,7 +111,7 @@ export default function DeleteAccountScreen() {
 
   if (phase === "done") {
     return (
-      <Screen header={<AppBar title="Account deleted" action="close" onBack={() => router.replace("/")} />} gap={space[6]}>
+      <Screen keyboardInsets header={<AppBar title="Account deleted" action="close" onBack={() => router.replace("/")} />} gap={space[6]}>
         <StepHeader icon="checkCircle" title="Your account has been deleted">
           Your personal data has been removed and you’ve been signed out on every device. We’ve emailed you a confirmation.
         </StepHeader>
@@ -121,7 +121,7 @@ export default function DeleteAccountScreen() {
   }
 
   return (
-    <Screen header={<AppBar title="Delete account" {...settings} />} gap={space[6]}>
+    <Screen keyboardInsets header={<AppBar title="Delete account" {...settings} />} gap={space[6]}>
       <SignedInOnly>
         {phase === "review" ? (
           <>

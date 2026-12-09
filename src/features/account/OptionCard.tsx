@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { AppText } from "@/components";
+import { usePressScale } from "@/components/pressFeedback";
 import { radius, size, space, useTheme } from "@/theme";
 
 /**
@@ -29,6 +30,7 @@ export function OptionCard({
   fill?: boolean;
 }) {
   const { color } = useTheme();
+  const pressScale = usePressScale();
   // A selected card stays recognisable when disabled: its thicker border and dot, in grey.
   const mark = disabled ? (selected ? color.textMuted : color.borderStrong) : selected ? color.primary : undefined;
   return (
@@ -40,18 +42,20 @@ export function OptionCard({
       disabled={disabled}
       accessibilityLabel={`${title}. ${hint}`}
       onPress={onPress}
-      style={{
-        minHeight: size.tapTarget,
+      style={({ pressed }) => ({
+        ...(disabled ? undefined : pressScale(pressed)),
+        minHeight: size.row,
         flexGrow: fill ? 1 : undefined,
         flexDirection: "row",
         gap: space[3],
-        padding: space[4],
+        // A selected card's border is 1px thicker, so its padding is 1px less: the content never moves.
+        padding: selected ? space[4] - 1 : space[4],
         borderRadius: radius.lg,
         borderWidth: selected ? 2 : 1,
         borderStyle: disabled ? "dashed" : "solid",
         borderColor: mark ?? color.border,
         backgroundColor: disabled ? color.surfaceMuted : selected ? color.primarySubtle : color.surface,
-      }}
+      })}
     >
       <View
         style={{

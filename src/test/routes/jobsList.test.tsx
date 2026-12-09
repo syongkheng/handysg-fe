@@ -124,7 +124,7 @@ describe("Jobs lists: signed in", () => {
   it("the Jobs tab with no jobs offers 'Book a job', which goes Home", async () => {
     jobs.list.mockResolvedValue([]);
     await renderRouter(appRoutes, { initialUrl: "/jobs" });
-    expect(await screen.findByText("No jobs yet. Book a plumber, electrician or locksmith from Home.")).toBeOnTheScreen();
+    expect(await screen.findByText("Book a plumber, electrician or locksmith from Home.")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Book a job" }));
     expect(screen).toHavePathname("/");
   });

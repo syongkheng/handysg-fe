@@ -21,7 +21,7 @@ export function AdminReportsList({ filter, onFilter }: { filter: ReportStatus; o
   return (
     <>
       <FilterChips label="Report status" options={FILTERS} value={filter} onChange={onFilter} />
-      <AdminLoadState what="reports" loaded={!!data} failure={failure} reload={reload} />
+      <AdminLoadState list what="reports" loaded={!!data} failure={failure} reload={reload} />
       {data?.length === 0 ? <AppText tone="textMuted">{`No ${filter.toLowerCase()} reports.`}</AppText> : null}
       {data?.map((r) => {
         const title = categoryTitle(r.category, r.reporterRole);

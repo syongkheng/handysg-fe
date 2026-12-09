@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { handymanJobsApi } from "@/api/handymanJobs";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { AppText, Button } from "@/components";
+import { Button, EmptyState, SkeletonList, useRegisterRefresh } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { StaleNote } from "@/features/jobs/StaleNote";
@@ -19,9 +19,10 @@ export function AvailableList() {
     () => JOB_POLL_MS,
   );
 
+  useRegisterRefresh(refresh);
   useRecheckAccess(state.status === "error" ? state.error : undefined);
 
-  if (state.status === "loading") return <AppText tone="textMuted">Loading open jobs…</AppText>;
+  if (state.status === "loading") return <SkeletonList label="Loading open jobs" />;
   if (state.status === "error") {
     return (
       <>
@@ -34,7 +35,11 @@ export function AvailableList() {
   return (
     <>
       {state.stale ? <StaleNote onRetry={refresh} /> : null}
-      {jobs.length === 0 ? <AppText tone="textMuted">No open jobs for your trades right now.</AppText> : null}
+      {jobs.length === 0 ? (
+        <EmptyState icon="briefcase" title="No open jobs right now">
+          Jobs for your trades show up here.
+        </EmptyState>
+      ) : null}
       {jobs.map((job) => (
         <AvailableCard key={job.id} job={job} onPress={() => open({ pathname: "/work/[id]", params: { id: job.id } })} />
       ))}

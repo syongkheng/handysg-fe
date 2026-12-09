@@ -1,10 +1,10 @@
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import type { AvailableJob } from "@/api/handymanJobs";
-import { AppText, Icon, StatusPill } from "@/components";
+import { AppText, Icon, PressableCard, StatusPill } from "@/components";
 import { TradeIconChip } from "@/features/handyman/TradeIconChip";
 import { TRADES } from "@/features/home/trades";
 import { formatFee, jobTitle, photoCountText, tradeName, whenLabel } from "@/features/jobs/jobFormat";
-import { radius, size, space, useTheme } from "@/theme";
+import { size, space, useTheme } from "@/theme";
 
 /** An open job a handyman could take: what it is, roughly where, when, and the call-out fee. */
 export function AvailableCard({ job, onPress }: { job: AvailableJob; onPress: () => void }) {
@@ -17,19 +17,12 @@ export function AvailableCard({ job, onPress }: { job: AvailableJob; onPress: ()
   const urgent = job.urgency === "URGENT";
   const preferred = job.preferred ? "In your preferred area" : "";
   return (
-    <Pressable
+    <PressableCard
       accessibilityRole="button"
       accessibilityLabel={[title, meta, when, fee, preferred].filter(Boolean).join(". ")}
       accessibilityHint="Opens the job"
       onPress={onPress}
-      style={({ pressed }) => ({
-        gap: space[3],
-        padding: space[4],
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: color.border,
-        backgroundColor: pressed ? color.surfaceMuted : color.surface,
-      })}
+      style={{ gap: space[3] }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
         {trade ? <TradeIconChip trade={trade} /> : null}
@@ -56,6 +49,6 @@ export function AvailableCard({ job, onPress }: { job: AvailableJob; onPress: ()
           {fee}
         </AppText>
       </View>
-    </Pressable>
+    </PressableCard>
   );
 }

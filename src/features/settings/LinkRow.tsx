@@ -24,7 +24,7 @@ export function LinkRow({
       accessibilityLabel={value ? `${label}, ${value}` : label}
       onPress={target.onPress ?? (() => router.push(target.href))}
       style={({ pressed }) => ({
-        minHeight: size.tapTarget,
+        minHeight: size.row,
         flexDirection: "row",
         alignItems: "center",
         gap: space[3],
@@ -38,7 +38,7 @@ export function LinkRow({
       </AppText>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
         {value ? <AppText tone="textMuted">{value}</AppText> : null}
-        <Icon name="chevronRight" size={size.iconMd} color={color.textMuted} />
+        <Icon name="chevronRight" size={size.iconSm} color={color.textMuted} />
       </View>
     </Pressable>
   );

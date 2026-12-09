@@ -66,7 +66,7 @@ export default function RegisterEmailStep() {
   }
 
   return (
-    <Screen header={<AppBar title="Create account" parent="Password" step={registerStep("Email")} />} gap={space[6]}>
+    <Screen keyboardInsets header={<AppBar title="Create account" parent="Password" step={registerStep("Email")} />} gap={space[6]}>
       <StepHeader icon="mail" title="What’s your email?">
         We’ll send a 6-digit code to verify it, so use an email you can open now.
       </StepHeader>

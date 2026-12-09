@@ -138,12 +138,15 @@ export const radius = {
 
 export const size = {
   "tapTarget": 44,
+  "chip": 40,
+  "row": 56,
   "buttonHeight": 52,
   "inputHeight": 48,
   "iconXs": 12,
   "iconSm": 16,
   "iconMd": 20,
   "iconLg": 24,
+  "iconTab": 22,
   "avatarSize": 52
 } as const;
 

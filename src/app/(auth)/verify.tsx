@@ -89,7 +89,7 @@ export default function VerifyScreen() {
 
   if (!challengeId) {
     return (
-      <Screen header={<AppBar title="Verify email" action="close" onBack={close} />}>
+      <Screen keyboardInsets header={<AppBar title="Verify email" action="close" onBack={close} />}>
         <AppText tone="textMuted">This code request has expired. Log in again to get a new code.</AppText>
         <Button label="Go to log in" onPress={() => router.replace("/login")} />
       </Screen>
@@ -97,7 +97,7 @@ export default function VerifyScreen() {
   }
 
   return (
-    <Screen
+    <Screen keyboardInsets
       header={
         <AppBar
           title={fromRegister ? "Create account" : "Log in"}

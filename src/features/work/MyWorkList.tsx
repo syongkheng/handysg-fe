@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { View } from "react-native";
 import { handymanJobsApi, type HandymanJob } from "@/api/handymanJobs";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { AppText, Button } from "@/components";
+import { AppText, Button, EmptyState, SkeletonList, useRegisterRefresh } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { isFinished } from "@/features/jobs/jobFormat";
@@ -21,9 +21,10 @@ export function MyWorkList() {
     (jobs) => (jobs.some((j) => !isFinished(j.status)) ? JOB_POLL_MS : undefined),
   );
 
+  useRegisterRefresh(refresh);
   useRecheckAccess(state.status === "error" ? state.error : undefined);
 
-  if (state.status === "loading") return <AppText tone="textMuted">Loading your work…</AppText>;
+  if (state.status === "loading") return <SkeletonList label="Loading your work" />;
   if (state.status === "error") {
     return (
       <>
@@ -36,7 +37,11 @@ export function MyWorkList() {
   return (
     <>
       {state.stale ? <StaleNote onRetry={refresh} /> : null}
-      {jobs.length === 0 ? <AppText tone="textMuted">Jobs you accept show up here.</AppText> : null}
+      {jobs.length === 0 ? (
+        <EmptyState icon="briefcase" title="No jobs yet">
+          Jobs you accept show up here.
+        </EmptyState>
+      ) : null}
       <Group title="Active" jobs={jobs.filter((j) => !isFinished(j.status))} />
       <Group title="Past" jobs={jobs.filter((j) => isFinished(j.status))} />
     </>
