@@ -1,5 +1,5 @@
 // Route tests live outside src/app/: Expo Router would treat any file there as a screen.
-// The customer's pinned job card above the tab bar, the Jobs tab's "needs you" badge, and the shared jobs list.
+// The customer's Active job panel above the tab bar, the Jobs tab's "needs you" badge, and the shared jobs list.
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 import { ApiError } from "@/api/ApiError";
@@ -32,16 +32,15 @@ beforeEach(async () => {
   applications.mockResolvedValue([]);
 });
 
-describe("the pinned job card", () => {
+describe("the Active job panel", () => {
   it("sits above the tab bar for an accepted job, on every tab, and opens the job", async () => {
     jobs.list.mockResolvedValue([accepted({ id: "Jb000001", visitStatus: "ON_THE_WAY", etaMinutes: 15 })]);
     jobs.get.mockResolvedValue(accepted({ id: "Jb000001" }));
     await open();
-    const pinned = await screen.findByRole("button", { name: "Plumber. On the way, arriving in about 15 minutes. Opens the job." });
+    const pinned = await screen.findByRole("button", { name: "Active job. Plumber. On the way, arriving in about 15 minutes. Samuel Tan. Opens the job." });
     expect(pinned).toBeOnTheScreen();
     const inside = within(screen.getByTestId("pinned-job"));
-    expect(inside.getByText("Arriving in about 15 min")).toBeOnTheScreen();
-    expect(inside.getByText("Samuel Tan")).toBeOnTheScreen();
+    expect(inside.getByText("Samuel Tan · Arriving in about 15 min")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Wallet" }));
     expect(card()).toBeOnTheScreen();
     await fireEvent.press(pinned);
@@ -93,7 +92,7 @@ describe("the pinned job card", () => {
     ]);
     jobs.get.mockResolvedValue(accepted({ id: "Jb2" }));
     await open();
-    expect(await screen.findByRole("button", { name: "Plumber. Quote to approve. Opens the job." })).toBeOnTheScreen();
+    expect(await screen.findByRole("button", { name: "Needs you. Active job. Plumber. Quote to approve. Samuel Tan. Opens the job." })).toBeOnTheScreen();
     expect(screen.getByText("+1 more")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "1 more active job. Opens your jobs." }));
     expect(screen).toHavePathname("/jobs");
@@ -101,7 +100,7 @@ describe("the pinned job card", () => {
   });
 });
 
-describe("the pinned job card while refreshing", () => {
+describe("the Active job panel while refreshing", () => {
   it("keeps showing the last job when a refresh fails", async () => {
     jobs.list.mockResolvedValueOnce([accepted()]);
     jest.useFakeTimers();

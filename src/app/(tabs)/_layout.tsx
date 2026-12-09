@@ -3,10 +3,12 @@ import type { ColorValue } from "react-native";
 import { useSession } from "@/auth/SessionProvider";
 import { AppText } from "@/components";
 import { Icon, type IconName } from "@/components/Icon";
+import type { HandymanAccess } from "@/features/handyman/access";
 import { useHandymanAccess } from "@/features/handyman/useIsApprovedHandyman";
 import { MyJobsProvider, useMyJobs } from "@/features/jobs/MyJobsProvider";
 import { badgeText, jobsNeedingYou, jobsTabLabel } from "@/features/jobs/needsYou";
 import { TabBarWithJob } from "@/features/jobs/TabBarWithJob";
+import { HandymanJobsProvider } from "@/features/work/HandymanJobsProvider";
 import { useAvailableCount } from "@/features/work/useAvailableCount";
 import { size, useTheme } from "@/theme";
 
@@ -35,9 +37,13 @@ function tab(title: string, icon: IconName) {
  * restored, so an admin opening /admin from a link would land on Home. The pages guard themselves.
  */
 export default function TabsLayout() {
+  // The one access check for the tab bar: the Work tab, its badge and the handyman's jobs all follow it.
+  const { access, recheck } = useHandymanAccess();
   return (
     <MyJobsProvider>
-      <TabsWithBadges />
+      <HandymanJobsProvider access={access}>
+        <TabsWithBadges access={access} recheck={recheck} />
+      </HandymanJobsProvider>
     </MyJobsProvider>
   );
 }
@@ -46,11 +52,10 @@ export default function TabsLayout() {
  * Badges are only for things the person can act on: open jobs to take (Work, approved handymen
  * only) and jobs waiting on the customer (Jobs). Zero shows nothing.
  */
-function TabsWithBadges() {
+function TabsWithBadges({ access, recheck }: { access: HandymanAccess; recheck: () => Promise<void> }) {
   const { color } = useTheme();
   const jobs = useMyJobs();
   const needYou = jobs.status === "done" ? jobsNeedingYou(jobs.jobs) : 0;
-  const { access, recheck } = useHandymanAccess();
   const open = useAvailableCount(access, recheck);
   const session = useSession();
   const admin = session.status === "signedIn" && session.user.type === "ADMIN";
