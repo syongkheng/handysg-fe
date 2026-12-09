@@ -65,7 +65,7 @@ describe("a job I hold", () => {
     await fireEvent.press(screen.getByRole("radio", { name: "30 min" }));
     await press("I’m on my way");
     expect(work.onTheWay).not.toHaveBeenCalled();
-    expect(screen.getByText("They’ll see that you’re on your way, about 30 minutes by your estimate.")).toBeOnTheScreen();
+    expect(screen.getByText(/They’ll see that you’re on your way, about 30 minutes by your estimate\. They’ll also see where you are on a map/)).toBeOnTheScreen();
     work.onTheWay.mockResolvedValue(handymanJob({ visitStatus: "ON_THE_WAY", etaMinutes: 30, actions: ["ARRIVED"] }));
     await confirm("Yes, I’m on my way");
     expect(work.onTheWay).toHaveBeenCalledWith("Jb12abCD", 30, "access-1");

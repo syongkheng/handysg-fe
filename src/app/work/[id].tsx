@@ -25,6 +25,9 @@ import { WorkGate } from "@/features/work/WorkGate";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { isFinished } from "@/features/jobs/jobFormat";
 import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
+import { isSharingSupported } from "@/features/tracking/nativeLocation";
+import { TravelSharingNotice } from "@/features/tracking/TravelSharingNotice";
+import { useTravelSharing } from "@/features/tracking/useTravelSharing";
 import { useGoBack } from "@/hooks/useGoBack";
 import { space } from "@/theme";
 
@@ -82,6 +85,7 @@ function WorkJob({ id }: { id: string }) {
     (job) => (left || isFinished(job.status) ? undefined : JOB_POLL_MS),
   );
   useRecheckAccess(state.status === "error" ? state.error : undefined);
+  const travel = useTravelSharing(id, state.status === "done" ? state.data : undefined);
   const [confirming, setConfirming] = useState<Busy>();
   const [busy, setBusy] = useState<Busy>();
   const [error, setError] = useState<{ title: string; message: string }>();
@@ -151,7 +155,7 @@ function WorkJob({ id }: { id: string }) {
       if (action === "CUSTOMER_NOT_HOME") {
         await handymanJobsApi.release(id, "CUSTOMER_NOT_HOME", undefined, token);
         setLeft({ title: "Job closed", message: "You closed it because no one was home. The customer is told why.", back: "Go to Work", held: true });
-      } else if (action === "ON_THE_WAY") apply(await handymanJobsApi.onTheWay(id, eta, token));
+      } else if (action === "ON_THE_WAY") await travel.setOff(async () => apply(await handymanJobsApi.onTheWay(id, eta, getAccessToken())));
       else if (action === "ARRIVED") apply(await handymanJobsApi.arrived(id, token));
       else if (action === "START") apply(await handymanJobsApi.start(id, token));
       else apply(await handymanJobsApi.done(id, token));
@@ -224,7 +228,7 @@ function WorkJob({ id }: { id: string }) {
     // While giving up, the page's main action is put away: one thing to decide at a time.
     const bar = !quoting && !givingUp && !proposing && (!!step || quoteFirst);
     const asking = confirming && confirming !== "accept" && confirming !== "pass" && confirming !== "release" ? confirming : undefined;
-    const copy = asking ? confirmCopy(asking, eta) : undefined;
+    const copy = asking ? confirmCopy(asking, eta, isSharingSupported) : undefined;
     const content = (
       <>
         {stale}
@@ -262,6 +266,7 @@ function WorkJob({ id }: { id: string }) {
             )
           }
         >
+          <TravelSharingNotice sharing={travel.state} onRetry={travel.retry} />
           <TimeProposal job={job} side="HANDYMAN" other="the customer" onAnswer={(answer, proposalId) => act((token) => handymanJobsApi.answerTime(id, answer, proposalId, token))} />
           <RatingSection who="the customer" myRating={job.myRating} canRate={job.actions.includes("RATE")} onRate={(stars) => act((token) => handymanJobsApi.rate(id, stars, token))} />
         </AssignedJob>

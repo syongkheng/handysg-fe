@@ -4,6 +4,8 @@ import { authApi, type AuthTokens } from "@/api/auth";
 import { ApiError } from "@/api/ApiError";
 import { api } from "@/api/client";
 import { router } from "expo-router";
+import * as Location from "expo-location";
+import { getSharing, startSharing, resetSharingForTests } from "@/features/tracking/sharing";
 import { SessionProvider, useSession, useSessionActions, type Session } from "./SessionProvider";
 import { tokenStore } from "./tokenStore";
 
@@ -118,6 +120,18 @@ describe("signIn / signOut", () => {
     await act(() => result.current.actions.signOut());
     expect(result.current.session).toEqual({ status: "guest" });
     await expect(store.get()).resolves.toBeNull();
+  });
+
+  it("signOut stops sharing the handyman's location", async () => {
+    resetSharingForTests();
+    (Location.hasStartedLocationUpdatesAsync as jest.Mock).mockResolvedValue(true);
+    const { result } = await renderHook(useBoth, { wrapper: wrapper({ status: "guest" }) });
+    await act(() => result.current.actions.signIn(tokens(1)));
+    await startSharing("Jb1", "background");
+    await act(() => result.current.actions.signOut());
+    expect(getSharing().jobId).toBeNull();
+    expect(Location.stopLocationUpdatesAsync).toHaveBeenCalled();
+    (Location.hasStartedLocationUpdatesAsync as jest.Mock).mockResolvedValue(false);
   });
 
   it("signOut without a saved token doesn't call the server", async () => {
@@ -307,6 +321,19 @@ describe("renewing an expired access token (API client 401)", () => {
     expect(result.current.session).toEqual({ status: "guest" });
     await tick();
     expect(push).toHaveBeenCalledWith(EXPIRED_LOGIN);
+  });
+
+  it("an expired session that can't be renewed stops sharing too", async () => {
+    resetSharingForTests();
+    const { result } = await signedIn();
+    await startSharing("Jb1", "foreground");
+    await store.clear();
+    unauthorized();
+    await act(async () => {
+      await api.get("/jobs", { token: "access-1" }).catch(() => {});
+    });
+    expect(result.current.session).toEqual({ status: "guest" });
+    expect(getSharing().jobId).toBeNull();
   });
 
   it("calls that expire together and fail to renew open log-in only once", async () => {

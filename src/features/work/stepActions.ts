@@ -18,15 +18,19 @@ export const STEP_LABEL: Record<StepAction, string> = {
 };
 
 /** What each confirmation says. All of them tell the customer something that can't be taken back. */
-export function confirmCopy(action: ConfirmedAction, etaMinutes?: number): { title: string; message: string; confirmLabel: string; tone: "primary" | "warning" } {
+export function confirmCopy(action: ConfirmedAction, etaMinutes?: number, sharesLocation = false): { title: string; message: string; confirmLabel: string; tone: "primary" | "warning" } {
   switch (action) {
-    case "ON_THE_WAY":
+    case "ON_THE_WAY": {
+      const seen = etaMinutes ? `They’ll see that you’re on your way, about ${etaMinutes} minutes by your estimate.` : "They’ll see that you’re on your way.";
       return {
         title: "Tell the customer you’re on your way?",
-        message: etaMinutes ? `They’ll see that you’re on your way, about ${etaMinutes} minutes by your estimate.` : "They’ll see that you’re on your way.",
+        message: sharesLocation
+          ? `${seen} They’ll also see where you are on a map until you arrive, even when your screen is off. Next, your phone asks to use your location. You can say no and still set off.`
+          : seen,
         confirmLabel: "Yes, I’m on my way",
         tone: "primary",
       };
+    }
     case "ARRIVED":
       return { title: "Have you arrived?", message: "The customer will see that you’re there.", confirmLabel: "Yes, I’ve arrived", tone: "primary" };
     case "START":
