@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { ApiError } from "@/api/ApiError";
 import { authApi, type AgeStatus, type ApiUser, type AuthTokens } from "@/api/auth";
 import { setAgeGateListener, setSessionRecovery } from "@/api/client";
+import { bookingDraft } from "@/features/booking/bookingDraft";
 import { stopSharing } from "@/features/tracking/sharing";
 import { bindLiveSession } from "@/features/tracking/trackingAuth";
 import { refreshSession } from "./refreshSession";
@@ -52,6 +53,10 @@ const toSessionUser = (u: ApiUser): SessionUser => ({ publicId: u.id, username: 
 export function SessionProvider({ children, initialSession }: { children: ReactNode; initialSession?: Session }) {
   const [session, setSession] = useState<Session>(initialSession ?? GUEST);
   const accessToken = useRef<string | null>(null);
+  const userId = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    userId.current = session.status === "signedIn" ? session.user.publicId : undefined;
+  }, [session]);
   // True once the session is really over (signed out, refused, nothing saved); false while it is still being restored.
   const signedOut = useRef(!!initialSession);
 
@@ -166,6 +171,8 @@ export function SessionProvider({ children, initialSession }: { children: ReactN
   }, []);
 
   const signOut = useCallback(async () => {
+    // The unfinished booking is the signed-in person's: it doesn't stay for the next one.
+    if (userId.current) await bookingDraft.clearAll(userId.current);
     const saved = await tokenStore.get().catch(() => null);
     accessToken.current = null;
     signedOut.current = true;

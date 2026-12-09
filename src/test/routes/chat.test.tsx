@@ -87,6 +87,27 @@ describe("job messages", () => {
     expect(screen.getByLabelText("Message").props.value).toBe("");
   });
 
+  it("customer quick replies add to the draft with a space, and never send", async () => {
+    chat.list.mockResolvedValue(thread([]));
+    await open();
+    await screen.findByText(/^No messages yet/);
+    for (const text of ["I’m home", "Please come to the door", "Running late, please wait", "Thank you"]) expect(screen.getByRole("button", { name: `Add “${text}” to your message` })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /On my way/ })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Add “I’m home” to your message" }));
+    expect(screen.getByLabelText("Message").props.value).toBe("I’m home");
+    await fireEvent.press(screen.getByRole("button", { name: "Add “Thank you” to your message" }));
+    expect(screen.getByLabelText("Message").props.value).toBe("I’m home Thank you");
+    expect(chat.send).not.toHaveBeenCalled();
+  });
+
+  it("handyman quick replies are their own", async () => {
+    chat.list.mockResolvedValue(thread([]));
+    await open("/work/Jb12abCD/messages");
+    await screen.findByText(/^No messages yet/);
+    for (const text of ["On my way", "Running a few minutes late", "I’ve arrived", "Could you send a photo?", "Job is done"]) expect(screen.getByRole("button", { name: `Add “${text}” to your message` })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /I’m home/ })).toBeNull();
+  });
+
   it("drops what was shown, sent messages too, when the job gets a new thread", async () => {
     chat.list.mockResolvedValueOnce(thread([message("Ms000001", "Old hello")])).mockResolvedValue(thread([], true, false));
     chat.send.mockResolvedValue(message("Ms000003", "Old reply", true));
@@ -110,6 +131,13 @@ describe("job messages", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByText("Can't reach HandySG.")).toBeOnTheScreen();
     expect(screen.getByLabelText("Message").props.value).toBe("Hi");
+  });
+
+  it("has no quick replies once the chat is closed", async () => {
+    chat.list.mockResolvedValue(thread([message("Ms000001", "Bye")], false));
+    await open();
+    await screen.findByText("This chat is closed");
+    expect(screen.queryByRole("button", { name: /^Add “/ })).toBeNull();
   });
 
   it("is read only once closed", async () => {

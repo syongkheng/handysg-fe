@@ -32,6 +32,8 @@ const OPTIONS: JobOptions = {
   descriptionMax: 1000,
   maxPhotos: 3,
   photoMaxBytes: 10_485_760,
+  urgentExpiryHours: 24,
+  sameDayLeadMinutes: 60,
 };
 const proposal = (proposedBy: TimeChange["proposedBy"]): TimeChange => ({ id: "Tc12abCD", proposedBy, scheduledDate: "2030-01-09", timeSlot: "AFTERNOON", createdAt: "2026-12-06T10:00:00+08:00" });
 

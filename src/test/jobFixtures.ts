@@ -48,6 +48,8 @@ export const customerJob = (over: Partial<CustomerJob> = {}): CustomerJob => ({
   handyman: over.status && over.status !== "OPEN" && over.status !== "CANCELLED" ? handyman() : null,
   quote: null,
   approvedQuote: null,
+  previousQuoteTotalCents: null,
+  expiresDt: null,
   cancellation: null,
   events: [],
   actions: !over.status || over.status === "OPEN" ? ["EDIT", "CANCEL"] : [],

@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, View, type ScrollViewInstance } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { messagesApi, MESSAGE_MAX, type Message } from "@/api/messages";
 import { useSessionActions } from "@/auth/SessionProvider";
@@ -11,7 +11,8 @@ import { StaleNote } from "@/features/jobs/StaleNote";
 import { useLiveData } from "@/features/jobs/useLiveData";
 import { visibleText } from "@/features/jobs/visibleText";
 import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
-import { useTheme, radius, space } from "@/theme";
+import { useTheme, radius, size, space } from "@/theme";
+import { QUICK_REPLIES, withReply } from "./quickReplies";
 import { mergePage, withSent, type Thread } from "./thread";
 
 /** While messages can be sent; and once closed, in case the job is picked up again. */
@@ -172,6 +173,7 @@ export function Chat({ side, jobId }: { side: JobSide; jobId: string }) {
     canSend ? (
       <BottomBar>
         {closed}
+        <QuickReplies replies={QUICK_REPLIES[side]} disabled={sending} onPick={(reply) => setDraft((d) => withReply(d, reply))} />
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: space[2] }}>
           <View style={{ flex: 1 }}>
             <TextField
@@ -195,6 +197,49 @@ export function Chat({ side, jobId }: { side: JobSide; jobId: string }) {
         </AppText>
       </BottomBar>
     ) : undefined,
+  );
+}
+
+/**
+ * A row of short replies above the box, scrolling sideways. A tap adds the words to the draft (it
+ * never sends), and the keyboard stays up: the row handles its own taps.
+ */
+function QuickReplies({ replies, disabled, onPick }: { replies: readonly string[]; disabled: boolean; onPick: (reply: string) => void }) {
+  const { color } = useTheme();
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="always"
+      accessibilityLabel="Quick replies"
+      // The bar's side padding is the page's: the row runs to the screen's edges.
+      style={{ marginHorizontal: -space[5], flexGrow: 0 }}
+      contentContainerStyle={{ paddingHorizontal: space[5], gap: space[2] }}
+    >
+      {replies.map((reply) => (
+        <Pressable
+          key={reply}
+          accessibilityRole="button"
+          accessibilityLabel={`Add “${reply}” to your message`}
+          disabled={disabled}
+          onPress={() => onPick(reply)}
+          style={({ pressed }) => ({
+            minHeight: size.tapTarget,
+            paddingHorizontal: space[4],
+            justifyContent: "center",
+            borderRadius: radius.full,
+            borderWidth: 1,
+            borderColor: color.border,
+            backgroundColor: pressed ? color.surfaceMuted : color.surface,
+            opacity: disabled ? 0.6 : 1,
+          })}
+        >
+          <AppText variant="sm" numberOfLines={1}>
+            {reply}
+          </AppText>
+        </Pressable>
+      ))}
+    </ScrollView>
   );
 }
 

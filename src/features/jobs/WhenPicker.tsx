@@ -1,9 +1,10 @@
 import { Pressable, ScrollView, View } from "react-native";
 import type { JobOptions, JobUrgency, TimeSlot } from "@/api/jobs";
 import { AppText, Card } from "@/components";
+import { HOLIDAY_NOTE, publicHoliday } from "@/features/booking/holidays";
 import { OptionCard } from "@/features/account/OptionCard";
 import { radius, size, space, useTheme } from "@/theme";
-import { dayChip, dayLabel } from "./jobFormat";
+import { dayChip, dayLabel, sgDate } from "./jobFormat";
 
 export interface WhenValue {
   urgency: JobUrgency;
@@ -27,7 +28,7 @@ export function WhenPicker({
   framed = true,
   scheduledOnly = false,
 }: {
-  options: Pick<JobOptions, "dates" | "timeSlots">;
+  options: Pick<JobOptions, "dates" | "timeSlots"> & Partial<Pick<JobOptions, "urgentExpiryHours" | "sameDayLeadMinutes">>;
   value: WhenValue;
   onChange: (value: WhenValue) => void;
   /** "plumber", for the urgent note. */
@@ -43,13 +44,16 @@ export function WhenPicker({
 }) {
   const day = options.dates.find((d) => d.date === value.date);
   const lastDay = options.dates.at(-1);
+  const { urgentExpiryHours: hours, sameDayLeadMinutes: lead } = options;
+  const tooSoon = lead ? `Starts at least ${lead} minutes from now` : "Too soon to book today";
+  const dayHoliday = day ? publicHoliday(day.date) : undefined;
 
   return (
     <View style={{ gap: space[3] }}>
       {scheduledOnly ? null : (
         <View accessibilityRole="radiogroup" accessibilityLabel="When" style={{ flexDirection: "row", gap: space[3] }}>
           <View style={{ flex: 1 }}>
-            <OptionCard title="Urgent · now" hint="As soon as possible" selected={value.urgency === "URGENT"} onPress={() => onChange({ urgency: "URGENT" })} fill />
+            <OptionCard title="Urgent · now" hint="Sent to nearby handymen now" selected={value.urgency === "URGENT"} onPress={() => onChange({ urgency: "URGENT" })} fill />
           </View>
           <View style={{ flex: 1 }}>
             <OptionCard
@@ -87,8 +91,9 @@ export function WhenPicker({
                       key={d.date}
                       label={chip.weekday}
                       sublabel={chip.day}
+                      note={publicHoliday(d.date) ? "Holiday" : undefined}
                       selected={selected}
-                      accessibilityLabel={`${dayLabel(d.date)}${chip.weekday === "Today" || chip.weekday === "Tomorrow" ? `, ${chip.day}` : ""}`}
+                      accessibilityLabel={`${dayLabel(d.date)}${chip.weekday === "Today" || chip.weekday === "Tomorrow" ? `, ${chip.day}` : ""}${publicHoliday(d.date) ? ", public holiday" : ""}`}
                       // Keep the window if it's open on the new day too.
                       onPress={() => onChange({ urgency: "SCHEDULED", date: d.date, timeSlot: value.timeSlot && d.timeSlots.includes(value.timeSlot) ? value.timeSlot : undefined })}
                       minWidth={size.tapTarget * 2}
@@ -110,7 +115,7 @@ export function WhenPicker({
                   <View key={s.id} style={{ flex: 1 }}>
                     <ChoiceChip
                       label={s.label}
-                      accessibilityLabel={open ? s.label : `${s.label}, too soon to book today`}
+                      accessibilityLabel={open ? s.label : `${s.label}. ${tooSoon}`}
                       selected={open && value.timeSlot === s.id}
                       disabled={!open}
                       fill
@@ -126,15 +131,30 @@ export function WhenPicker({
               </AppText>
             ) : day && day.timeSlots.length < options.timeSlots.length ? (
               <AppText variant="xs" tone="textMuted">
-                {scheduledOnly ? "Times starting within the next hour can’t be picked for today." : "Times starting within the next hour can’t be booked for today. Need someone now? Choose Urgent."}
+                {`${lead ? `Greyed-out times can’t be picked: each starts at least ${lead} minutes from now.` : "Times starting soon can’t be booked for today."}${scheduledOnly ? "" : " Need someone now? Choose Urgent."}`}
+              </AppText>
+            ) : null}
+            {dayHoliday ? (
+              <AppText variant="xs" tone="textMuted">
+                {HOLIDAY_NOTE}
               </AppText>
             ) : null}
           </View>
         </Frame>
       ) : (
-        <AppText variant="xs" tone="textMuted">
-          {`Any approved ${tradeName} can accept it right away. Urgent work may cost more: that’s part of their quote.`}
-        </AppText>
+        <View style={{ gap: space[1] }}>
+          <AppText variant="xs" tone="textMuted">
+            {`Urgent: sent to nearby handymen now. ${
+              hours ? `Cancelled automatically if no one accepts within ${hours === 1 ? "1 hour" : `${hours} hours`}.` : "Cancelled automatically if no one accepts in time."
+            }`}
+          </AppText>
+          <AppText variant="xs" tone="textMuted">{`Any approved ${tradeName} can accept it right away.`}</AppText>
+          {publicHoliday(sgDate(0)) ? (
+            <AppText variant="xs" tone="textMuted">
+              {HOLIDAY_NOTE}
+            </AppText>
+          ) : null}
+        </View>
       )}
     </View>
   );
@@ -152,6 +172,7 @@ function Frame({ framed, children }: { framed: boolean; children: React.ReactNod
 function ChoiceChip({
   label,
   sublabel,
+  note,
   selected,
   disabled = false,
   onPress,
@@ -161,6 +182,8 @@ function ChoiceChip({
 }: {
   label: string;
   sublabel?: string;
+  /** A third, quiet line (a public holiday). */
+  note?: string;
   selected: boolean;
   disabled?: boolean;
   onPress: () => void;
@@ -199,6 +222,11 @@ function ChoiceChip({
       {sublabel ? (
         <AppText variant="xs" tone="textMuted" style={{ textAlign: "center" }}>
           {sublabel}
+        </AppText>
+      ) : null}
+      {note ? (
+        <AppText variant="xs" weight={600} tone="textMuted" style={{ textAlign: "center" }}>
+          {note}
         </AppText>
       ) : null}
     </Pressable>

@@ -5,7 +5,9 @@ import { renderWithTheme } from "@/test/render";
 import { WhenPicker, type WhenValue } from "./WhenPicker";
 
 // Dates far from "today" so the labels never turn into Today / Tomorrow.
-const OPTIONS: Pick<JobOptions, "dates" | "timeSlots"> = {
+const OPTIONS: Pick<JobOptions, "dates" | "timeSlots" | "urgentExpiryHours" | "sameDayLeadMinutes"> = {
+  urgentExpiryHours: 24,
+  sameDayLeadMinutes: 60,
   timeSlots: [
     { id: "MORNING", label: "9am – 12pm" },
     { id: "AFTERNOON", label: "12pm – 3pm" },
@@ -36,7 +38,9 @@ describe("WhenPicker", () => {
   it("urgent: shows the urgent note and no day or time rows", async () => {
     await render({ urgency: "URGENT" });
     expect(screen.getByRole("radio", { name: /^Urgent · now/ })).toBeChecked();
-    expect(screen.getByText("Any approved plumber can accept it right away. Urgent work may cost more: that’s part of their quote.")).toBeOnTheScreen();
+    expect(screen.getByText("Urgent: sent to nearby handymen now. Cancelled automatically if no one accepts within 24 hours.")).toBeOnTheScreen();
+    expect(screen.getByText("Any approved plumber can accept it right away.")).toBeOnTheScreen();
+    expect(screen.queryByText(/cost more|surcharge|rate/i)).toBeNull();
     expect(screen.queryByText("Day")).toBeNull();
   });
 
@@ -62,10 +66,10 @@ describe("WhenPicker", () => {
 
   it("disables the windows that aren't open that day and explains why", async () => {
     const onChange = await render({ urgency: "SCHEDULED", date: "2030-01-07" });
-    const morning = screen.getByRole("radio", { name: "9am – 12pm, too soon to book today" });
+    const morning = screen.getByRole("radio", { name: "9am – 12pm. Starts at least 60 minutes from now" });
     expect(morning).toBeDisabled();
     expect(screen.getByRole("radio", { name: "3pm – 6pm" })).toBeEnabled();
-    expect(screen.getByText(/Times starting within the next hour can’t be booked for today/)).toBeOnTheScreen();
+    expect(screen.getByText(/each starts at least 60 minutes from now/)).toBeOnTheScreen();
     await fireEvent.press(morning);
     expect(onChange).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole("radio", { name: "3pm – 6pm" }));
@@ -74,7 +78,7 @@ describe("WhenPicker", () => {
 
   it("has no explanation line on a day with every window open", async () => {
     await render({ urgency: "SCHEDULED", date: "2030-01-08" });
-    expect(screen.queryByText(/Times starting within the next hour/)).toBeNull();
+    expect(screen.queryByText(/each starts at least/)).toBeNull();
   });
 
   it("changing the day keeps the window if it's open on the new day, otherwise clears it", async () => {
@@ -88,7 +92,21 @@ describe("WhenPicker", () => {
   it("shows the error instead of the explanation line", async () => {
     await render({ urgency: "SCHEDULED", date: "2030-01-07" }, { error: "Pick a time." });
     expect(screen.getByText("Pick a time.")).toBeOnTheScreen();
-    expect(screen.queryByText(/Times starting within the next hour/)).toBeNull();
+    expect(screen.queryByText(/each starts at least/)).toBeNull();
+  });
+
+  it("marks a public holiday in the day list and says what it means", async () => {
+    const options = { ...OPTIONS, dates: [{ date: "2026-12-24", timeSlots: ["MORNING" as const] }, { date: "2026-12-25", timeSlots: ["MORNING" as const] }] };
+    await render({ urgency: "SCHEDULED", date: "2026-12-25" }, { options });
+    expect(screen.getByRole("radio", { name: "Fri 25 Dec, public holiday" })).toBeOnTheScreen();
+    expect(screen.getByRole("radio", { name: "Thu 24 Dec" })).toBeOnTheScreen();
+    expect(screen.getAllByText("Holiday")).toHaveLength(1);
+    expect(screen.getByText("Public holiday: fewer handymen, may take longer.")).toBeOnTheScreen();
+  });
+
+  it("without the limits from the API, still explains in general words", async () => {
+    await render({ urgency: "URGENT" }, { options: { dates: OPTIONS.dates, timeSlots: OPTIONS.timeSlots } });
+    expect(screen.getByText("Urgent: sent to nearby handymen now. Cancelled automatically if no one accepts in time.")).toBeOnTheScreen();
   });
 
   it("works unframed too (inside an existing card)", async () => {

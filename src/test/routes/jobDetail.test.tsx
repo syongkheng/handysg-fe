@@ -35,7 +35,7 @@ const OPTIONS: JobOptions = {
     { date: "2030-01-08", timeSlots: ["MORNING", "AFTERNOON", "EVENING"] },
   ],
   descriptionMin: 10,
-  descriptionMax: 1000, maxPhotos: 3, photoMaxBytes: 10485760,
+  descriptionMax: 1000, maxPhotos: 3, photoMaxBytes: 10485760, urgentExpiryHours: 24, sameDayLeadMinutes: 60,
 };
 
 const HOME: SavedAddress = {
@@ -154,11 +154,31 @@ describe("Job details", () => {
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
   });
 
-  it("an urgent job says it may cost more", async () => {
+  it("a waiting job says when it is cancelled if no one accepts, and keeps edit and cancel", async () => {
+    jobs.get.mockResolvedValue(job({ expiresDt: "2030-01-08T12:00:00.000+08:00" }));
+    await open();
+    expect(screen.getByText("No one has accepted yet. We’ll cancel it automatically Tue 8 Jan at 12pm if no one does.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Cancel job" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Book again" })).toBeNull();
+  });
+
+  it.each([
+    ["COMPLETED", null],
+    ["CANCELLED", { by: "SYSTEM" as const, reasonCode: "EXPIRED" }],
+  ] as const)("a %s job offers Book again, for the same trade and job", async (status, cancellation) => {
+    jobs.get.mockResolvedValue(job({ status, cancellation }));
+    await open();
+    expect(screen.queryByText(/We’ll cancel it automatically/)).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Book again" }));
+    expect(screen).toHavePathname("/book/plumber");
+    expect(screen).toHaveSearchParams({ trade: "plumber", again: "Jb12abCD" });
+  });
+
+  it("an urgent job shows no surcharge talk", async () => {
     jobs.get.mockResolvedValue(job({ urgency: "URGENT", scheduledDate: null, timeSlot: null }));
     await open();
     expect(screen.getByText("Urgent · now")).toBeOnTheScreen();
-    expect(screen.getByText(/Urgent work may cost more/)).toBeOnTheScreen();
+    expect(screen.queryByText(/may cost more/)).toBeNull();
   });
 
   it.each([404, 400])("says 'Job not found' on a %i", async (status) => {

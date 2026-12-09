@@ -24,7 +24,7 @@ beforeEach(async () => {
   await resetWork();
   await signInHandyman();
   jobs.get.mockReset();
-  jobs.options.mockResolvedValue({ callOutFeeCents: 100, currency: "SGD", timeSlots: [], dates: [], descriptionMin: 10, descriptionMax: 1000, maxPhotos: 3, photoMaxBytes: 10485760 });
+  jobs.options.mockResolvedValue({ callOutFeeCents: 100, currency: "SGD", timeSlots: [], dates: [], descriptionMin: 10, descriptionMax: 1000, maxPhotos: 3, photoMaxBytes: 10485760, urgentExpiryHours: 24, sameDayLeadMinutes: 60 });
   auth.listAddresses.mockResolvedValue([]);
   jest.useFakeTimers();
 });

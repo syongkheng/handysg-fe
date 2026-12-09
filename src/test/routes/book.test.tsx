@@ -1,13 +1,14 @@
 // Route tests live outside src/app/: Expo Router would treat any file there as a screen.
 // Signed in the real way: a saved refresh token is exchanged on launch (authApi.refresh is mocked),
 // so the screen's getAccessToken() returns "access-1".
-import { fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 import { ApiError } from "@/api/ApiError";
 import { authApi, type SavedAddress } from "@/api/auth";
 import { getConnectivity } from "@/api/connectivity";
 import { jobsApi, type CustomerJob, type JobOptions } from "@/api/jobs";
 import { tokenStore } from "@/auth/tokenStore";
+import { draftStorage } from "@/features/booking/draftStorage";
 import { tokens } from "@/test/authApiMock";
 import { appRoutes } from "./routes";
 import { customerJob } from "@/test/jobFixtures";
@@ -34,7 +35,7 @@ const OPTIONS: JobOptions = {
     { date: "2030-01-08", timeSlots: ["MORNING", "AFTERNOON", "EVENING"] },
   ],
   descriptionMin: 10,
-  descriptionMax: 1000, maxPhotos: 3, photoMaxBytes: 10485760,
+  descriptionMax: 1000, maxPhotos: 3, photoMaxBytes: 10485760, urgentExpiryHours: 24, sameDayLeadMinutes: 60,
 };
 
 const HOME: SavedAddress = { id: "AdHome01", label: "Home", isDefault: true, postalCode: "560406", line1: "406 ANG MO KIO AVENUE 10", floor: "05", unit: "123" };
@@ -86,6 +87,7 @@ beforeEach(async () => {
   jobs.list.mockResolvedValue([]);
   (getConnectivity as jest.Mock).mockResolvedValue({ status: "ok", color: "绿", timestamp: "t" });
   await tokenStore.clear();
+  (jest.requireMock("@/features/booking/draftStorage") as { resetDraftStorage: () => void }).resetDraftStorage();
 });
 
 describe("Book a job: guests and unknown trades", () => {
@@ -276,6 +278,13 @@ describe("Book a job: review and post", () => {
     expect(screen.queryByText(/^Step /)).toBeNull();
   });
 
+  it("the confirmation says when an unaccepted job is cancelled, and promises no one", async () => {
+    jobs.post.mockResolvedValue(posted({ expiresDt: "2030-01-07T18:00:00.000+08:00" }));
+    await toReview();
+    await press("Find a plumber");
+    expect(await screen.findByText("No one has accepted yet. We’ll cancel it automatically Mon 7 Jan at 6pm if no one does.")).toBeOnTheScreen();
+  });
+
   it("posts an urgent job without a day or time", async () => {
     jobs.post.mockResolvedValue(posted({ urgency: "URGENT", scheduledDate: null, timeSlot: null }));
     await renderRouter(appRoutes, { initialUrl: "/book/plumber" });
@@ -325,5 +334,91 @@ describe("Book a job: review and post", () => {
     expect(await screen.findByText("Couldn’t post your job")).toBeOnTheScreen();
     expect(screen.getByText("Can't reach HandySG. Check your connection and try again.")).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Check and confirm" })).toBeOnTheScreen();
+  });
+});
+
+describe("Book a job: saved draft", () => {
+  beforeEach(signedIn);
+  const DRAFT_KEY = "handysg.bookingDraft.aZ3kP9qL.plumber";
+  const saveDelay = () => act(async () => void (await jest.advanceTimersByTimeAsync(500)));
+
+  it("keeps the problem and the chosen address, never the day or time", async () => {
+    auth.listAddresses.mockResolvedValue([HOME, OFFICE]);
+    await renderRouter(appRoutes, { initialUrl: "/book/plumber" });
+    await fireEvent.changeText(await screen.findByLabelText("Describe the problem"), "The kitchen tap drips.");
+    await saveDelay();
+    expect(JSON.parse((await draftStorage.get(DRAFT_KEY)) ?? "null")).toEqual({ description: "The kitchen tap drips." });
+    await cont();
+    await fireEvent.press(await screen.findByRole("radio", { name: "3pm – 6pm" }));
+    await cont();
+    await fireEvent.press(await screen.findByRole("radio", { name: /^Office\./ }));
+    await saveDelay();
+    expect(JSON.parse((await draftStorage.get(DRAFT_KEY)) ?? "null")).toEqual({ description: "The kitchen tap drips.", addressId: "AdOffc01" });
+    expect(await draftStorage.get(DRAFT_KEY)).not.toMatch(/2030|EVENING|3pm/);
+  });
+
+  it("brings it back as 'Draft restored', and Start over clears it", async () => {
+    await draftStorage.set(DRAFT_KEY, JSON.stringify({ description: "The kitchen tap drips.", addressId: "AdOffc01" }));
+    await renderRouter(appRoutes, { initialUrl: "/book/plumber" });
+    expect(await screen.findByLabelText("Describe the problem")).toHaveProp("value", "The kitchen tap drips.");
+    expect(screen.getByText("Draft restored")).toBeOnTheScreen();
+    await press("Start over");
+    expect(screen.getByLabelText("Describe the problem")).toHaveProp("value", "");
+    expect(screen.queryByText("Draft restored")).toBeNull();
+    expect(await draftStorage.get(DRAFT_KEY)).toBeNull();
+  });
+
+  it("another trade and another account don't see it", async () => {
+    await draftStorage.set(DRAFT_KEY, JSON.stringify({ description: "The kitchen tap drips." }));
+    await renderRouter(appRoutes, { initialUrl: "/book/electrician" });
+    expect(await screen.findByLabelText("Describe the problem")).toHaveProp("value", "");
+    expect(screen.queryByText("Draft restored")).toBeNull();
+  });
+
+  it("posting the job clears the draft", async () => {
+    jobs.post.mockResolvedValue(posted());
+    await toReview();
+    await saveDelay();
+    expect(await draftStorage.get(DRAFT_KEY)).not.toBeNull();
+    await press("Find a plumber");
+    await screen.findByRole("header", { name: "Job posted" });
+    await saveDelay();
+    expect(await draftStorage.get(DRAFT_KEY)).toBeNull();
+  });
+});
+
+describe("Book a job: book again", () => {
+  beforeEach(signedIn);
+
+  it("copies the earlier job's problem and finds its saved address, never the day or time", async () => {
+    jobs.get.mockResolvedValue(posted({ status: "COMPLETED", description: "Leaking pipe under the sink.", address: OFFICE }));
+    await renderRouter(appRoutes, { initialUrl: "/book/plumber?again=Jb12abCD" });
+    expect(await screen.findByLabelText("Describe the problem")).toHaveProp("value", "Leaking pipe under the sink.");
+    expect(screen.getByText("Copied from your earlier job. You can change it.")).toBeOnTheScreen();
+    expect(jobs.get).toHaveBeenCalledWith("Jb12abCD", "access-1");
+    await cont();
+    await screen.findByRole("header", { name: "When do you need a plumber?" });
+    expect(screen.getByRole("radio", { name: "3pm – 6pm" })).not.toBeChecked();
+    await fireEvent.press(screen.getByRole("radio", { name: "3pm – 6pm" }));
+    await cont();
+    await screen.findByRole("header", { name: "Where?" });
+    expect(screen.getByRole("radio", { name: /^Office\./ })).toBeChecked();
+  });
+
+  it("falls back to the default address when the old one was removed", async () => {
+    jobs.get.mockResolvedValue(posted({ description: "Leaking pipe under the sink.", address: { ...OFFICE, line1: "9 GONE ROAD" } }));
+    await renderRouter(appRoutes, { initialUrl: "/book/plumber?again=Jb12abCD" });
+    await screen.findByLabelText("Describe the problem");
+    await cont();
+    await fireEvent.press(await screen.findByRole("radio", { name: "3pm – 6pm" }));
+    await cont();
+    await screen.findByRole("header", { name: "Where?" });
+    expect(screen.getByRole("radio", { name: /^Home\./ })).toBeChecked();
+  });
+
+  it("opens an empty form when the earlier job can't be read", async () => {
+    jobs.get.mockRejectedValue(new ApiError(404, "not_found", "Not found"));
+    await renderRouter(appRoutes, { initialUrl: "/book/plumber?again=Jb12abCD" });
+    expect(await screen.findByLabelText("Describe the problem")).toHaveProp("value", "");
   });
 });
