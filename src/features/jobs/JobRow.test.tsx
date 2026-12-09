@@ -39,6 +39,16 @@ describe("JobRow", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the meta on one line: the district is its own segment that gives way first", async () => {
+    await renderWithTheme(<JobRow job={{ ...job(), area: "District 20 · Ang Mo Kio" }} side="HANDYMAN" onPress={jest.fn()} />);
+    const main = screen.getByText("Plumber · Urgent · now");
+    expect(main.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(main.props.style).flexShrink).toBe(0);
+    const area = screen.getByText(/District 20/);
+    expect(area.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(area.props.style).flexShrink).toBe(1);
+  });
+
   it("is not a button without onPress", async () => {
     await renderWithTheme(<JobRow job={job({ status: "COMPLETED", urgency: "SCHEDULED", scheduledDate: "2030-01-08", timeSlot: "MORNING" })} />);
     expect(screen.queryByRole("button")).toBeNull();

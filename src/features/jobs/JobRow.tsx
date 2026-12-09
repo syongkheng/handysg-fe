@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import type { CustomerJob } from "@/api/jobs";
-import { AppText, Icon, StatusPill } from "@/components";
+import { AppText, Icon, PressableCard, StatusPill } from "@/components";
+import { TradeIconChip } from "@/features/handyman/TradeIconChip";
 import { TRADES } from "@/features/home/trades";
 import { radius, size, space, useTheme } from "@/theme";
 import { JOB_STEPS, jobStageLabel, jobStatusPill, jobStatusTime, jobStepIndex, jobTitle, jobWaitingFor, tradeName, whenLabel, type JobProgress, type JobSide } from "./jobFormat";
@@ -25,42 +26,32 @@ export function JobRow({ job, onPress, side = "CUSTOMER" }: { job: RowJob; onPre
   const trade = TRADES.find((t) => t.id === job.trade);
 
   return (
-    <Pressable
+    <PressableCard
       accessibilityRole={onPress ? "button" : undefined}
       accessible
       accessibilityLabel={`${title}. ${meta}. ${pill.label}. ${progressSummary(job, side)}`}
       accessibilityHint={onPress ? "Opens the job" : undefined}
       disabled={!onPress}
       onPress={onPress}
-      style={({ pressed }) => ({
-        gap: space[3],
-        padding: space[4],
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: color.border,
-        backgroundColor: pressed ? color.surfaceMuted : color.surface,
-      })}
+      style={{ gap: space[3] }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
-        <View
-          style={{
-            width: space[10],
-            height: space[10],
-            borderRadius: radius.md,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: cancelled || !trade ? color.surfaceMuted : color[trade.chip],
-          }}
-        >
-          <Icon name={trade?.icon ?? "tool"} size={size.iconMd} color={cancelled || !trade ? color.textMuted : color[trade.glyph]} />
-        </View>
+        <TradeIconChip trade={trade} muted={cancelled} />
         <View style={{ flex: 1, gap: space[1] }}>
           <AppText weight={600} numberOfLines={2} tone={cancelled ? "textMuted" : "text"}>
             {title}
           </AppText>
-          <AppText variant="xs" tone="textMuted" numberOfLines={side === "HANDYMAN" ? 2 : 1}>
-            {meta}
-          </AppText>
+          {/* One line, so cards in a list stay alike: the trade and time keep their room, the district gives way. */}
+          <View style={{ flexDirection: "row" }}>
+            <AppText variant="xs" tone="textMuted" numberOfLines={1} style={{ flexShrink: 0 }}>
+              {[tradeName(job.trade), whenLabel(job)].join(" · ")}
+            </AppText>
+            {job.area ? (
+              <AppText variant="xs" tone="textMuted" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {` · ${job.area}`}
+              </AppText>
+            ) : null}
+          </View>
         </View>
         {onPress ? <Icon name="chevronRight" size={size.iconSm} color={color.textMuted} /> : null}
       </View>
@@ -71,7 +62,7 @@ export function JobRow({ job, onPress, side = "CUSTOMER" }: { job: RowJob; onPre
         <StatusPill label={pill.label} tone={pill.tone} icon={pill.icon} />
         <ProgressBar job={job} side={side} onPress={onPress} />
       </View>
-    </Pressable>
+    </PressableCard>
   );
 }
 

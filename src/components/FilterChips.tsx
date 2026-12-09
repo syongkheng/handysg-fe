@@ -1,8 +1,16 @@
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { radius, size, space, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 
-/** Design system "Filter chips": one choice at a time; they wrap rather than shrink on a narrow phone. */
+/** More choices than this don't fit side by side on a phone: the control then scrolls sideways. */
+const MAX_FIXED = 4;
+
+/**
+ * Design system "Filter chips": a compact segmented control for one choice at a time. One rounded
+ * surface with a segment per option, each `tap-target` high; the chosen segment is filled with
+ * primary-subtle and its label is 600 in `color-link`. Every segment has the same 1px frame, so
+ * choosing never moves anything. Up to four segments share the width; more scroll sideways.
+ */
 export function FilterChips<T extends string | number>({
   label,
   options,
@@ -19,37 +27,51 @@ export function FilterChips<T extends string | number>({
   disabled?: boolean;
 }) {
   const { color } = useTheme();
+  const scrolls = options.length > MAX_FIXED;
+  const segments = options.map((o, i) => {
+    const selected = o.value === value;
+    return (
+      <Pressable
+        key={o.value}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: selected, disabled }}
+        aria-checked={selected}
+        accessibilityLabel={o.label}
+        disabled={disabled}
+        onPress={() => onChange(o.value)}
+        style={({ pressed }) => ({
+          flex: scrolls ? undefined : 1,
+          minHeight: size.tapTarget,
+          minWidth: size.tapTarget,
+          paddingHorizontal: scrolls ? space[4] : space[2],
+          alignItems: "center",
+          justifyContent: "center",
+          borderLeftWidth: i === 0 ? 0 : 1,
+          borderLeftColor: color.border,
+          backgroundColor: selected ? color.primarySubtle : pressed ? color.surfaceMuted : color.surface,
+          opacity: disabled ? 0.6 : 1,
+        })}
+      >
+        <AppText weight={selected ? 600 : 400} tone={selected ? "link" : "text"} numberOfLines={1}>
+          {o.label}
+        </AppText>
+      </Pressable>
+    );
+  });
+
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
-      {options.map((o) => {
-        const selected = o.value === value;
-        return (
-          <Pressable
-            key={o.value}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: selected, disabled }}
-            aria-checked={selected}
-            accessibilityLabel={o.label}
-            disabled={disabled}
-            onPress={() => onChange(o.value)}
-            style={{
-              flexGrow: 1,
-              minHeight: size.tapTarget,
-              minWidth: size.tapTarget,
-              paddingHorizontal: space[2],
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: radius.md,
-              borderWidth: selected ? 2 : 1,
-              borderColor: selected ? color.primary : color.borderStrong,
-              backgroundColor: selected ? color.primarySubtle : color.surface,
-              opacity: disabled ? 0.6 : 1,
-            }}
-          >
-            <AppText weight={selected ? 600 : 400}>{o.label}</AppText>
-          </Pressable>
-        );
-      })}
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={{ borderRadius: radius.md, borderWidth: 1, borderColor: color.borderStrong, backgroundColor: color.surface, overflow: "hidden" }}
+    >
+      {scrolls ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          {segments}
+        </ScrollView>
+      ) : (
+        <View style={{ flexDirection: "row" }}>{segments}</View>
+      )}
     </View>
   );
 }

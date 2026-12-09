@@ -115,7 +115,7 @@ function Row({ notification: n, onPress }: { notification: Notification; onPress
       accessibilityLabel={`${n.read ? "" : "New. "}${title}. ${meta}`}
       onPress={onPress}
       style={({ pressed }) => ({
-        minHeight: size.tapTarget,
+        minHeight: size.row,
         flexDirection: "row",
         alignItems: "center",
         gap: space[3],

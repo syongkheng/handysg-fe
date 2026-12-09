@@ -92,7 +92,7 @@ function IssueTile({ trade, label, icon, picked, onPress }: { trade: Trade; labe
         flex: 1,
         flexDirection: "row",
         alignItems: "center",
-        minHeight: size.tapTarget + space[5],
+        minHeight: size.row,
         // A picked tile's border is 1px thicker, so its padding is 1px less: the content never moves.
         paddingHorizontal: picked ? space[3] - 1 : space[3],
         paddingVertical: picked ? space[2] - 1 : space[2],

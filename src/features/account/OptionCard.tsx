@@ -41,11 +41,12 @@ export function OptionCard({
       accessibilityLabel={`${title}. ${hint}`}
       onPress={onPress}
       style={{
-        minHeight: size.tapTarget,
+        minHeight: size.row,
         flexGrow: fill ? 1 : undefined,
         flexDirection: "row",
         gap: space[3],
-        padding: space[4],
+        // A selected card's border is 1px thicker, so its padding is 1px less: the content never moves.
+        padding: selected ? space[4] - 1 : space[4],
         borderRadius: radius.lg,
         borderWidth: selected ? 2 : 1,
         borderStyle: disabled ? "dashed" : "solid",
