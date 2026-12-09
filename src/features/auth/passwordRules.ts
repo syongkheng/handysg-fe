@@ -18,7 +18,8 @@ export const passwordMeetsRules = (pw: string) => pw.length <= PASSWORD_MAX_LENG
 
 /** Same as the backend's sign-up rule: 3–30 letters, numbers, dots or underscores. */
 export const USERNAME_PATTERN = /^[A-Za-z0-9_.]{3,30}$/;
-export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Same allowlist as the backend (utils/StructuralValidation.ts); the 254-character limit is checked where it is used. */
+export const EMAIL_PATTERN = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 export const POSTAL_CODE_PATTERN = /^\d{6}$/;
 export const FLOOR_PATTERN = /^(\d{1,3}|B\d{1,2})$/i;
 export const UNIT_PATTERN = /^\d{1,5}[A-Z]?$/i;

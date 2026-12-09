@@ -44,7 +44,7 @@ describe("field patterns", () => {
 
   it("email", () => {
     for (const ok of ["a@b.co", "tan.ah+1@gmail.com"]) expect(EMAIL_PATTERN.test(ok)).toBe(true);
-    for (const bad of ["a@b", "a b@c.d", "@b.co", "a@.", ""]) expect(EMAIL_PATTERN.test(bad)).toBe(false);
+    for (const bad of ["a@b", "a b@c.d", "@b.co", "a@.", "", "a(b@c.co", "a<b@c.co", "a,b@c.co", "a;b@c.co", 'a"b@c.co', "a@c.c"]) expect(EMAIL_PATTERN.test(bad)).toBe(false);
   });
 
   it("postal code: exactly 6 digits", () => {
