@@ -21,8 +21,10 @@ function tab(title: string, icon: IconName) {
 
 /**
  * The four main tabs, plus Work for approved handymen and Admin for admin accounts (an account is
- * never both, so there are five at most). Guests can open every tab: Jobs, Wallet and Profile show
- * a "Log in to …" prompt instead of personal data.
+ * never both, so there are five at most). The same concept keeps the same slot for every role:
+ * Home first, Jobs second, the role's workspace (Work or Admin) third, Wallet second to last and
+ * Profile last. Guests can open every tab: Jobs, Wallet and Profile show a "Log in to …" prompt
+ * instead of personal data.
  *
  * Work and Admin are only hidden from the bar, not with `href: null`: Expo Router (SDK 58) redirects away
  * from a tab hidden that way, and on a cold start everyone is a guest until the session has been
@@ -45,8 +47,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={tab("Home", "home")} />
       <Tabs.Screen name="jobs" options={tab("Jobs", "jobs")} />
       <Tabs.Screen name="work" options={{ ...tab("Work", "briefcase"), tabBarItemStyle: handyman ? undefined : { display: "none" } }} />
+      <Tabs.Screen name="admin" options={{ ...tab("Admin", "clipboardCheck"), tabBarItemStyle: admin ? undefined : { display: "none" } }} />
       <Tabs.Screen name="wallet" options={tab("Wallet", "wallet")} />
-      <Tabs.Screen name="admin" options={{ ...tab("Admin", "shield"), tabBarItemStyle: admin ? undefined : { display: "none" } }} />
       <Tabs.Screen name="profile" options={tab("Profile", "profile")} />
     </Tabs>
   );
