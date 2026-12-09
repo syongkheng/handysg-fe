@@ -26,7 +26,7 @@ export default function RegisterPasswordStep() {
   }
 
   return (
-    <Screen header={<AppBar title="Create account" parent="Date of birth" step={registerStep("Password")} />} gap={space[6]}>
+    <Screen keyboardInsets header={<AppBar title="Create account" parent="Date of birth" step={registerStep("Password")} />} gap={space[6]}>
       <StepHeader icon="lock" title="Create a password">
         You’ll use it with your username to log in.
       </StepHeader>

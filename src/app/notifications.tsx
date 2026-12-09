@@ -2,11 +2,10 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { notificationsApi, type Notification, type Notifications } from "@/api/notifications";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
-import { AppBar, AppText, Button, Icon, Screen, TextLink } from "@/components";
+import { AppBar, AppText, Button, EmptyState, Icon, Screen, TextLink } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
-import { StepHeader } from "@/features/auth/StepHeader";
 import { formatWhen, tradeName } from "@/features/jobs/jobFormat";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { notificationIcon, notificationTitle } from "@/features/notify/wording";
@@ -78,9 +77,9 @@ function List() {
     return (
       <>
         {state.stale ? <StaleNote onRetry={refresh} /> : null}
-        <StepHeader icon="bell" title="Nothing new yet">
+        <EmptyState icon="bell" title="Nothing new yet">
           Updates about your jobs, like a quote or a message, show up here.
-        </StepHeader>
+        </EmptyState>
       </>
     );
   }

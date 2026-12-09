@@ -146,7 +146,7 @@ describe("/admin", () => {
     let late!: (a: AdminApplication[]) => void;
     admin.applications.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)));
     await fireEvent.press(screen.getByRole("radio", { name: "Approved" }));
-    expect(screen.getByText("Loading applications…")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Loading applications")).toBeOnTheScreen();
     expect(screen.queryByLabelText(ROW_NAME)).toBeNull();
     const signal = admin.applications.mock.calls[1][2]!;
     admin.applications.mockResolvedValueOnce([]);

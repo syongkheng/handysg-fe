@@ -96,7 +96,7 @@ export default function LoginScreen() {
   const canSignUp = USERNAME_PATTERN.test(trimmed);
 
   return (
-    <Screen header={<AppBar title="Log in" action="close" onBack={close} />} gap={space[6]}>
+    <Screen keyboardInsets header={<AppBar title="Log in" action="close" onBack={close} />} gap={space[6]}>
       {expired ? (
         <Notice tone="info" title="Your session has expired">
           For your security, please log in again to continue.

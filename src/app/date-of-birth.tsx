@@ -32,7 +32,7 @@ export default function DateOfBirthScreen() {
   const { signOut } = useSessionActions();
 
   return (
-    <Screen header={<AppBar title={locked ? "Account locked" : "Date of birth"} action="none" />} gap={space[6]}>
+    <Screen keyboardInsets header={<AppBar title={locked ? "Account locked" : "Date of birth"} action="none" />} gap={space[6]}>
       {locked ? (
         <>
           <StepHeader icon="lock" title="Sorry, this account is locked">

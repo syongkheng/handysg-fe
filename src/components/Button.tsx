@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, View, type PressableProps } from "react-n
 import { radius, size, space, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { hiddenFromReaders } from "./hiddenFromReaders";
+import { usePressScale } from "./pressFeedback";
 
 export interface ButtonProps extends Omit<PressableProps, "children" | "style"> {
   label: string;
@@ -36,6 +37,7 @@ export function Button({
 }: ButtonProps) {
   const { color } = useTheme();
   const [focused, setFocused] = useState(false);
+  const pressScale = usePressScale();
   const inactive = !!disabled || loading;
   const unpressable = inactive || held;
   const primary = variant === "primary";
@@ -74,6 +76,7 @@ export function Button({
           : danger || warning
             ? { backgroundColor: danger ? color.danger : color.warning, opacity: pressed ? 0.85 : disabled && !loading ? 0.5 : 1 }
             : { backgroundColor: pressed ? color.surfaceMuted : color.surface, borderWidth: 1, borderColor: color.borderStrong },
+        !unpressable && pressScale(pressed),
         focused && { outlineStyle: "solid", outlineWidth: 3, outlineColor: color.focusRing, outlineOffset: 0 },
       ]}
     >

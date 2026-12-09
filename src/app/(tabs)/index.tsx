@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { View } from "react-native";
 import { useSession } from "@/auth/SessionProvider";
 import { useRequireAuth } from "@/auth/useRequireAuth";
-import { AppText, Screen, Section, TextLink } from "@/components";
+import { AppText, Screen, Section, SkeletonList, TextLink, useRegisterRefresh } from "@/components";
 import { IconButton } from "@/components/IconButton";
 import { SignInPrompt } from "@/features/auth/SignInPrompt";
 import { AddressChip } from "@/features/home/AddressChip";
@@ -83,7 +83,8 @@ const RECENT_JOBS = 3;
 function RecentJobs() {
   const router = useRouter();
   const jobs = useMyJobs();
-  if (jobs.status === "loading") return <AppText tone="textMuted">Loading your jobs…</AppText>;
+  useRegisterRefresh(jobs.refresh);
+  if (jobs.status === "loading") return <SkeletonList label="Loading your jobs" count={2} />;
   if (jobs.status === "error") return <AppText tone="textMuted">{jobs.message}</AppText>;
   if (jobs.jobs.length === 0) return <AppText tone="textMuted">No jobs yet. Pick a trade above to book one.</AppText>;
   return (

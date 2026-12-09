@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { APPLICATION_LIST_LIMIT } from "@/api/admin";
 import type { LicenceStatus } from "@/api/handyman";
 import type { ReportStatus } from "@/api/reports";
-import { AppText, Button, FilterChips, Screen } from "@/components";
+import { AppText, Button, FilterChips, Screen, SkeletonList } from "@/components";
 import { AdminOnly } from "@/features/admin/AdminOnly";
 import { ApplicationRow } from "@/features/admin/ApplicationRow";
 import { AdminJobsList, type JobFilter } from "@/features/admin/JobsList";
@@ -73,7 +73,7 @@ function Applications() {
         Handyman applications
       </AppText>
       <StatusFilter value={filter} onChange={setFilter} />
-      {list.status === "loading" ? <AppText tone="textMuted">Loading applications…</AppText> : null}
+      {list.status === "loading" ? <SkeletonList label="Loading applications" /> : null}
       {list.status === "error" ? (
         <>
           <Notice title="Couldn’t load applications">{list.message}</Notice>

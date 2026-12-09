@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Animated, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useGoBack } from "@/hooks/useGoBack";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { size, space, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon } from "./Icon";
@@ -101,9 +102,12 @@ function StepProgress({ current, total }: { current: number; total: number }) {
   const { color } = useTheme();
   const [progress] = useState(() => new Animated.Value(Math.max(current - 1, 0) / total));
 
+  const reduced = useReducedMotion();
+
+  // Width can't use the native driver; with reduced motion it jumps.
   useEffect(() => {
-    Animated.timing(progress, { toValue: current / total, duration: 350, useNativeDriver: false }).start();
-  }, [current, total, progress]);
+    Animated.timing(progress, { toValue: current / total, duration: reduced ? 0 : 350, useNativeDriver: false }).start();
+  }, [current, total, progress, reduced]);
 
   return (
     <View

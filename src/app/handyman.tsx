@@ -21,7 +21,7 @@ export default function HandymanScreen() {
   // Keyed by account, so nothing typed or shown carries over to another one.
   if (session.status === "signedIn" && session.user.type === "CUSTOMER") return <CustomerApplications key={session.user.publicId} />;
   return (
-    <Screen header={<HandymanBar title="Apply to be a handyman" />} gap={space[6]}>
+    <Screen keyboardInsets header={<HandymanBar title="Apply to be a handyman" />} gap={space[6]}>
       <SignedInOnly reason="apply to be a handyman">
         <Notice tone="info" title="Customer accounts only">
           Only customer accounts can apply to be a handyman.
@@ -64,7 +64,7 @@ function CustomerApplications() {
   }
 
   return (
-    <Screen header={<HandymanBar title={applications && form ? "Apply to be a handyman" : "Handyman applications"} />} gap={space[6]}>
+    <Screen keyboardInsets header={<HandymanBar title={applications && form ? "Apply to be a handyman" : "Handyman applications"} />} gap={space[6]}>
       {/* Worded once the reloaded answer says whether that trade is in fact held. */}
       {conflict && applications ? (
         held ? (

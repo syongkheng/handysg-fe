@@ -90,7 +90,7 @@ describe("open jobs", () => {
   it("says when there are none", async () => {
     work.available.mockResolvedValue({ approvedTrades: ["PLUMBER"], jobs: [] });
     await renderRouter(appRoutes, { initialUrl: "/work" });
-    expect(await screen.findByText("No open jobs for your trades right now.")).toBeOnTheScreen();
+    expect(await screen.findByText("Jobs for your trades show up here.")).toBeOnTheScreen();
   });
 
   it("offers to try again after a failure", async () => {

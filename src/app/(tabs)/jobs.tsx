@@ -2,7 +2,7 @@ import { View } from "react-native";
 import type { CustomerJob } from "@/api/jobs";
 import { useRouter } from "expo-router";
 import { useSession } from "@/auth/SessionProvider";
-import { AppText, Button, Screen } from "@/components";
+import { AppText, Button, EmptyState, Screen, SkeletonList, usePullRefresh } from "@/components";
 import { GuestTab } from "@/features/auth/GuestTab";
 import { Notice } from "@/features/auth/Notice";
 import { isFinished } from "@/features/jobs/jobFormat";
@@ -23,11 +23,11 @@ function MyJobs() {
   const jobs = useMyJobs();
 
   return (
-    <Screen edges={["top", "left", "right"]}>
+    <Screen edges={["top", "left", "right"]} {...usePullRefresh(jobs.refresh)}>
       <AppText variant="2xl" accessibilityRole="header">
         Jobs
       </AppText>
-      {jobs.status === "loading" ? <AppText tone="textMuted">Loading your jobs…</AppText> : null}
+      {jobs.status === "loading" ? <SkeletonList label="Loading your jobs" /> : null}
       {jobs.status === "error" ? (
         <>
           <Notice title="Couldn’t load your jobs">{jobs.message}</Notice>
@@ -36,10 +36,9 @@ function MyJobs() {
       ) : null}
       {jobs.status === "done" && jobs.stale ? <StaleNote onRetry={jobs.refresh} /> : null}
       {jobs.status === "done" && jobs.jobs.length === 0 ? (
-        <>
-          <AppText tone="textMuted">No jobs yet. Book a plumber, electrician or locksmith from Home.</AppText>
-          <Button label="Book a job" onPress={() => router.navigate("/")} />
-        </>
+        <EmptyState icon="jobs" title="No jobs yet" action={{ label: "Book a job", onPress: () => router.navigate("/") }}>
+          Book a plumber, electrician or locksmith from Home.
+        </EmptyState>
       ) : null}
       {jobs.status === "done" && jobs.jobs.length > 0 ? (
         <>

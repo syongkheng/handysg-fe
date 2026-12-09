@@ -81,7 +81,7 @@ describe("Signed-in user", () => {
   });
 
   it.each([
-    ["/jobs", "Jobs", /^No jobs yet\./],
+    ["/jobs", "Jobs", "Book a plumber, electrician or locksmith from Home."],
     ["/wallet", "Wallet", "HandySG doesn’t take payment in the app yet. Pay your handyman directly after the job is done."],
   ])("%s shows the signed-in view, not the guest prompt", async (url, title, body) => {
     await renderRouter(signedInRoutes, { initialUrl: url });

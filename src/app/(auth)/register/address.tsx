@@ -131,7 +131,7 @@ export default function RegisterAddressStep() {
   }
 
   return (
-    <Screen
+    <Screen keyboardInsets
       header={
         <AppBar
           title={editId ? "Edit address" : fromRegister ? "Create account" : "Add an address"}

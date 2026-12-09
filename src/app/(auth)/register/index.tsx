@@ -29,7 +29,7 @@ export default function RegisterDateOfBirthStep() {
   }
 
   return (
-    <Screen header={<AppBar title="Create account" parent="Log in" step={registerStep("Date of birth")} />} gap={space[6]}>
+    <Screen keyboardInsets header={<AppBar title="Create account" parent="Log in" step={registerStep("Date of birth")} />} gap={space[6]}>
       <StepHeader icon="calendar" title="What’s your date of birth?" lines={["HandySG is for people aged 18 and over.", "Don’t worry, we keep it encrypted."]} />
 
       <UsernameRow username={draft.username} onChange={() => router.back()} />

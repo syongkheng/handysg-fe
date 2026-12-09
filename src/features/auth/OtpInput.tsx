@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Animated, Pressable, TextInput, View } from "react-native";
 import { AppText } from "@/components";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { fontFamily, radius, size, space, text, useTheme } from "@/theme";
 import { hiddenFromReaders } from "@/components/hiddenFromReaders";
 
@@ -27,12 +28,13 @@ export function OtpInput({ value, onChange, onComplete, error = false, disabled 
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
   const [shake] = useState(() => new Animated.Value(0));
+  const reduced = useReducedMotion();
 
   // A wrong code nudges the boxes sideways, so the error is felt as well as read.
   useEffect(() => {
-    if (!error) return;
+    if (!error || reduced) return;
     Animated.sequence([8, -8, 6, -6, 0].map((toValue) => Animated.timing(shake, { toValue, duration: 50, useNativeDriver: true }))).start();
-  }, [error, shake]);
+  }, [error, reduced, shake]);
 
   const handleChange = (raw: string) => {
     const digits = raw.replace(/\D/g, "").slice(0, OTP_LENGTH);

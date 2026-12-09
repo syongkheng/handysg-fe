@@ -134,7 +134,7 @@ describe("the handyman's pages", () => {
     await open("/work");
     work.available.mockResolvedValue({ approvedTrades: ["PLUMBER"], jobs: [] });
     await advance(JOB_POLL_MS);
-    expect(screen.getByText("No open jobs for your trades right now.")).toBeOnTheScreen();
+    expect(screen.getByText("Jobs for your trades show up here.")).toBeOnTheScreen();
   });
 });
 

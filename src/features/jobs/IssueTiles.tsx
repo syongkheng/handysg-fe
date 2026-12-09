@@ -1,5 +1,6 @@
 import { Pressable, View } from "react-native";
 import { AppText, Icon, type IconName } from "@/components";
+import { usePressScale } from "@/components/pressFeedback";
 import type { Trade, TradeId } from "@/features/home/trades";
 import { radius, size, space, useTheme } from "@/theme";
 
@@ -60,7 +61,7 @@ export function pickedIssues(description: string, somethingElse: boolean): strin
  * Issue tiles: a compact two-column grid of row-shaped cards (icon chip, label, check circle), so
  * the whole first step fits on one screen. Several can be picked; a picked tile has a 2px primary
  * border on primary-subtle and a filled check (the check's space is always reserved, so picking
- * never shifts anything). Tiles press in slightly when tapped.
+ * never shifts anything). Tiles press in slightly when tapped (not with reduced motion).
  */
 export function IssueTiles({ trade, picked, onToggle }: { trade: Trade; picked: readonly string[]; onToggle: (label: string) => void }) {
   const issues = COMMON_ISSUES[trade.id];
@@ -81,6 +82,7 @@ export function IssueTiles({ trade, picked, onToggle }: { trade: Trade; picked: 
 
 function IssueTile({ trade, label, icon, picked, onPress }: { trade: Trade; label: string; icon: IconName; picked: boolean; onPress: () => void }) {
   const { color } = useTheme();
+  const pressScale = usePressScale();
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -101,7 +103,7 @@ function IssueTile({ trade, label, icon, picked, onPress }: { trade: Trade; labe
         borderWidth: picked ? 2 : 1,
         borderColor: picked ? color.primary : color.border,
         backgroundColor: picked ? color.primarySubtle : pressed ? color.surfaceMuted : color.surface,
-        transform: [{ scale: pressed ? 0.97 : 1 }],
+        ...pressScale(pressed),
       })}
     >
       <View
