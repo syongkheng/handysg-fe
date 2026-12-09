@@ -39,6 +39,7 @@ export const authApiMockFactory = () => ({
     me: jest.fn(),
     logout: jest.fn(),
     forgotPassword: jest.fn(),
+    verifyResetCode: jest.fn(),
     resetPassword: jest.fn(),
     addAddress: jest.fn(),
     updateAddress: jest.fn(),
