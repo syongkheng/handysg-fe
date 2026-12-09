@@ -31,7 +31,7 @@ export function AdminRow({ title, meta, label, onPress, children }: { title: str
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>{children}</View>
       </View>
-      <Icon name="chevronRight" size={size.iconMd} color={color.textMuted} />
+      <Icon name="chevronRight" size={size.iconSm} color={color.textMuted} />
     </Pressable>
   );
 }

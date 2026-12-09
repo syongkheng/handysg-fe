@@ -31,7 +31,7 @@ export function MessagesRow({ label, unread, onPress }: { label: string; unread:
         </AppText>
         {fresh ? <StatusPill label={fresh} tone="warning" /> : null}
       </View>
-      <Icon name="chevronRight" size={size.iconMd} color={color.textMuted} />
+      <Icon name="chevronRight" size={size.iconSm} color={color.textMuted} />
     </Pressable>
   );
 }

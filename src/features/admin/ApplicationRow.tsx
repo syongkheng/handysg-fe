@@ -41,7 +41,7 @@ export function ApplicationRow({ application: a, onPress }: { application: Admin
           {a.suspended ? <StatusPill label={SUSPENDED_STATUS.label} tone={SUSPENDED_STATUS.tone} icon={SUSPENDED_STATUS.icon} /> : null}
         </View>
       </View>
-      <Icon name="chevronRight" size={size.iconMd} color={color.textMuted} />
+      <Icon name="chevronRight" size={size.iconSm} color={color.textMuted} />
     </Pressable>
   );
 }

@@ -39,7 +39,7 @@ export function PreferencesRow() {
           {summary}
         </AppText>
       </View>
-      <Icon name="chevronRight" size={size.iconMd} color={color.textMuted} />
+      <Icon name="chevronRight" size={size.iconSm} color={color.textMuted} />
     </Pressable>
   );
 }

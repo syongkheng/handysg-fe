@@ -69,7 +69,7 @@ export function AppBar({ title, parent, action = "back", fallbackHref = "/", onB
               opacity: pressed ? 0.6 : 1,
             })}
           >
-            <Icon name={action === "close" ? "close" : "chevronLeft"} size={22} color={color.text} />
+            <Icon name={action === "close" ? "close" : "chevronLeft"} size={size.iconTab} color={color.text} />
           </Pressable>
         )}
         <View style={{ flex: 1 }}>

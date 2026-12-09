@@ -4,15 +4,13 @@ import { useSession } from "@/auth/SessionProvider";
 import { AppText } from "@/components";
 import { Icon, type IconName } from "@/components/Icon";
 import { useIsApprovedHandyman } from "@/features/handyman/useIsApprovedHandyman";
-import { useTheme } from "@/theme";
-
-const TAB_ICON_SIZE = 22; // design-system README: 22px icons in the tab bar
+import { size, useTheme } from "@/theme";
 
 function tab(title: string, icon: IconName) {
   return {
     title,
     tabBarAccessibilityLabel: title,
-    tabBarIcon: ({ color }: { color: ColorValue }) => <Icon name={icon} size={TAB_ICON_SIZE} color={color} />,
+    tabBarIcon: ({ color }: { color: ColorValue }) => <Icon name={icon} size={size.iconTab} color={color} />,
     tabBarLabel: ({ focused, color }: { focused: boolean; color: ColorValue }) => (
       <AppText variant="2xs" weight={focused ? 600 : 500} style={{ color }}>
         {title}

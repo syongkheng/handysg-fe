@@ -345,7 +345,7 @@ function ReviewRow({ icon, label, value, onChange, last = false }: { icon: IconN
         borderBottomColor: color.border,
       }}
     >
-      <View style={{ paddingTop: 2 }}>
+      <View style={{ paddingTop: space[1] / 2 }}>
         <Icon name={icon} size={size.iconMd} color={color.textMuted} />
       </View>
       <View style={{ flex: 1, gap: space[1] }}>
@@ -388,9 +388,7 @@ function PrivacyNote({ children }: { children: string }) {
   const { color } = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[2] }}>
-      <View style={{ paddingTop: 1 }}>
-        <Icon name="lock" size={size.iconSm} color={color.textMuted} />
-      </View>
+      <Icon name="lock" size={size.iconSm} color={color.textMuted} />
       <AppText variant="xs" tone="textMuted" style={{ flex: 1 }}>
         {children}
       </AppText>
