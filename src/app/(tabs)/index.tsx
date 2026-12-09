@@ -34,7 +34,7 @@ export default function HomeScreen() {
 
   return (
     <Screen edges={["top", "left", "right"]} gap={space[6]}>
-      {/* Booking: the question, where, then what. */}
+      {/* The question, then where (context), then what (the choice). */}
       <View style={{ gap: space[4] }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] }}>
           <View style={{ gap: space[1], flexShrink: 1 }}>
@@ -52,15 +52,17 @@ export default function HomeScreen() {
             onPress={() => requireAuth("see your notifications", () => open("/notifications"))}
           />
         </View>
-        <View style={{ gap: space[3] }}>
-          <AddressChip address={defaultAddress ? formatAddress(defaultAddress) : undefined} onPress={() => requireAuth("save your service address", () => router.push("/addresses"))} />
-          <TradeTiles
-            onSelect={(trade) =>
-              requireAuth(`book ${trade.withArticle}`, () => router.push({ pathname: "/book/[trade]", params: { trade: trade.id.toLowerCase() } }))
-            }
-          />
-        </View>
+        {/* Context, not a choice: lighter than the trade cards. */}
+        <AddressChip address={defaultAddress ? formatAddress(defaultAddress) : undefined} onPress={() => requireAuth("save your service address", () => router.push("/addresses"))} />
       </View>
+
+      <Section title="Choose a service">
+        <TradeTiles
+          onSelect={(trade) =>
+            requireAuth(`book ${trade.withArticle}`, () => router.push({ pathname: "/book/[trade]", params: { trade: trade.id.toLowerCase() } }))
+          }
+        />
+      </Section>
 
       <Section title="Your jobs">
         {signedIn ? (

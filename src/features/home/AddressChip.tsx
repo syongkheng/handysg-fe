@@ -1,10 +1,11 @@
-import { View } from "react-native";
-import { AppText, PressableCard } from "@/components";
+import { Pressable, View } from "react-native";
+import { AppText } from "@/components";
 import { Icon } from "@/components/Icon";
-import { size, space, useTheme } from "@/theme";
+import { radius, size, space, useTheme } from "@/theme";
 
 /**
- * "Service address" row. Guests (and users with no saved address) see "Add your address".
+ * "Service address" row. Context, not a choice, so it is lighter than the trade cards: a borderless
+ * `surface-muted` strip (radius-md, tap-target tall, no chevron) with "Change" as its action. Guests (and users with no saved address) see "Add your address".
  * The address itself is personal data (PDPA), so it is only ever shown to its signed-in owner.
  */
 export function AddressChip({ address, onPress }: { address?: string; onPress: () => void }) {
@@ -12,26 +13,34 @@ export function AddressChip({ address, onPress }: { address?: string; onPress: (
   const action = address ? "Change" : "Add";
 
   return (
-    <PressableCard
-      rounded="md"
+    <Pressable
       accessibilityRole="button"
       accessibilityLabel={address ? `Service address, ${address}` : "Add your service address"}
       accessibilityHint={address ? "Change your service address" : undefined}
       onPress={onPress}
-      style={{ flexDirection: "row", alignItems: "center", gap: space[3], paddingVertical: space[3] }}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: space[3],
+        minHeight: size.tapTarget,
+        paddingVertical: space[2],
+        paddingHorizontal: space[3],
+        borderRadius: radius.md,
+        backgroundColor: pressed ? color.border : color.surfaceMuted,
+      })}
     >
-      <Icon name="pin" size={size.iconMd} color={color.primary} />
+      <Icon name="pin" size={size.iconSm} color={color.textMuted} />
       <View style={{ flex: 1 }}>
         <AppText variant="xs" tone="textMuted">
           Service address
         </AppText>
-        <AppText weight={600} numberOfLines={1}>
+        <AppText variant="sm" weight={500} numberOfLines={1}>
           {address ?? "Add your address"}
         </AppText>
       </View>
       <AppText variant="sm" weight={600} tone="link">
         {action}
       </AppText>
-    </PressableCard>
+    </Pressable>
   );
 }
