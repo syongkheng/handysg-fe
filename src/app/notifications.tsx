@@ -8,7 +8,7 @@ import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { formatWhen, tradeName } from "@/features/jobs/jobFormat";
 import { StaleNote } from "@/features/jobs/StaleNote";
-import { notificationIcon, notificationTitle } from "@/features/notify/wording";
+import { notificationIcon, notificationPath, notificationTitle } from "@/features/notify/wording";
 import { useNotifications } from "@/features/notify/useNotifications";
 import { FROM_NOTIFICATIONS } from "@/features/notify/useOpenedFrom";
 import { RowGroup } from "@/features/settings/RowGroup";
@@ -68,9 +68,7 @@ function List() {
       // Opening the job matters more than the mark: if this fails it simply shows as new again.
       notificationsApi.markRead([n.id], getAccessToken()).catch(() => {});
     }
-    const work = n.side === "HANDYMAN";
-    const pathname = n.type === "MESSAGE" ? (work ? "/work/[id]/messages" : "/job/[id]/messages") : work ? "/work/[id]" : "/job/[id]";
-    open({ pathname, params: { id: n.jobId, from: FROM_NOTIFICATIONS } });
+    open({ pathname: notificationPath(n.type, n.side), params: { id: n.jobId, from: FROM_NOTIFICATIONS } });
   }
 
   if (data.items.length === 0) {

@@ -78,7 +78,7 @@ export function Chat({ side, jobId }: { side: JobSide; jobId: string }) {
     },
     [side, jobId, getAccessToken],
   );
-  const { state, refresh, reload } = useLiveData(load, (t) => (t.canSend ? CHAT_POLL_MS : CHAT_CLOSED_POLL_MS));
+  const { state, refresh, reload } = useLiveData(load, (t) => (t.canSend ? CHAT_POLL_MS : CHAT_CLOSED_POLL_MS), { signals: jobId });
 
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);

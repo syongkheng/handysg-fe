@@ -37,7 +37,8 @@ export function useHandymanAccess(): { access: HandymanAccess; recheck: () => Pr
     return () => subscription.remove();
   }, [approved, refresh]);
 
-  usePolling(refresh, pending && !approved ? PENDING_POLL_MS : undefined);
+  // An admin approving the application sends no signal: keep the normal rate.
+  usePolling(refresh, pending && !approved ? PENDING_POLL_MS : undefined, { steady: true });
 
   return { access, recheck: refresh };
 }

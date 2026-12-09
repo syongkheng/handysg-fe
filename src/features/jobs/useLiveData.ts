@@ -1,6 +1,8 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { ApiError } from "@/api/ApiError";
+import { loadedJustNow, useOnEventsConnected, useSignalRefresh } from "@/features/events/EventsContext";
+import type { EventSignal } from "@/features/events/eventStream";
 import { usePolling } from "@/hooks/usePolling";
 
 export type LiveState<T> =
@@ -22,12 +24,20 @@ const isGone = (e: unknown) => e instanceof ApiError && (e.httpStatus === 400 ||
  * answer to an older request never replaces a newer one, so a slow refresh can't undo an action.
  * `load` must be stable (useCallback): a new one is a new thing to show. `pollEvery` says how often
  * to ask again while the screen is open, given what's shown; undefined once nothing more will change.
+ * `signals` asks again as soon as the live stream says something happened ("any", or one job's id)
+ * and after each reconnect; `steady` keeps the poll rate while the stream is connected (see usePolling).
  */
-export function useLiveData<T>(load: (signal: AbortSignal) => Promise<T>, pollEvery?: (data: T) => number | undefined) {
+export function useLiveData<T>(
+  load: (signal: AbortSignal) => Promise<T>,
+  pollEvery?: (data: T) => number | undefined,
+  options: { signals?: "any" | string; steady?: boolean } = {},
+) {
+  const { signals, steady } = options;
   const [held, setHeld] = useState<{ source: typeof load; state: LiveState<T> }>();
   const issued = useRef(0);
   const settled = useRef(0);
   const focus = useRef<AbortController | null>(null);
+  const loadedAt = useRef(0);
 
   const refresh = useCallback(async () => {
     const signal = focus.current?.signal;
@@ -38,6 +48,7 @@ export function useLiveData<T>(load: (signal: AbortSignal) => Promise<T>, pollEv
       const data = await load(signal);
       if (outdated()) return;
       settled.current = order;
+      loadedAt.current = Date.now();
       setHeld({ source: load, state: { status: "done", data, stale: false } });
     } catch (error) {
       if (outdated()) return;
@@ -73,7 +84,13 @@ export function useLiveData<T>(load: (signal: AbortSignal) => Promise<T>, pollEv
   }, [refresh]);
 
   const state: LiveState<T> = held?.source === load ? held.state : { status: "loading" };
-  usePolling(refresh, state.status === "done" ? pollEvery?.(state.data) : undefined);
+  usePolling(refresh, state.status === "done" ? pollEvery?.(state.data) : undefined, { steady });
+  // A burst of signals is one refresh; the first load of a screen that is still fresh isn't repeated when the stream connects.
+  const wanted = useCallback((s: EventSignal) => !!signals && (signals === "any" || signals === s.jobId), [signals]);
+  useSignalRefresh(wanted, () => void refresh());
+  useOnEventsConnected(() => {
+    if (signals && !loadedJustNow(loadedAt.current)) void refresh();
+  });
 
-  return { state, refresh, reload, apply };
+  return { state, refresh, reload, apply, loadedAt };
 }

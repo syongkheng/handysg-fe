@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/api/ApiError";
 import { handymanJobsApi } from "@/api/handymanJobs";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
+import { loadedJustNow, useOnEventsConnected, useSignalRefresh } from "@/features/events/EventsContext";
 import type { HandymanAccess } from "@/features/handyman/access";
 import { usePolling } from "@/hooks/usePolling";
 
@@ -33,7 +34,7 @@ export function useAvailableCount(access: HandymanAccess, recheck: () => Promise
   const userId = session.status === "signedIn" && session.user.type === "CUSTOMER" && session.user.ageStatus === "OK" ? session.user.publicId : undefined;
   const enabled = !!userId && access === "approved";
   const [held, setHeld] = useState<{ userId: string; count: number }>();
-  const last = useRef({ at: 0, running: false, queued: false });
+  const last = useRef({ at: 0, doneAt: 0, running: false, queued: false });
 
   const refresh = useCallback(
     async (force?: boolean) => {
@@ -53,6 +54,7 @@ export function useAvailableCount(access: HandymanAccess, recheck: () => Promise
           try {
             const { count } = await handymanJobsApi.availableCount(getAccessToken());
             setHeld({ userId, count });
+            state.doneAt = Date.now();
           } catch (e) {
             if (e instanceof ApiError && e.httpStatus === 403) {
               setHeld(undefined);
@@ -72,7 +74,16 @@ export function useAvailableCount(access: HandymanAccess, recheck: () => Promise
       void refresh();
     }, [refresh]),
   );
-  usePolling(() => refresh(), enabled ? AVAILABLE_COUNT_POLL_MS : undefined);
+  // No signal says a new job opened, so this poll keeps its rate while the stream is connected.
+  usePolling(() => refresh(), enabled ? AVAILABLE_COUNT_POLL_MS : undefined, { steady: true });
+  // My own jobs changed (a handyman's limit, a job reopened) or the stream came back: bring the number in line.
+  useSignalRefresh(
+    useCallback(() => true, []),
+    () => void refresh(true),
+  );
+  useOnEventsConnected(() => {
+    if (!loadedJustNow(last.current.doneAt)) void refresh(true);
+  });
   useEffect(() => {
     refreshers.add(refresh);
     return () => {

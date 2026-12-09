@@ -84,6 +84,7 @@ function WorkJob({ id }: { id: string }) {
   const { state, refresh, reload, apply } = useLiveData(
     useCallback((signal: AbortSignal) => handymanJobsApi.get(id, getAccessToken(), signal), [id, getAccessToken]),
     (job) => (left || isFinished(job.status) ? undefined : JOB_POLL_MS),
+    { signals: id },
   );
   useRecheckAccess(state.status === "error" ? state.error : undefined);
   const travel = useTravelSharing(id, state.status === "done" ? state.data : undefined);

@@ -83,3 +83,9 @@ export function notificationIcon(type: Notification["type"]): IconName {
       return "bell";
   }
 }
+
+/** The page a notice (and the live banner) opens: the chat for a message, otherwise the job, for the reader's side. */
+export function notificationPath(type: string, side: "CUSTOMER" | "HANDYMAN"): "/work/[id]/messages" | "/job/[id]/messages" | "/work/[id]" | "/job/[id]" {
+  const work = side === "HANDYMAN";
+  return type === "MESSAGE" ? (work ? "/work/[id]/messages" : "/job/[id]/messages") : work ? "/work/[id]" : "/job/[id]";
+}

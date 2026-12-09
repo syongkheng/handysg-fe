@@ -1,15 +1,21 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
 import { AppState } from "react-native";
+import { LIVE_POLL_SLOWDOWN, useEventsConnected } from "@/features/events/EventsContext";
 
 const isAway = (state: string | null | undefined) => state === "background" || state === "inactive";
 
 /**
  * Runs `run` every `intervalMs` while the screen is in focus and the app is in the foreground, and
  * once straight away on coming back to the app. A run is only scheduled after the last one has
- * finished, so a slow network never piles up requests. No interval: nothing happens.
+ * finished, so a slow network never piles up requests. No interval: nothing happens. While the
+ * live stream is connected the interval is stretched (LIVE_POLL_SLOWDOWN times): the stream tells
+ * us what changed, and the poll is only a safety net. `steady` keeps the interval whatever the
+ * stream does, for what no signal covers (new open jobs, the live location).
  */
-export function usePolling(run: () => Promise<unknown>, intervalMs: number | undefined) {
+export function usePolling(run: () => Promise<unknown>, baseIntervalMs: number | undefined, { steady = false }: { steady?: boolean } = {}) {
+  const live = useEventsConnected();
+  const intervalMs = baseIntervalMs && live && !steady ? baseIntervalMs * LIVE_POLL_SLOWDOWN : baseIntervalMs;
   const latest = useRef(run);
   useEffect(() => {
     latest.current = run;

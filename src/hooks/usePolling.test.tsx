@@ -1,5 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { AppState, type AppStateStatus } from "react-native";
+import { createElement, type ReactNode } from "react";
+import { EventsConnectedContext } from "@/features/events/EventsContext";
 import { usePolling } from "./usePolling";
 
 // Focus is simulated: the effect runs while `mockFocused` is true.
@@ -86,5 +88,43 @@ describe("usePolling", () => {
     await act(async () => finish());
     await advance(10_000);
     expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  describe("with the live stream", () => {
+    const connected = (value: boolean) => {
+      const Wrapper = ({ children }: { children: ReactNode }) => createElement(EventsConnectedContext.Provider, { value }, children);
+      return Wrapper;
+    };
+
+    it("slows to a safety net while connected, and returns to the normal rate when it drops", async () => {
+      const run = jest.fn(async () => {});
+      let live = true;
+      const wrapper = function Live({ children }: { children: ReactNode }) {
+        return createElement(EventsConnectedContext.Provider, { value: live }, children);
+      };
+      const hook = await renderHook(() => usePolling(run, 10_000), { wrapper });
+      await advance(39_000);
+      expect(run).not.toHaveBeenCalled();
+      await advance(1_000);
+      expect(run).toHaveBeenCalledTimes(1);
+      live = false;
+      await hook.rerender(undefined);
+      await advance(10_000);
+      expect(run).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps its own rate when steady", async () => {
+      const run = jest.fn(async () => {});
+      await renderHook(() => usePolling(run, 10_000, { steady: true }), { wrapper: connected(true) });
+      await advance(10_000);
+      expect(run).toHaveBeenCalledTimes(1);
+    });
+
+    it("is not slowed without a stream", async () => {
+      const run = jest.fn(async () => {});
+      await renderHook(() => usePolling(run, 10_000), { wrapper: connected(false) });
+      await advance(10_000);
+      expect(run).toHaveBeenCalledTimes(1);
+    });
   });
 });

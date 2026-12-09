@@ -19,6 +19,8 @@ export function AvailableList() {
   const { state, refresh, reload } = useLiveData(
     useCallback((signal: AbortSignal) => handymanJobsApi.available(getAccessToken(), signal), [getAccessToken]),
     () => JOB_POLL_MS,
+    // Signals only cover my own jobs, not new open ones: keep polling at the normal rate.
+    { steady: true },
   );
 
   const [filter, setFilter] = useState<AvailableFilter>("ALL");

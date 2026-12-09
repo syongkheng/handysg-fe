@@ -59,6 +59,7 @@ function JobDetail() {
   const { state, refresh, reload, apply } = useLiveData(
     useCallback((signal: AbortSignal) => jobsApi.get(id ?? "", getAccessToken(), signal), [id, getAccessToken]),
     (job) => (isFinished(job.status) ? undefined : JOB_POLL_MS),
+    { signals: id },
   );
 
   // Editing: one field at a time. Options (slots, lengths) and saved addresses load on the first edit.
