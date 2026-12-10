@@ -17,12 +17,47 @@ export interface AppEnv {
    * Empty when not set in a release build: the map is then left out and the card says so in words.
    */
   mapTileUrl: string;
+  /** Public contact details for the Help page: each is set only when its key is filled in and valid. */
+  support: SupportEnv;
+}
+
+export interface SupportEnv {
+  email?: string;
+  /** As typed, e.g. "+65 6123 4567". */
+  phone?: string;
+  /** Digits only, with the country code, e.g. "6561234567". */
+  whatsapp?: string;
+  /** e.g. "Mon to Fri, 9am to 6pm". */
+  hours?: string;
+}
+
+interface RawEnv {
+  EXPO_PUBLIC_API_URL?: string;
+  EXPO_PUBLIC_MAP_TILE_URL?: string;
+  EXPO_PUBLIC_SUPPORT_EMAIL?: string;
+  EXPO_PUBLIC_SUPPORT_PHONE?: string;
+  EXPO_PUBLIC_SUPPORT_WHATSAPP?: string;
+  EXPO_PUBLIC_SUPPORT_HOURS?: string;
+}
+
+/** Contact details are optional and shown to everyone, so a value that doesn't look right is left out rather than failing the app. */
+function parseSupport(raw: RawEnv): SupportEnv {
+  const email = raw.EXPO_PUBLIC_SUPPORT_EMAIL?.trim();
+  const phone = raw.EXPO_PUBLIC_SUPPORT_PHONE?.trim();
+  const whatsapp = raw.EXPO_PUBLIC_SUPPORT_WHATSAPP?.replace(/\D/g, "");
+  const hours = raw.EXPO_PUBLIC_SUPPORT_HOURS?.trim();
+  return {
+    email: email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : undefined,
+    phone: phone && /^\+?[\d\s()-]{6,}$/.test(phone) ? phone : undefined,
+    whatsapp: whatsapp && whatsapp.length >= 8 ? whatsapp : undefined,
+    hours: hours || undefined,
+  };
 }
 
 /** OpenStreetMap's public tile server: fine for development only (its usage policy forbids heavy production use). */
 export const DEV_MAP_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
-export function parseEnv(raw: { EXPO_PUBLIC_API_URL?: string; EXPO_PUBLIC_MAP_TILE_URL?: string }, isDev: boolean): AppEnv {
+export function parseEnv(raw: RawEnv, isDev: boolean): AppEnv {
   const value = raw.EXPO_PUBLIC_API_URL?.trim();
   if (!value) {
     throw new Error(
@@ -57,10 +92,17 @@ export function parseEnv(raw: { EXPO_PUBLIC_API_URL?: string; EXPO_PUBLIC_MAP_TI
     }
   }
 
-  return { apiUrl: value.replace(/\/+$/, ""), isDev, mapTileUrl: tiles || (isDev ? DEV_MAP_TILE_URL : "") };
+  return { apiUrl: value.replace(/\/+$/, ""), isDev, mapTileUrl: tiles || (isDev ? DEV_MAP_TILE_URL : ""), support: parseSupport(raw) };
 }
 
 export const env: AppEnv = parseEnv(
-  { EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL, EXPO_PUBLIC_MAP_TILE_URL: process.env.EXPO_PUBLIC_MAP_TILE_URL },
+  {
+    EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
+    EXPO_PUBLIC_MAP_TILE_URL: process.env.EXPO_PUBLIC_MAP_TILE_URL,
+    EXPO_PUBLIC_SUPPORT_EMAIL: process.env.EXPO_PUBLIC_SUPPORT_EMAIL,
+    EXPO_PUBLIC_SUPPORT_PHONE: process.env.EXPO_PUBLIC_SUPPORT_PHONE,
+    EXPO_PUBLIC_SUPPORT_WHATSAPP: process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP,
+    EXPO_PUBLIC_SUPPORT_HOURS: process.env.EXPO_PUBLIC_SUPPORT_HOURS,
+  },
   __DEV__,
 );

@@ -5,7 +5,7 @@ import { ApiError } from "@/api/ApiError";
 import { authApi, type SavedAddress } from "@/api/auth";
 import { jobsApi, type CancelReason, type CustomerJob, type JobOptions, type UpdateJobInput } from "@/api/jobs";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { AppBar, AppText, Button, Card, EditPencil, Screen, Section, StatusPill, TextField } from "@/components";
+import { AppBar, AppText, Button, Card, EditPencil, Screen, Section, StatusPill, TextField, TextLink } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { MessagesRow } from "@/features/chat/MessagesRow";
 import { authErrorMessage } from "@/features/auth/authErrors";
@@ -450,6 +450,9 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
       ) : null}
 
       {reportable ? <ReportEntry side="CUSTOMER" jobId={job.id} reported={job.reportOpen} /> : null}
+      <View style={{ alignItems: "center" }}>
+        <TextLink label="Need help with this job?" onPress={() => open({ pathname: "/help", params: { job: job.id } })} />
+      </View>
     </>
   );
 }

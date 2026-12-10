@@ -40,4 +40,22 @@ describe("parseEnv", () => {
       expect(() => parseEnv({ ...api, EXPO_PUBLIC_MAP_TILE_URL: v }, true)).toThrow(/EXPO_PUBLIC_MAP_TILE_URL/);
     });
   });
+
+  describe("support contact details", () => {
+    const api = { EXPO_PUBLIC_API_URL: "https://api.handysg.sg" };
+
+    it("are all unset by default", () => {
+      expect(parseEnv(api, false).support).toEqual({ email: undefined, phone: undefined, whatsapp: undefined, hours: undefined });
+    });
+
+    it("are kept when valid, with the WhatsApp number reduced to digits", () => {
+      expect(
+        parseEnv({ ...api, EXPO_PUBLIC_SUPPORT_EMAIL: " help@handysg.sg ", EXPO_PUBLIC_SUPPORT_PHONE: "+65 6123 4567", EXPO_PUBLIC_SUPPORT_WHATSAPP: "+65 6123-4567", EXPO_PUBLIC_SUPPORT_HOURS: "Mon to Fri" }, false).support,
+      ).toEqual({ email: "help@handysg.sg", phone: "+65 6123 4567", whatsapp: "6561234567", hours: "Mon to Fri" });
+    });
+
+    it("are left out, not fatal, when they don't look right", () => {
+      expect(parseEnv({ ...api, EXPO_PUBLIC_SUPPORT_EMAIL: "nope", EXPO_PUBLIC_SUPPORT_PHONE: "abc", EXPO_PUBLIC_SUPPORT_WHATSAPP: "12" }, false).support).toEqual({ email: undefined, phone: undefined, whatsapp: undefined, hours: undefined });
+    });
+  });
 });
