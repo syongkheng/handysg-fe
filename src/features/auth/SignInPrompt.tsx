@@ -1,6 +1,8 @@
 import { View } from "react-native";
 import { AppText, Button, Card } from "@/components";
 import { Icon } from "@/components/Icon";
+import { reasonText } from "@/auth/reasonText";
+import { useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
 
 /**
@@ -9,6 +11,7 @@ import { radius, size, space, useTheme } from "@/theme";
  */
 export function SignInPrompt({ title, reason, onLogIn }: { title: string; reason: string; onLogIn: () => void }) {
   const { color } = useTheme();
+  const { t } = useT();
   return (
     <Card style={{ gap: space[4] }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[3] }}>
@@ -29,11 +32,11 @@ export function SignInPrompt({ title, reason, onLogIn }: { title: string; reason
             {title}
           </AppText>
           <AppText variant="sm" tone="textMuted">
-            Log in to {reason}.
+            {t("auth.logInToPrompt", { reason: reasonText(reason) })}
           </AppText>
         </View>
       </View>
-      <Button label="Log in" variant="secondary" height="tall" onPress={onLogIn} />
+      <Button label={t("common.logIn")} variant="secondary" height="tall" onPress={onLogIn} />
     </Card>
   );
 }

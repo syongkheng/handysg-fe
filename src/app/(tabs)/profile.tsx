@@ -9,45 +9,48 @@ import { HandymanStatsCard } from "@/features/handyman/HandymanStatsCard";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
 import { AppearancePicker } from "@/features/settings/AppearancePicker";
 import { AppVersion } from "@/features/settings/AppVersion";
-import { CURRENT_LANGUAGE } from "@/features/settings/languages";
 import { LinkRow } from "@/features/settings/LinkRow";
 import { SettingsGroup } from "@/features/settings/SettingsGroup";
+import { languageRowValue } from "@/features/settings/languages";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /** Settings and legal pages, for guests and signed-in users alike, grouped into sections. */
 function Settings() {
+  const { t, locale } = useT();
   return (
     <>
-      <SettingsGroup title="Appearance and language">
+      <SettingsGroup title={t("settings.appearanceAndLanguage")}>
         <View style={{ padding: space[4], gap: space[3] }}>
-          <AppText variant="md">Theme</AppText>
+          <AppText variant="md">{t("settings.theme")}</AppText>
           <AppearancePicker />
         </View>
-        <LinkRow label="Language" value={CURRENT_LANGUAGE.label} href="/language" />
+        <LinkRow label={t("settings.language")} value={languageRowValue(locale)} href="/language" />
       </SettingsGroup>
-      <SettingsGroup title="Support">
-        <LinkRow label="Help and safety" href="/help" />
+      <SettingsGroup title={t("settings.support")}>
+        <LinkRow label={t("settings.help")} href="/help" />
       </SettingsGroup>
-      <SettingsGroup title="Privacy">
-        <LinkRow label="Terms and Conditions" href="/terms" />
-        <LinkRow label="Privacy policy" href="/privacy" />
-        <LinkRow label="Data Usage Guide" href="/data-usage" />
+      <SettingsGroup title={t("settings.privacy")}>
+        <LinkRow label={t("settings.terms")} href="/terms" />
+        <LinkRow label={t("settings.privacyPolicy")} href="/privacy" />
+        <LinkRow label={t("settings.dataUsage")} href="/data-usage" />
       </SettingsGroup>
     </>
   );
 }
 
 export default function ProfileScreen() {
+  const { t } = useT();
   const session = useSession();
   const { signOut } = useSessionActions();
   const addresses = useAddresses();
-  const addressCount = addresses.status === "done" ? (addresses.addresses.length === 0 ? "None yet" : `${addresses.addresses.length} saved`) : undefined;
+  const addressCount = addresses.status === "done" ? (addresses.addresses.length === 0 ? t("settings.noneYet") : t("settings.addressesSaved", { count: addresses.addresses.length })) : undefined;
   const applications = useHandymanApplications();
   const access = applications.status === "done" ? handymanAccess(applications.applications) : "none";
   if (session.status === "guest") {
     // The version is pinned to the bottom of the screen (7 quick taps open the hidden Diagnostics page).
     return (
-      <GuestTab title="Profile" reason="manage your account and addresses" footer={<AppVersion />}>
+      <GuestTab title={t("nav.profile")} reason="manage your account and addresses" footer={<AppVersion />}>
         <HandymanProfileRows />
         <Settings />
       </GuestTab>
@@ -57,23 +60,23 @@ export default function ProfileScreen() {
   return (
     <Screen edges={["top", "left", "right"]} footer={<AppVersion />}>
       <AppText variant="2xl" accessibilityRole="header">
-        Profile
+        {t("nav.profile")}
       </AppText>
       <AppText tone="textMuted">{session.user.username}</AppText>
       <HandymanProfileRows />
       {access === "approved" || access === "lapsed" ? <HandymanStatsCard /> : null}
       <Settings />
-      <SettingsGroup title="Addresses">
-        <LinkRow label="Your addresses" value={addressCount} href="/addresses" />
+      <SettingsGroup title={t("settings.addresses")}>
+        <LinkRow label={t("settings.yourAddresses")} value={addressCount} href="/addresses" />
       </SettingsGroup>
-      <SettingsGroup title="Security">
-        <LinkRow label="Change password" href="/account/password" />
+      <SettingsGroup title={t("settings.security")}>
+        <LinkRow label={t("settings.changePassword")} href="/account/password" />
       </SettingsGroup>
-      <SettingsGroup title="Your data">
-        <LinkRow label="Export my data" href="/account/export" />
-        <LinkRow label="Delete account" href="/account/delete" tone="danger" />
+      <SettingsGroup title={t("settings.yourData")}>
+        <LinkRow label={t("settings.exportData")} href="/account/export" />
+        <LinkRow label={t("settings.deleteAccount")} href="/account/delete" tone="danger" />
       </SettingsGroup>
-      <Button label="Log out" variant="secondary" onPress={signOut} />
+      <Button label={t("common.logOut")} variant="secondary" onPress={signOut} />
     </Screen>
   );
 }

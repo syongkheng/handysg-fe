@@ -12,6 +12,8 @@ import { useRegisterDraft } from "@/features/auth/RegisterDraft";
 import { StepHeader } from "@/features/auth/StepHeader";
 import { UsernameRow } from "@/features/auth/UsernameRow";
 import { useCloseAuthFlow } from "@/features/auth/useCloseAuthFlow";
+import { reasonText } from "@/auth/reasonText";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 type Phase = "username" | "password" | "notFound";
@@ -25,6 +27,7 @@ type Phase = "username" | "password" | "notFound";
  */
 export default function LoginScreen() {
   const router = useRouter();
+  const { t } = useT();
   const close = useCloseAuthFlow();
   const { reset } = useRegisterDraft();
   const params = useLocalSearchParams<{ reason?: string; expired?: string }>();
@@ -43,7 +46,7 @@ export default function LoginScreen() {
 
   async function onContinue() {
     if (!trimmed) {
-      setError("Enter your username.");
+      setError(t("auth.usernameRequired"));
       return;
     }
     setBusy(true);
@@ -61,7 +64,7 @@ export default function LoginScreen() {
 
   async function onLogIn() {
     if (!password) {
-      setError("Enter your password.");
+      setError(t("auth.passwordRequired"));
       return;
     }
     setBusy(true);
@@ -75,7 +78,7 @@ export default function LoginScreen() {
       });
     } catch (e) {
       setError(
-        e instanceof ApiError && e.code === "invalid_login_credentials" ? "That password isn't right. Try again." : authErrorMessage(e),
+        e instanceof ApiError && e.code === "invalid_login_credentials" ? t("auth.wrongPassword") : authErrorMessage(e),
       );
     } finally {
       setBusy(false);
@@ -96,23 +99,23 @@ export default function LoginScreen() {
   const canSignUp = USERNAME_PATTERN.test(trimmed);
 
   return (
-    <Screen keyboardInsets header={<AppBar title="Log in" action="close" onBack={close} />} gap={space[6]}>
+    <Screen keyboardInsets header={<AppBar title={t("common.logIn")} action="close" onBack={close} />} gap={space[6]}>
       {expired ? (
-        <Notice tone="info" title="Your session has expired">
-          For your security, please log in again to continue.
+        <Notice tone="info" title={t("auth.sessionExpiredTitle")}>
+          {t("auth.sessionExpiredBody")}
         </Notice>
       ) : null}
-      <StepHeader icon={phase === "password" ? "lock" : "profile"} title={reason ? `Log in to ${reason}` : "Log in or sign up"}>
-        {phase === "password" ? "Enter your password. We’ll then email you a 6-digit code." : "Enter your username to continue."}
+      <StepHeader icon={phase === "password" ? "lock" : "profile"} title={reason ? t("auth.logInTo", { reason: reasonText(reason) }) : t("auth.logInOrSignUp")}>
+        {phase === "password" ? t("auth.enterPasswordCode") : t("auth.enterUsername")}
       </StepHeader>
 
       {phase === "username" ? (
         <>
           <TextField
-            label="Username"
+            label={t("auth.username")}
             value={username}
-            onChangeText={(t) => {
-              setUsername(t);
+            onChangeText={(v) => {
+              setUsername(v);
               setError(undefined);
             }}
             autoCapitalize="none"
@@ -125,7 +128,7 @@ export default function LoginScreen() {
             error={error}
             autoFocus
           />
-          <Button label="Continue" onPress={onContinue} loading={busy} />
+          <Button label={t("common.continue")} onPress={onContinue} loading={busy} />
         </>
       ) : null}
 
@@ -134,10 +137,10 @@ export default function LoginScreen() {
           <UsernameRow username={trimmed} onChange={changeUsername} />
           <TextField
             ref={passwordRef}
-            label="Password"
+            label={t("auth.password")}
             value={password}
-            onChangeText={(t) => {
-              setPassword(t);
+            onChangeText={(v) => {
+              setPassword(v);
               setError(undefined);
             }}
             secureToggle
@@ -149,9 +152,9 @@ export default function LoginScreen() {
             onSubmitEditing={onLogIn}
             error={error}
           />
-          <Button label="Log in" onPress={onLogIn} loading={busy} />
+          <Button label={t("common.logIn")} onPress={onLogIn} loading={busy} />
           <View style={{ alignItems: "center" }}>
-            <TextLink label="Forgot password?" onPress={() => router.push({ pathname: "/forgot-password", params: { username: trimmed } })} disabled={busy} />
+            <TextLink label={t("auth.forgotPassword")} onPress={() => router.push({ pathname: "/forgot-password", params: { username: trimmed } })} disabled={busy} />
           </View>
         </>
       ) : null}
@@ -159,17 +162,17 @@ export default function LoginScreen() {
       {phase === "notFound" ? (
         <Card>
           <AppText variant="md" accessibilityRole="header">
-            No account called “{trimmed}”
+            {t("auth.noAccount", { name: trimmed })}
           </AppText>
           {canSignUp ? (
             <>
-              <AppText tone="textMuted">Create one with this username. It takes about a minute.</AppText>
-              <Button label="Create account" onPress={createAccount} height="tall" />
+              <AppText tone="textMuted">{t("auth.createWithUsername")}</AppText>
+              <Button label={t("common.createAccount")} onPress={createAccount} height="tall" />
             </>
           ) : (
-            <Notice tone="info">To sign up, pick a username of 3–30 letters, numbers, dots (.) or underscores (_).</Notice>
+            <Notice tone="info">{t("auth.usernameRules")}</Notice>
           )}
-          <TextLink label="Try a different username" onPress={changeUsername} />
+          <TextLink label={t("auth.tryDifferentUsername")} onPress={changeUsername} />
         </Card>
       ) : null}
     </Screen>

@@ -1,11 +1,11 @@
-import { TRADES } from "@/features/home/trades";
-
 /**
  * The only texts the log-in screen will show after "Log in to …". `reason` arrives as a URL
  * param, so anyone could put any text there with a deep link; unknown values are ignored.
  */
 export const LOGIN_REASONS: readonly string[] = [
-  ...TRADES.map((t) => `book ${t.withArticle}`),
+  "book a plumber",
+  "book an electrician",
+  "book a locksmith",
   "see your notifications",
   "save your service address",
   "see your jobs",

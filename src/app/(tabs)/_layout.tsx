@@ -6,10 +6,11 @@ import { Icon, type IconName } from "@/components/Icon";
 import type { HandymanAccess } from "@/features/handyman/access";
 import { useHandymanAccess } from "@/features/handyman/useIsApprovedHandyman";
 import { MyJobsProvider, useMyJobs } from "@/features/jobs/MyJobsProvider";
-import { badgeText, jobsNeedingYou, jobsTabLabel } from "@/features/jobs/needsYou";
+import { badgeText, jobsNeedingYou } from "@/features/jobs/needsYou";
 import { TabBarWithJob } from "@/features/jobs/TabBarWithJob";
 import { HandymanJobsProvider } from "@/features/work/HandymanJobsProvider";
 import { useAvailableCount } from "@/features/work/useAvailableCount";
+import { useT } from "@/i18n";
 import { size, useTheme } from "@/theme";
 
 function tab(title: string, icon: IconName) {
@@ -54,6 +55,7 @@ export default function TabsLayout() {
  */
 function TabsWithBadges({ access, recheck }: { access: HandymanAccess; recheck: () => Promise<void> }) {
   const { color } = useTheme();
+  const { t, tn } = useT();
   const jobs = useMyJobs();
   const needYou = jobs.status === "done" ? jobsNeedingYou(jobs.jobs) : 0;
   const open = useAvailableCount(access, recheck);
@@ -71,12 +73,12 @@ function TabsWithBadges({ access, recheck }: { access: HandymanAccess; recheck: 
         tabBarStyle: { backgroundColor: color.surface, borderTopColor: color.border, borderTopWidth: 1 },
       }}
     >
-      <Tabs.Screen name="index" options={tab("Home", "home")} />
+      <Tabs.Screen name="index" options={tab(t("nav.home"), "home")} />
       <Tabs.Screen
         name="jobs"
         options={{
-          ...tab("Jobs", "jobs"),
-          tabBarAccessibilityLabel: jobsTabLabel(needYou),
+          ...tab(t("nav.jobs"), "jobs"),
+          tabBarAccessibilityLabel: needYou > 0 ? tn("nav.jobsNeedYou", needYou) : t("nav.jobs"),
           tabBarBadge: needYou > 0 ? badgeText(needYou) : undefined,
           tabBarBadgeStyle: { backgroundColor: color.tabBadgeNeeds, color: color.tabBadgeNeedsText },
         }}
@@ -84,16 +86,16 @@ function TabsWithBadges({ access, recheck }: { access: HandymanAccess; recheck: 
       <Tabs.Screen
         name="work"
         options={{
-          ...tab("Work", "briefcase"),
-          tabBarAccessibilityLabel: open > 0 ? (open > 99 ? "Work, more than 99 open jobs" : `Work, ${open} open ${open === 1 ? "job" : "jobs"}`) : "Work",
+          ...tab(t("nav.work"), "briefcase"),
+          tabBarAccessibilityLabel: open > 0 ? (open > 99 ? t("nav.workOpenMany") : tn("nav.workOpen", open)) : t("nav.work"),
           tabBarBadge: open > 0 ? badgeText(open) : undefined,
           tabBarBadgeStyle: { backgroundColor: color.tabBadge, color: color.tabBadgeText },
           tabBarItemStyle: handyman ? undefined : { display: "none" },
         }}
       />
-      <Tabs.Screen name="admin" options={{ ...tab("Admin", "clipboardCheck"), tabBarItemStyle: admin ? undefined : { display: "none" } }} />
-      <Tabs.Screen name="wallet" options={tab("Wallet", "wallet")} />
-      <Tabs.Screen name="profile" options={tab("Profile", "profile")} />
+      <Tabs.Screen name="admin" options={{ ...tab(t("nav.admin"), "clipboardCheck"), tabBarItemStyle: admin ? undefined : { display: "none" } }} />
+      <Tabs.Screen name="wallet" options={tab(t("nav.wallet"), "wallet")} />
+      <Tabs.Screen name="profile" options={tab(t("nav.profile"), "profile")} />
     </Tabs>
   );
 }

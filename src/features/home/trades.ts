@@ -1,4 +1,5 @@
 import type { IconName } from "@/components/Icon";
+import { t } from "@/i18n";
 import type { ThemeColors } from "@/theme";
 
 /** Matches the backend's TRADES (tb_technician.ts). */
@@ -17,8 +18,30 @@ export interface Trade {
   chip: keyof ThemeColors;
 }
 
+/**
+ * Name, article form and blurb are read in the current language each time (getters), so every screen
+ * that lists trades shows the right language once it redraws.
+ */
+function trade(id: TradeId, icon: IconName, glyph: keyof ThemeColors, chip: keyof ThemeColors): Trade {
+  return {
+    id,
+    get name() {
+      return t(`trade.${id}`);
+    },
+    get withArticle() {
+      return t(`trade.a.${id}`);
+    },
+    get blurb() {
+      return t(`trade.blurb.${id}`);
+    },
+    icon,
+    glyph,
+    chip,
+  };
+}
+
 export const TRADES: readonly Trade[] = [
-  { id: "PLUMBER", name: "Plumber", withArticle: "a plumber", blurb: "Leaks, chokes, heaters", icon: "drop", glyph: "catPlumber", chip: "catPlumberBg" },
-  { id: "ELECTRICIAN", name: "Electrician", withArticle: "an electrician", blurb: "Power trips, lights", icon: "bolt", glyph: "catElectrician", chip: "catElectricianBg" },
-  { id: "LOCKSMITH", name: "Locksmith", withArticle: "a locksmith", blurb: "Lockouts, digital locks", icon: "key", glyph: "catLocksmith", chip: "catLocksmithBg" },
+  trade("PLUMBER", "drop", "catPlumber", "catPlumberBg"),
+  trade("ELECTRICIAN", "bolt", "catElectrician", "catElectricianBg"),
+  trade("LOCKSMITH", "key", "catLocksmith", "catLocksmithBg"),
 ];

@@ -2,13 +2,14 @@ import { useFonts } from "expo-font";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 // The background location task must exist at the top level of the bundle, not inside a component.
 import "@/features/tracking/travelTask";
 import { SessionProvider, useSession } from "@/auth/SessionProvider";
 import { EventBanner } from "@/features/events/EventBanner";
 import { EventsProvider } from "@/features/events/EventsProvider";
 import { LaunchPage } from "@/hooks/useGoBack";
+import { initLanguage } from "@/i18n";
 import { fontAssets, ThemeProvider, useTheme, WebKeyboard } from "@/theme";
 
 // Whatever URL the app opens at, the tabs sit underneath, so modals like log-in always have something to close back to.
@@ -19,13 +20,18 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts(fontAssets);
+  // The saved language (or the phone's) is read before the first screen, so nothing flashes in English.
+  const [languageReady, setLanguageReady] = useState(false);
+  useEffect(() => {
+    initLanguage().finally(() => setLanguageReady(true));
+  }, []);
 
   useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync();
-  }, [loaded, error]);
+    if ((loaded || error) && languageReady) SplashScreen.hideAsync();
+  }, [loaded, error, languageReady]);
 
   // If the fonts fail to load, carry on with the system font rather than a blank screen.
-  if (!loaded && !error) return null;
+  if ((!loaded && !error) || !languageReady) return null;
 
   return (
     <ThemeProvider>

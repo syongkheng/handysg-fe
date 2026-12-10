@@ -3,6 +3,11 @@ import { defineMessages } from "../types";
 /** Buttons, states and words used on many screens. Keys start with `common.`. */
 export const common = defineMessages({
   en: {
+    "common.close": "Close",
+    "common.back": "Back",
+    "common.backTo": "Back to {parent}",
+    "common.stepOf": "Step {current} of {total}",
+    "common.change": "Change",
     "common.tryAgain": "Try again",
     "common.loading": "Loading…",
     "common.continue": "Continue",
@@ -17,6 +22,11 @@ export const common = defineMessages({
     "common.optional": "optional",
   },
   zh: {
+    "common.close": "关闭",
+    "common.back": "返回",
+    "common.backTo": "返回{parent}",
+    "common.stepOf": "第{current}步，共{total}步",
+    "common.change": "更改",
     "common.tryAgain": "重试",
     "common.loading": "加载中…",
     "common.continue": "继续",
@@ -31,6 +41,11 @@ export const common = defineMessages({
     "common.optional": "选填",
   },
   ms: {
+    "common.close": "Tutup",
+    "common.back": "Kembali",
+    "common.backTo": "Kembali ke {parent}",
+    "common.stepOf": "Langkah {current} daripada {total}",
+    "common.change": "Tukar",
     "common.tryAgain": "Cuba lagi",
     "common.loading": "Memuatkan…",
     "common.continue": "Teruskan",
@@ -45,6 +60,11 @@ export const common = defineMessages({
     "common.optional": "pilihan",
   },
   ta: {
+    "common.close": "மூடுக",
+    "common.back": "பின்செல்",
+    "common.backTo": "{parent} பக்கத்துக்குத் திரும்பு",
+    "common.stepOf": "படி {current} / {total}",
+    "common.change": "மாற்றுக",
     "common.tryAgain": "மீண்டும் முயலவும்",
     "common.loading": "ஏற்றுகிறது…",
     "common.continue": "தொடரவும்",

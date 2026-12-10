@@ -1,10 +1,11 @@
-/**
- * Languages the app is available in. Only English for now: add an entry here only once its
- * translations exist, so the Language page never offers a language the app can't show.
- */
-export const LANGUAGES = [{ code: "en", label: "English" }] as const;
+import { LOCALES, type LocaleCode } from "@/i18n";
 
-export type LanguageCode = (typeof LANGUAGES)[number]["code"];
+/** The languages the app offers, each named in its own script. `reviewed: false` = draft translation. */
+export const LANGUAGES = LOCALES.map((l) => ({ code: l.code, label: l.nativeName, reviewed: l.reviewed }));
 
-/** The language the app is shown in. Fixed until there is more than one. */
-export const CURRENT_LANGUAGE: (typeof LANGUAGES)[number] = LANGUAGES[0];
+export type LanguageCode = LocaleCode;
+
+/** What the Language row on Profile shows: the language in use, in its own script. */
+export function languageRowValue(locale: LocaleCode): string {
+  return LANGUAGES.find((l) => l.code === locale)?.label ?? "";
+}
