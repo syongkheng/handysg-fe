@@ -90,11 +90,11 @@ describe("App routes", () => {
     expect(screen.queryByText(/chat|masked call|escrow|wallet/i)).toBeNull();
   });
 
-  it("opens the Language page from Profile with English selected", async () => {
+  it("opens the Language page from Profile following the phone", async () => {
     await renderRouter(appRoutes, { initialUrl: "/profile" });
     await fireEvent.press(await screen.findByRole("link", { name: "Language, English" }));
     expect(screen).toHavePathname("/language");
-    expect(await screen.findByRole("radio", { name: "English", checked: true })).toBeOnTheScreen();
+    expect(await screen.findByRole("radio", { name: "Same as my phone", checked: true })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Back to Profile" }));
     expect(screen).toHavePathname("/profile");
   });

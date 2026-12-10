@@ -9,7 +9,7 @@ import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { CollapsibleSection } from "@/features/jobs/CollapsibleSection";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
-import { formatFee, jobTitle, tradeName, whenLabel } from "@/features/jobs/jobFormat";
+import { formatFee, jobTitle, tradeName, whenLabel } from "@/features/jobs/jobFormat.en";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { space } from "@/theme";

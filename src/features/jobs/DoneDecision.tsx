@@ -6,6 +6,7 @@ import { DangerDialog } from "@/features/account/DangerDialog";
 import { OptionCard } from "@/features/account/OptionCard";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 import { CONFIRM_ARM_MS } from "./confirmArm";
 import { visibleText } from "./visibleText";
@@ -32,13 +33,14 @@ export function DoneDecision({
   onConfirm: () => Promise<void>;
   onSendBack: (note: string) => Promise<void>;
 }) {
+  const { t } = useT();
   const [answer, setAnswer] = useState<Answer>();
   const [note, setNote] = useState("");
   const [tried, setTried] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
-  const noteError = visibleText(note).length < NOT_DONE_NOTE_MIN ? `Please say what’s left to do, in at least ${NOT_DONE_NOTE_MIN} characters.` : undefined;
+  const noteError = visibleText(note).length < NOT_DONE_NOTE_MIN ? t("panel.done.noteError", { min: String(NOT_DONE_NOTE_MIN) }) : undefined;
 
   async function send() {
     setConfirming(false);
@@ -55,27 +57,27 @@ export function DoneDecision({
   }
 
   return (
-    <Section title="Is the job done?">
-      <AppText tone="textMuted">{`${who} says the work is finished.`}</AppText>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Is the job done?" style={{ gap: space[3] }}>
-        <OptionCard title="Yes, it’s done" hint="Close the job" selected={answer === "yes"} onPress={() => setAnswer("yes")} disabled={!canConfirm || sending} />
-        <OptionCard title="Not yet" hint="Send it back and say what’s left" selected={answer === "no"} onPress={() => setAnswer("no")} disabled={!canSendBack || sending} />
+    <Section title={t("panel.done.title")}>
+      <AppText tone="textMuted">{t("panel.done.says", { who })}</AppText>
+      <View accessibilityRole="radiogroup" accessibilityLabel={t("panel.done.title")} style={{ gap: space[3] }}>
+        <OptionCard title={t("panel.done.yes")} hint={t("panel.done.yesHint")} selected={answer === "yes"} onPress={() => setAnswer("yes")} disabled={!canConfirm || sending} />
+        <OptionCard title={t("panel.done.no")} hint={t("panel.done.noHint")} selected={answer === "no"} onPress={() => setAnswer("no")} disabled={!canSendBack || sending} />
       </View>
-      {answer === "yes" ? <Button label="Confirm it’s done" onPress={() => setConfirming(true)} loading={sending} /> : null}
+      {answer === "yes" ? <Button label={t("panel.done.confirmBtn")} onPress={() => setConfirming(true)} loading={sending} /> : null}
       {answer === "no" ? (
         <Card>
           <TextField
-            label="What still needs doing?"
+            label={t("panel.done.what")}
             value={note}
-            onChangeText={(t) => setNote(t.slice(0, NOT_DONE_NOTE_MAX))}
+            onChangeText={(v) => setNote(v.slice(0, NOT_DONE_NOTE_MAX))}
             multiline
             maxLength={NOT_DONE_NOTE_MAX}
             editable={!sending}
             error={tried ? noteError : undefined}
-            helper={`The ${trade} will see this. Please leave out phone numbers. ${note.length}/${NOT_DONE_NOTE_MAX}`}
+            helper={t("panel.done.helper", { trade, length: String(note.length), max: String(NOT_DONE_NOTE_MAX) })}
           />
           <Button
-            label="Send it back"
+            label={t("panel.done.sendBack")}
             variant="warning"
             loading={sending}
             onPress={() => {
@@ -85,15 +87,15 @@ export function DoneDecision({
           />
         </Card>
       ) : null}
-      {error ? <Notice title="Couldn’t send your answer">{error}</Notice> : null}
+      {error ? <Notice title={t("panel.done.cantSend")}>{error}</Notice> : null}
       <DangerDialog
         visible={confirming && answer === "yes"}
         tone="primary"
         armDelayMs={CONFIRM_ARM_MS}
-        title="Confirm it’s done?"
-        message={`The job closes, and this can’t be undone in the app. If you haven’t yet, pay the ${trade} directly.`}
-        confirmLabel="Yes, close the job"
-        cancelLabel="Not yet"
+        title={t("panel.done.confirmTitle")}
+        message={t("panel.done.confirmMsg", { trade })}
+        confirmLabel={t("panel.done.yesClose")}
+        cancelLabel={t("panel.done.no")}
         onConfirm={() => void send()}
         onCancel={() => setConfirming(false)}
       />
@@ -101,10 +103,10 @@ export function DoneDecision({
         visible={confirming && answer === "no"}
         tone="warning"
         armDelayMs={CONFIRM_ARM_MS}
-        title="Send the job back?"
-        message={`The ${trade} will see your note, and your address again until the job is done.`}
-        confirmLabel="Yes, send it back"
-        cancelLabel="Keep editing"
+        title={t("panel.done.backTitle")}
+        message={t("panel.done.backMsg", { trade })}
+        confirmLabel={t("panel.done.yesBack")}
+        cancelLabel={t("panel.done.keepEditing")}
         onConfirm={() => void send()}
         onCancel={() => setConfirming(false)}
       />

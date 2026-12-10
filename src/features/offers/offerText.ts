@@ -1,9 +1,9 @@
 import { ApiError } from "@/api/ApiError";
 import type { CustomerJob } from "@/api/jobs";
 import type { CustomerOffer } from "@/api/offers";
-import type { TradeId } from "@/features/home/trades";
+import type { TradeId } from "@/features/home/trades.en";
 import { authErrorMessage } from "@/features/auth/authErrors";
-import { formatFee, tradeName } from "@/features/jobs/jobFormat";
+import { formatFee, tradeName } from "@/features/jobs/jobFormat.en";
 
 /** Offers are on for this job when the server sends a count on an open job: then the app lists offers. Absent = as before. */
 export const offersOn = (job: Pick<CustomerJob, "status"> & { offerCount?: number | null }): boolean => job.status === "OPEN" && typeof job.offerCount === "number";

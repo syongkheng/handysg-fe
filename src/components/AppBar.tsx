@@ -4,6 +4,7 @@ import { Animated, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useGoBack } from "@/hooks/useGoBack";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { useT } from "@/i18n";
 import { size, space, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Icon } from "./Icon";
@@ -31,11 +32,12 @@ export interface AppBarProps {
  * 1px bottom color-border, 44px back button, title text-xl/600.
  */
 export function AppBar({ title, parent, action = "back", fallbackHref = "/", onBack, step }: AppBarProps) {
+  const { t } = useT();
   const leave = useGoBack(fallbackHref);
   const insets = useSafeAreaInsets();
   const { color } = useTheme();
   const goBack = onBack ?? leave;
-  const label = action === "close" ? "Close" : parent ? `Back to ${parent}` : "Back";
+  const label = action === "close" ? t("common.close") : parent ? t("common.backTo", { parent }) : t("common.back");
 
   return (
     <View style={{ backgroundColor: color.surface }}>
@@ -85,7 +87,7 @@ export function AppBar({ title, parent, action = "back", fallbackHref = "/", onB
         </View>
         {step ? (
           <AppText variant="xs" tone="textMuted">
-            Step {step.current} of {step.total}
+            {t("common.stepOf", { current: step.current, total: step.total })}
           </AppText>
         ) : null}
       </View>

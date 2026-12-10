@@ -10,8 +10,8 @@ import { ApplyForm } from "@/features/handyman/ApplyForm";
 import { openTrades } from "@/features/handyman/applyRules";
 import { groupByTrade } from "@/features/handyman/tradeLicences";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
-import { TRADES, type TradeId } from "@/features/home/trades";
-import { tradeName } from "@/features/jobs/jobFormat";
+import { TRADES, type TradeId } from "@/features/home/trades.en";
+import { tradeName } from "@/features/jobs/jobFormat.en";
 import { HeldJobs } from "@/features/work/HeldJobs";
 import { space } from "@/theme";
 

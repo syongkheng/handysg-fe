@@ -5,7 +5,7 @@ import { useSessionActions } from "@/auth/SessionProvider";
 import { AppText, Button, Card, Section, StatusPill } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
-import { formatWhen, jobStatusPill, tradeName } from "@/features/jobs/jobFormat";
+import { formatWhen, jobStatusPill, tradeName } from "@/features/jobs/jobFormat.en";
 import { useLiveData } from "@/features/jobs/useLiveData";
 import { ReportEntry } from "@/features/report/ReportEntry";
 import { space } from "@/theme";

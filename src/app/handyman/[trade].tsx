@@ -10,8 +10,8 @@ import { ExpiryDetail } from "@/features/handyman/ExpiryDetail";
 import { licenceOf, renewalOf } from "@/features/handyman/tradeLicences";
 import { TradeIconChip } from "@/features/handyman/TradeIconChip";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
-import { TRADES, type Trade } from "@/features/home/trades";
-import { formatDate } from "@/features/jobs/jobFormat";
+import { TRADES, type Trade } from "@/features/home/trades.en";
+import { formatDate } from "@/features/jobs/jobFormat.en";
 import { space } from "@/theme";
 
 /**

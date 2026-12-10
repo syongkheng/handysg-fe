@@ -5,7 +5,7 @@ import { useSessionActions } from "@/auth/SessionProvider";
 import { AppText, Button, Card, SkeletonCard, StatusPill } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
-import { tradeName } from "@/features/jobs/jobFormat";
+import { tradeName } from "@/features/jobs/jobFormat.en";
 import { ratingText } from "@/features/jobs/RatingLine";
 import { useLiveData } from "@/features/jobs/useLiveData";
 import { space } from "@/theme";

@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import type { IconName } from "@/components";
 import { tradeName } from "@/features/jobs/jobFormat";
 import type { TradeId } from "@/features/home/trades";
@@ -37,7 +38,7 @@ export function bannerFor(
   const base = (title: string, needsYou = false, params?: Record<string, string>): BannerContent => ({
     title,
     subtitle: TRADES.includes(signal.trade)
-      ? `${tradeName(signal.trade as TradeId)} job`
+      ? t("jobs.jobOfTrade", { trade: tradeName(signal.trade as TradeId) })
       : undefined,
     icon: notificationIcon(
       signal.kind as Parameters<typeof notificationIcon>[0],
@@ -49,59 +50,59 @@ export function bannerFor(
   switch (signal.kind) {
     case "MESSAGE":
       // Before anyone is chosen the customer's messages belong to one offer: that chat opens.
-      if (!mine && signal.offerId) return { ...base("New message"), path: OFFER_CHAT_PATH, params: { offerId: signal.offerId } };
-      return base("New message");
+      if (!mine && signal.offerId) return { ...base(t("notify.banner.newMessage")), path: OFFER_CHAT_PATH, params: { offerId: signal.offerId } };
+      return base(t("notify.banner.newMessage"));
     case "OFFER_MADE":
     case "OFFER_QUOTED":
       return mine ? undefined : base(notificationTitle({ type: signal.kind as "OFFER_MADE", side, by: "HANDYMAN", reasonCode: null, trade: signal.trade as TradeId }), true, noticeParams(signal.kind) as Record<string, string>);
     case "ACCEPTED":
-      return mine ? undefined : base("Handyman accepted your job");
+      return mine ? undefined : base(t("notify.banner.accepted"));
     case "QUOTE_SENT":
-      return mine ? undefined : base("Quote to approve", true);
+      return mine ? undefined : base(t("notify.banner.quoteToApprove"), true);
     case "QUOTE_APPROVED":
-      return mine ? base("Quote approved") : undefined;
+      return mine ? base(t("notify.banner.quoteApproved")) : undefined;
     case "ON_THE_WAY":
-      return mine ? undefined : base("On the way");
+      return mine ? undefined : base(t("notify.banner.onTheWay"));
     case "ARRIVED":
-      return mine ? undefined : base("Arrived");
+      return mine ? undefined : base(t("notify.banner.arrived"));
     case "DONE":
-      return mine ? undefined : base("Done: please confirm", true);
+      return mine ? undefined : base(t("notify.banner.doneConfirm"), true);
     // Reminders from the system, for the customer only.
     case "DONE_NUDGE":
-      return mine ? undefined : base("Please confirm the job is done", true);
+      return mine ? undefined : base(t("notify.banner.doneNudge"), true);
     case "RATE_NUDGE":
-      return mine ? undefined : base("Leave a rating", false, noticeParams(signal.kind) as Record<string, string>);
+      return mine ? undefined : base(t("notify.banner.rate"), false, noticeParams(signal.kind) as Record<string, string>);
     case "TIME_PROPOSED":
-      return base("New time proposed", true);
+      return base(t("notify.banner.timeProposed"), true);
     case "OFFER_CHOSEN":
-      return mine ? base("You were chosen") : undefined;
+      return mine ? base(t("notify.banner.chosen")) : undefined;
     case "OFFER_NOT_CHOSEN":
-      return mine ? base("Another handyman was chosen") : undefined;
+      return mine ? base(t("notify.banner.notChosen")) : undefined;
     case "OFFER_DECLINED":
-      return mine ? base("Your offer was declined") : undefined;
+      return mine ? base(t("notify.banner.declined")) : undefined;
     case "CONFIRMED":
-      return base("Job completed");
+      return base(t("notify.banner.completed"));
     case "CANCELLED":
-      return base("Job cancelled");
+      return base(t("notify.banner.cancelled"));
     default:
       return undefined;
   }
 }
 
-const LICENCE_BANNERS: Record<string, { title: string; icon: IconName; needsYou: boolean }> = {
-  APPROVED: { title: "Licence approved", icon: "checkCircle", needsYou: false },
-  RENEWAL_APPROVED: { title: "Licence renewal approved", icon: "checkCircle", needsYou: false },
-  REJECTED: { title: "Licence not approved", icon: "close", needsYou: true },
-  RENEWAL_REJECTED: { title: "Licence renewal not approved", icon: "close", needsYou: true },
-  REMINDER_60: { title: "Licence expires soon", icon: "alert", needsYou: true },
-  REMINDER_30: { title: "Licence expires soon", icon: "alert", needsYou: true },
-  REMINDER_7: { title: "Licence expires soon", icon: "alert", needsYou: true },
-  LAPSED: { title: "Licence expired", icon: "close", needsYou: true },
+const LICENCE_BANNERS: Record<string, { title: () => string; icon: IconName; needsYou: boolean }> = {
+  APPROVED: { title: () => t("notify.banner.licenceApproved"), icon: "checkCircle", needsYou: false },
+  RENEWAL_APPROVED: { title: () => t("notify.banner.licenceRenewalApproved"), icon: "checkCircle", needsYou: false },
+  REJECTED: { title: () => t("notify.banner.licenceRejected"), icon: "close", needsYou: true },
+  RENEWAL_REJECTED: { title: () => t("notify.banner.licenceRenewalRejected"), icon: "close", needsYou: true },
+  REMINDER_60: { title: () => t("notify.banner.licenceExpiresSoon"), icon: "alert", needsYou: true },
+  REMINDER_30: { title: () => t("notify.banner.licenceExpiresSoon"), icon: "alert", needsYou: true },
+  REMINDER_7: { title: () => t("notify.banner.licenceExpiresSoon"), icon: "alert", needsYou: true },
+  LAPSED: { title: () => t("notify.banner.licenceExpired"), icon: "close", needsYou: true },
 };
 
 /** A licence signal: what happened and the trade, nothing else. An unknown kind shows nothing. */
 function licenceBanner(signal: { kind: string; trade: string }): BannerContent | undefined {
   const b = LICENCE_BANNERS[signal.kind];
   if (!b) return undefined;
-  return { ...b, subtitle: TRADES.includes(signal.trade) ? tradeName(signal.trade as TradeId) : undefined, path: LICENCE_PATH };
+  return { title: b.title(), icon: b.icon, needsYou: b.needsYou, subtitle: TRADES.includes(signal.trade) ? tradeName(signal.trade as TradeId) : undefined, path: LICENCE_PATH };
 }

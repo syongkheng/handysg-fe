@@ -5,11 +5,14 @@ import { AppText, Button, Card, Section, StatusPill } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { OptionCard } from "@/features/account/OptionCard";
 import { Notice } from "@/features/auth/Notice";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 import { CONFIRM_ARM_MS } from "./confirmArm";
 import { FactRow } from "./FactRow";
 import { whenLabel, type JobSide } from "./jobFormat";
 import { timeErrorMessage, timeInSentence, timeLabel } from "./timeWording";
+
+const cap = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 
 export interface ProposalJob {
   urgency: JobUrgency;
@@ -40,9 +43,10 @@ export function TimeProposal({
   other: string;
   onAnswer: (answer: TimeChangeAnswer, proposalId: string) => Promise<void>;
 }) {
+  const { t } = useT();
   const [error, setError] = useState<string>();
   const proposal = job.timeChange;
-  const failure = error ? <Notice title="Couldn’t update the time">{error}</Notice> : null;
+  const failure = error ? <Notice title={t("panel.time.cantUpdate")}>{error}</Notice> : null;
   if (!proposal) return failure ? <View onLayout={onLayout}>{failure}</View> : null;
   const mine = proposal.proposedBy === side;
 
@@ -57,13 +61,13 @@ export function TimeProposal({
 
   return (
     <View onLayout={onLayout}>
-      <Section title={mine ? "Your proposed time" : "New time proposed"}>
+      <Section title={mine ? t("panel.time.yourProposed") : t("panel.time.newProposed")}>
       <Card>
-        {mine ? <StatusPill label="Waiting for a reply" tone="info" icon="activity" /> : <StatusPill label="Needs your answer" tone="warning" icon="alert" />}
-        <FactRow label="Booked now" value={whenLabel(job)} />
-        <FactRow label="Proposed" value={timeLabel(proposal.scheduledDate, proposal.timeSlot)} />
+        {mine ? <StatusPill label={t("panel.time.waitingReply")} tone="info" icon="activity" /> : <StatusPill label={t("panel.time.needsAnswer")} tone="warning" icon="alert" />}
+        <FactRow label={t("panel.time.bookedNow")} value={whenLabel(job)} />
+        <FactRow label={t("panel.time.proposed")} value={timeLabel(proposal.scheduledDate, proposal.timeSlot)} />
         <AppText variant="xs" tone="textMuted">
-          {mine ? `The booked time stands until ${other} accepts.` : `${other.charAt(0).toUpperCase()}${other.slice(1)} suggests this. The booked time stands unless you accept.`}
+          {mine ? t("panel.time.standsUntil", { other }) : t("panel.time.suggests", { other: cap(other) })}
         </AppText>
       </Card>
       {failure}
@@ -75,13 +79,14 @@ export function TimeProposal({
 }
 
 function Answer({ job, proposal, mine, other, onAnswer }: { job: ProposalJob; proposal: TimeChange; mine: boolean; other: string; onAnswer: (answer: TimeChangeAnswer) => Promise<void> }) {
+  const { t } = useT();
   const [choice, setChoice] = useState<TimeChangeAnswer>();
   const [confirming, setConfirming] = useState<TimeChangeAnswer>();
   const [sending, setSending] = useState(false);
   const canAccept = job.actions.includes("ACCEPT_TIME");
   const canDecline = job.actions.includes("DECLINE_TIME");
   const proposed = timeInSentence(proposal.scheduledDate, proposal.timeSlot);
-  const booked = job.urgency === "URGENT" ? "urgent, as soon as possible" : whenLabel(job).replace(/^(Today|Tomorrow)/, (w) => w.toLowerCase());
+  const booked = job.urgency === "URGENT" ? t("panel.time.urgentBooked") : whenLabel(job).replace(/^(Today|Tomorrow)/, (w) => w.toLowerCase());
 
   async function send() {
     const what = confirming;
@@ -99,29 +104,29 @@ function Answer({ job, proposal, mine, other, onAnswer }: { job: ProposalJob; pr
     confirming === "accept"
       ? {
           tone: "primary" as const,
-          title: `Move the job to ${proposed}?`,
-          message: `${job.urgency === "URGENT" ? "It stops being urgent and becomes a booked visit. The call-out fee stays the same." : `This replaces ${booked}.`}${job.visitStatus === "NONE" ? "" : " The travel update is cleared."}`,
-          confirm: "Yes, move it",
-          cancel: "Not yet",
+          title: t("panel.time.moveTitle", { when: proposed }),
+          message: `${job.urgency === "URGENT" ? t("panel.time.moveUrgent") : t("panel.time.moveReplaces", { booked })}${job.visitStatus === "NONE" ? "" : ` ${t("panel.time.travelCleared")}`}`,
+          confirm: t("panel.time.yesMove"),
+          cancel: t("panel.quote.notYet"),
         }
       : confirming === "decline"
-        ? { tone: "warning" as const, title: "Keep the booked time?", message: `${other.charAt(0).toUpperCase()}${other.slice(1)} is told you declined. The job stays ${booked}.`, confirm: "Yes, decline", cancel: "Not yet" }
-        : { tone: "warning" as const, title: "Withdraw your proposal?", message: `The job stays ${booked}. You can propose another time later.`, confirm: "Yes, withdraw", cancel: "Keep it" };
+        ? { tone: "warning" as const, title: t("panel.time.keepTitle"), message: t("panel.time.keepMsg", { other: cap(other), booked }), confirm: t("panel.time.yesDecline"), cancel: t("panel.quote.notYet") }
+        : { tone: "warning" as const, title: t("panel.time.withdrawTitle"), message: t("panel.time.withdrawMsg", { booked }), confirm: t("panel.time.yesWithdraw"), cancel: t("panel.time.keepIt") };
 
   return (
     <View style={{ gap: space[3] }}>
       {mine ? (
         job.actions.includes("WITHDRAW_TIME") ? (
-          <Button label="Withdraw proposal" variant="secondary" height="compact" onPress={() => setConfirming("withdraw")} loading={sending} />
+          <Button label={t("panel.time.withdrawBtn")} variant="secondary" height="compact" onPress={() => setConfirming("withdraw")} loading={sending} />
         ) : null
       ) : canAccept || canDecline ? (
         <>
-          <View accessibilityRole="radiogroup" accessibilityLabel="Your answer to the new time" style={{ gap: space[3] }}>
-            <OptionCard title="Accept the new time" hint={canAccept ? `Move it to ${proposed}` : "Not available right now"} selected={choice === "accept"} onPress={() => setChoice("accept")} disabled={!canAccept || sending} />
-            <OptionCard title="Decline it" hint="Keep the booked time" selected={choice === "decline"} onPress={() => setChoice("decline")} disabled={!canDecline || sending} />
+          <View accessibilityRole="radiogroup" accessibilityLabel={t("panel.time.yourAnswer")} style={{ gap: space[3] }}>
+            <OptionCard title={t("panel.time.acceptOpt")} hint={canAccept ? t("panel.time.moveHint", { when: proposed }) : t("panel.quote.notNow")} selected={choice === "accept"} onPress={() => setChoice("accept")} disabled={!canAccept || sending} />
+            <OptionCard title={t("panel.time.declineOpt")} hint={t("panel.time.declineHint")} selected={choice === "decline"} onPress={() => setChoice("decline")} disabled={!canDecline || sending} />
           </View>
-          {choice === "accept" && canAccept ? <Button label="Accept new time" onPress={() => setConfirming("accept")} loading={sending} /> : null}
-          {choice === "decline" ? <Button label="Decline new time" variant="warning" onPress={() => setConfirming("decline")} loading={sending} /> : null}
+          {choice === "accept" && canAccept ? <Button label={t("panel.time.acceptBtn")} onPress={() => setConfirming("accept")} loading={sending} /> : null}
+          {choice === "decline" ? <Button label={t("panel.time.declineBtn")} variant="warning" onPress={() => setConfirming("decline")} loading={sending} /> : null}
         </>
       ) : null}
       <DangerDialog

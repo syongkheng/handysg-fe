@@ -2,7 +2,7 @@ import { View } from "react-native";
 import type { AdminApplication } from "@/api/admin";
 import { AppText, Icon, PressableCard, StatusPill } from "@/components";
 import { APPLICATION_STATUS, SUSPENDED_STATUS } from "@/features/handyman/applicationStatus";
-import { formatPostedAt, tradeName } from "@/features/jobs/jobFormat";
+import { formatPostedAt, tradeName } from "@/features/jobs/jobFormat.en";
 import { size, space, useTheme } from "@/theme";
 
 /** One application in the admin's list: who, which trade, when, and its status in words. Opens it. */

@@ -7,6 +7,7 @@ import { AppText, Button, Card } from "@/components";
 import { Notice } from "@/features/auth/Notice";
 import { formatAddress } from "@/features/jobs/jobFormat";
 import { RatingLine } from "@/features/jobs/RatingLine";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /** Only the postal code goes to the map: never the unit number. */
@@ -14,6 +15,7 @@ export const mapsUrl = (postalCode: string) => `https://www.google.com/maps/sear
 
 /** Where the job is, for the handyman who holds it. */
 export function AddressCard({ address, customer }: { address: SgAddress; customer: HandymanJob["customer"] }) {
+  const { t } = useT();
   const [failed, setFailed] = useState(false);
   return (
     <Card>
@@ -24,7 +26,7 @@ export function AddressCard({ address, customer }: { address: SgAddress; custome
       </View>
       <View style={{ gap: space[1] }}>
         <AppText tone="textMuted">{`Customer: ${customer?.username ?? "account deleted"}`}</AppText>
-        {customer?.rating ? <RatingLine rating={customer.rating} who="Customer" /> : null}
+        {customer?.rating ? <RatingLine rating={customer.rating} who={t("panel.rating.customer")} /> : null}
       </View>
       <Button
         label="Open in Maps"

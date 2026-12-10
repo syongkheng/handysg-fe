@@ -12,8 +12,8 @@ import { DateOfBirthField } from "@/features/age/DateOfBirthField";
 import { Notice } from "@/features/auth/Notice";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { EXPIRY_REFUSED, readExpiryDate } from "@/features/handyman/licenceExpiry";
-import { TRADES } from "@/features/home/trades";
-import { tradeName } from "@/features/jobs/jobFormat";
+import { TRADES } from "@/features/home/trades.en";
+import { tradeName } from "@/features/jobs/jobFormat.en";
 import { space } from "@/theme";
 
 type Decision = "approve" | "reject";

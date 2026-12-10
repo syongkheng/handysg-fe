@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { offersOn, type AvailableJob } from "@/api/handymanJobs";
 import { AppText, Card, Icon, Section, StatusPill } from "@/components";
-import { formatFee, formatWhen, photoCountText, tradeName, whenLabel } from "@/features/jobs/jobFormat";
+import { formatFee, formatWhen, photoCountText, tradeName, whenLabel } from "@/features/jobs/jobFormat.en";
 import { size, space, useTheme } from "@/theme";
 import { FactRow } from "@/features/jobs/FactRow";
 

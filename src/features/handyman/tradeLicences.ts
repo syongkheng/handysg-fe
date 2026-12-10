@@ -1,5 +1,5 @@
 import type { HandymanApplication } from "@/api/handyman";
-import { TRADES, type TradeId } from "@/features/home/trades";
+import { TRADES, type TradeId } from "@/features/home/trades.en";
 
 /** A trade's licence: the application itself, and the renewal row beside it while one is under review or was rejected. */
 export interface TradeLicence {

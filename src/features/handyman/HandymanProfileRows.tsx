@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useSession } from "@/auth/SessionProvider";
 import { useRequireAuth } from "@/auth/useRequireAuth";
-import { TRADES } from "@/features/home/trades";
+import { TRADES } from "@/features/home/trades.en";
 import { LinkRow } from "@/features/settings/LinkRow";
 import { SettingsGroup } from "@/features/settings/SettingsGroup";
 import { space } from "@/theme";

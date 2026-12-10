@@ -1,12 +1,13 @@
+import { t } from "@/i18n";
 import type { AvailableJob } from "@/api/handymanJobs";
 import { sgDate } from "@/features/jobs/jobFormat";
 
 export type AvailableFilter = "ALL" | "URGENT" | "TODAY";
 
-export const AVAILABLE_FILTERS: readonly { value: AvailableFilter; label: string }[] = [
-  { value: "ALL", label: "All" },
-  { value: "URGENT", label: "Urgent" },
-  { value: "TODAY", label: "Today" },
+export const AVAILABLE_FILTERS: readonly { value: AvailableFilter; readonly label: string }[] = [
+  { value: "ALL", get label() { return t("work.filterAll"); } },
+  { value: "URGENT", get label() { return t("work.filterUrgent"); } },
+  { value: "TODAY", get label() { return t("work.filterToday"); } },
 ];
 
 /** Urgent jobs are for now, so "Today" holds them too, with the scheduled ones booked for today. The order stays the server's. */
@@ -17,7 +18,7 @@ export function filterAvailable(jobs: readonly AvailableJob[], filter: Available
 }
 
 /** What an empty filter says. */
-export const EMPTY_FILTER_TEXT: Record<Exclude<AvailableFilter, "ALL">, { title: string; body: string }> = {
-  URGENT: { title: "No urgent jobs right now", body: "Choose All to see every open job." },
-  TODAY: { title: "No jobs for today", body: "Choose All to see every open job." },
+export const EMPTY_FILTER_TEXT: Record<Exclude<AvailableFilter, "ALL">, { readonly title: string; readonly body: string }> = {
+  URGENT: { get title() { return t("work.noUrgentTitle"); }, get body() { return t("work.chooseAll"); } },
+  TODAY: { get title() { return t("work.noTodayTitle"); }, get body() { return t("work.chooseAll"); } },
 };

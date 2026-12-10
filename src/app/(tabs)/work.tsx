@@ -1,3 +1,4 @@
+import { t, useT } from "@/i18n";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { AppText, Button, FilterChips, Screen } from "@/components";
@@ -17,14 +18,15 @@ type WorkView = "available" | "offers" | "mine";
 /** "My offers" is there only when the server has offers on; its number counts offers still waiting, nothing else. */
 function views(offersOn: boolean, waiting: number): readonly { value: WorkView; label: string }[] {
   return [
-    { value: "available", label: "Available" },
-    ...(offersOn ? [{ value: "offers" as const, label: waiting > 0 ? `My offers (${waiting})` : "My offers" }] : []),
-    { value: "mine", label: "My work" },
+    { value: "available", label: t("work.available") },
+    ...(offersOn ? [{ value: "offers" as const, label: waiting > 0 ? t("work.myOffersN", { n: String(waiting) }) : t("work.myOffers") }] : []),
+    { value: "mine", label: t("work.myWork") },
   ];
 }
 
 /** With only expired approvals there's nothing to take: just the jobs already held, and the way to apply again. */
 function Jobs({ view, onView }: { view: WorkView; onView: (view: WorkView) => void }) {
+  const { t } = useT();
   const router = useRouter();
   const state = useHandymanApplications();
   const lapsed = state.status === "done" && handymanAccess(state.applications) === "lapsed";
@@ -36,17 +38,17 @@ function Jobs({ view, onView }: { view: WorkView; onView: (view: WorkView) => vo
   if (lapsed) {
     return (
       <>
-        <Notice tone="warning" title="Your licence approval has expired">
-          You can’t take new jobs until you’re approved again.
+        <Notice tone="warning" title={t("work.lapsedTitle")}>
+          {t("work.lapsedBody")}
         </Notice>
-        <Button label="Apply again" variant="secondary" onPress={() => router.push("/handyman")} />
+        <Button label={t("work.applyAgain")} variant="secondary" onPress={() => router.push("/handyman")} />
         <MyWorkList />
       </>
     );
   }
   return (
     <>
-      <FilterChips label="Which jobs" options={views(offersOn, waiting)} value={view} onChange={onView} />
+      <FilterChips label={t("work.whichJobs")} options={views(offersOn, waiting)} value={view} onChange={onView} />
       {view === "available" ? (
         <>
           <PreferencesRow />
@@ -63,6 +65,7 @@ function Jobs({ view, onView }: { view: WorkView; onView: (view: WorkView) => vo
 
 /** The handyman's tab: open jobs to take, and the ones they hold. Only approved handymen get it; the page also guards itself. */
 export default function WorkScreen() {
+  const { t } = useT();
   // The Active job panel's "+N more" lands on My work; `at` makes a later tap count too.
   const { view: asked, at } = useLocalSearchParams<{ view?: string; at?: string }>();
   const [view, setView] = useState<WorkView>(asked === "mine" || asked === "offers" ? asked : "available");
@@ -74,7 +77,7 @@ export default function WorkScreen() {
   const frame = (content: ReactNode) => (
     <Screen edges={["top", "left", "right"]}>
       <AppText variant="2xl" accessibilityRole="header">
-        Work
+        {t("nav.work")}
       </AppText>
       {content}
     </Screen>

@@ -4,8 +4,9 @@ import type { CustomerJob } from "@/api/jobs";
 import { AppText, Icon, PressableCard, StatusPill, type IconName } from "@/components";
 import { TradeIconChip } from "@/features/handyman/TradeIconChip";
 import { TRADES } from "@/features/home/trades";
+import { t, tn, useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
-import { etaText, isFinished, JOB_STEPS, jobStageLabel, jobStatusPill, jobStatusTime, jobStepIndex, jobTitle, jobWaitingFor, tradeName, whenLabel, type JobProgress, type JobSide } from "./jobFormat";
+import { etaText, isFinished, jobSteps, jobStageLabel, jobStatusPill, jobStatusTime, jobStepIndex, jobTitle, jobWaitingFor, tradeName, whenLabel, type JobProgress, type JobSide } from "./jobFormat";
 
 /** What a job card shows, from either side. The handyman's also names the district. */
 type RowJob = JobProgress &
@@ -33,9 +34,9 @@ function cuesFor(job: RowJob, side: JobSide): Cue[] {
   const cues: Cue[] = [];
   const eta = side === "CUSTOMER" ? etaText(job) : undefined;
   if (eta) cues.push({ icon: "pin", text: eta, tone: "textMuted" });
-  if (job.actions?.includes("ACCEPT_TIME")) cues.push({ icon: "calendar", text: "New time to answer", tone: "warningText" });
+  if (job.actions?.includes("ACCEPT_TIME")) cues.push({ icon: "calendar", text: t("jobpage.row.newTime"), tone: "warningText" });
   const unread = isFinished(job.status) ? 0 : (job.unreadMessages ?? 0); // a finished job's thread can't be answered
-  if (unread > 0) cues.push({ icon: "message", text: `${unread} new ${unread === 1 ? "message" : "messages"}`, tone: "link" });
+  if (unread > 0) cues.push({ icon: "message", text: tn("jobpage.row.newMessages", unread), tone: "link" });
   return cues;
 }
 
@@ -48,6 +49,7 @@ function cuesFor(job: RowJob, side: JobSide): Cue[] {
  */
 export function JobRow({ job, onPress, side = "CUSTOMER" }: { job: RowJob; onPress?: () => void; side?: JobSide }) {
   const { color } = useTheme();
+  useT(); // redraw when the language changes
   const pill = jobStatusPill(job, side);
   const meta = [tradeName(job.trade), whenLabel(job), job.area].filter(Boolean).join(" · ");
   const title = jobTitle(job.description);
@@ -60,7 +62,7 @@ export function JobRow({ job, onPress, side = "CUSTOMER" }: { job: RowJob; onPre
       accessibilityRole={onPress ? "button" : undefined}
       accessible
       accessibilityLabel={[title, meta, pill.label, ...cues.map((c) => c.text), progressSummary(job, side)].join(". ")}
-      accessibilityHint={onPress ? "Opens the job" : undefined}
+      accessibilityHint={onPress ? t("jobpage.row.opens") : undefined}
       disabled={!onPress}
       onPress={onPress}
       style={{ gap: space[3] }}
@@ -164,7 +166,7 @@ function ProgressBar({ job, side, onPress }: { job: RowJob; side: JobSide; onPre
         </View>
       ) : null}
       <View style={{ flexDirection: "row", gap: space[1], paddingVertical: space[2] }}>
-        {JOB_STEPS.map((s, i) => (
+        {jobSteps().map((s, i) => (
           <View key={s} style={{ width: space[5], height: space[1], borderRadius: radius.full, backgroundColor: segment(i) }} />
         ))}
       </View>

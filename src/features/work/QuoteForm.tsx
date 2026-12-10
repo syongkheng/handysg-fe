@@ -8,8 +8,9 @@ import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { FactRow } from "@/features/jobs/FactRow";
-import { formatFee } from "@/features/jobs/jobFormat";
-import { HANDYMAN_PAYMENT_NOTE } from "@/features/jobs/QuoteCard";
+import { formatFee } from "@/features/jobs/jobFormat.en";
+import { handymanPaymentNote } from "@/features/jobs/QuoteCard";
+import { inEnglish } from "@/i18n";
 import { space } from "@/theme";
 import { amountText, parseAmount } from "./amount";
 
@@ -93,7 +94,7 @@ export function QuoteForm({ job, onSend, onClose }: { job: Pick<HandymanJob, "ca
           <FactRow label="Total" value={total} total />
         </View>
       </Card>
-      <Notice tone="info">{HANDYMAN_PAYMENT_NOTE}</Notice>
+      <Notice tone="info">{inEnglish(handymanPaymentNote)}</Notice>
       {error ? <Notice title="Couldn’t send your quote">{error}</Notice> : null}
       <Button
         label="Send quote"

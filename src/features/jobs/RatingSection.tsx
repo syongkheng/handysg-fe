@@ -5,15 +5,16 @@ import { AppText, Button, Card, Icon, Section } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
+import { t as tg, tn as tng, useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
 import { CONFIRM_ARM_MS } from "./confirmArm";
 
 const STARS = [1, 2, 3, 4, 5] as const;
-const starCount = (n: number) => `${n} ${n === 1 ? "star" : "stars"}`;
+const starCount = (n: number) => tng("panel.stars", n);
 
 function ratingErrorMessage(e: unknown): string {
-  if (e instanceof ApiError && e.code === "already_rated") return "You’ve already rated this job.";
-  if (e instanceof ApiError && e.code === "rating_closed") return "This job can’t be rated any more, as the other account is gone.";
+  if (e instanceof ApiError && e.code === "already_rated") return tg("panel.rate.already");
+  if (e instanceof ApiError && e.code === "rating_closed") return tg("panel.rate.closed");
   return authErrorMessage(e);
 }
 
@@ -37,6 +38,7 @@ export function RatingSection({
   onLayout?: (e: LayoutChangeEvent) => void;
 }) {
   const { color } = useTheme();
+  const { t } = useT();
   const [stars, setStars] = useState<number>();
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
@@ -57,16 +59,16 @@ export function RatingSection({
     }
   }
 
-  const failure = error ? <Notice title="Couldn’t send your rating">{error}</Notice> : null;
+  const failure = error ? <Notice title={t("panel.rate.cantSend")}>{error}</Notice> : null;
   if (myRating) {
     return (
-      <View accessible accessibilityLabel={`You gave ${who} ${starCount(myRating)} out of 5`} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>
+      <View accessible accessibilityLabel={t("panel.rate.gave", { who, stars: starCount(myRating) })} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space[2] }}>
         <View style={{ flexDirection: "row", gap: space[1] }}>
           {STARS.map((n) => (
             <Icon key={n} name="star" filled={n <= myRating} size={size.iconSm} color={n <= myRating ? color.primary : color.borderStrong} />
           ))}
         </View>
-        <AppText variant="sm" tone="textMuted">{`You gave ${who} ${starCount(myRating)}`}</AppText>
+        <AppText variant="sm" tone="textMuted">{t("panel.rate.gaveShort", { who, stars: starCount(myRating) })}</AppText>
       </View>
     );
   }
@@ -74,12 +76,12 @@ export function RatingSection({
 
   return (
     <View onLayout={onLayout}>
-    <Section title={`Rate ${who}`}>
+    <Section title={t("panel.rate.title", { who })}>
       <Card>
         <AppText variant="sm" tone="textMuted">
-          Optional. They’re shown only their average and how many ratings they have.
+          {t("panel.rate.optional")}
         </AppText>
-        <View accessibilityRole="radiogroup" accessibilityLabel={`Rate ${who}`} style={{ flexDirection: "row", justifyContent: "space-between" }}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={t("panel.rate.title", { who })} style={{ flexDirection: "row", justifyContent: "space-between" }}>
           {STARS.map((n) => {
             const lit = !!stars && n <= stars;
             return (
@@ -98,17 +100,17 @@ export function RatingSection({
             );
           })}
         </View>
-        {stars ? <Button label={`Send ${starCount(stars)}`} onPress={() => setConfirming(true)} loading={sending} /> : null}
+        {stars ? <Button label={t("panel.rate.send", { stars: starCount(stars) })} onPress={() => setConfirming(true)} loading={sending} /> : null}
       </Card>
       {failure}
       <DangerDialog
         visible={confirming}
         tone="primary"
         armDelayMs={CONFIRM_ARM_MS}
-        title={stars ? `Give ${who} ${starCount(stars)} out of 5?` : ""}
-        message="Once sent, your rating can’t be changed or removed."
-        confirmLabel="Yes, send it"
-        cancelLabel="Go back"
+        title={stars ? t("panel.rate.confirmTitle", { who, stars: starCount(stars) }) : ""}
+        message={t("panel.rate.confirmMsg")}
+        confirmLabel={t("panel.rate.yesSend")}
+        cancelLabel={t("panel.rate.goBack")}
         onConfirm={() => void send()}
         onCancel={() => setConfirming(false)}
       />
