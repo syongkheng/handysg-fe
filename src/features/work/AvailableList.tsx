@@ -8,12 +8,14 @@ import { StaleNote } from "@/features/jobs/StaleNote";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { AvailableCard } from "./AvailableCard";
+import { useT } from "@/i18n";
 import { AVAILABLE_FILTERS, EMPTY_FILTER_TEXT, filterAvailable, type AvailableFilter } from "./availableFilter";
 import { refreshAvailableCount } from "./useAvailableCount";
 import { useRecheckAccess } from "./useRecheckAccess";
 
 /** Open jobs for the handyman's approved trades. */
 export function AvailableList() {
+  const { t } = useT();
   const { getAccessToken } = useSessionActions();
   const open = useOpenOnce();
   const { state, refresh, reload } = useLiveData(
@@ -33,12 +35,12 @@ export function AvailableList() {
   }, [ids]);
   useRecheckAccess(state.status === "error" ? state.error : undefined);
 
-  if (state.status === "loading") return <SkeletonList label="Loading open jobs" />;
+  if (state.status === "loading") return <SkeletonList label={t("work.loadingOpen")} />;
   if (state.status === "error") {
     return (
       <>
-        <Notice title="Couldn’t load open jobs">{authErrorMessage(state.error)}</Notice>
-        <Button label="Try again" variant="secondary" onPress={reload} />
+        <Notice title={t("work.cantLoadOpen")}>{authErrorMessage(state.error)}</Notice>
+        <Button label={t("common.tryAgain")} variant="secondary" onPress={reload} />
       </>
     );
   }
@@ -48,11 +50,11 @@ export function AvailableList() {
     <>
       {state.stale ? <StaleNote onRetry={refresh} /> : null}
       {all.length === 0 ? (
-        <EmptyState icon="briefcase" title="No open jobs right now">
-          Jobs for your trades show up here.
+        <EmptyState icon="briefcase" title={t("work.noOpenTitle")}>
+          {t("work.noOpenBody")}
         </EmptyState>
       ) : (
-        <FilterChips label="Show" options={AVAILABLE_FILTERS} value={filter} onChange={setFilter} />
+        <FilterChips label={t("work.show")} options={AVAILABLE_FILTERS} value={filter} onChange={setFilter} />
       )}
       {all.length > 0 && jobs.length === 0 && filter !== "ALL" ? (
         <EmptyState icon="briefcase" title={EMPTY_FILTER_TEXT[filter].title}>
@@ -61,7 +63,7 @@ export function AvailableList() {
       ) : null}
       {jobs.length > 0 ? (
         <AppText variant="xs" tone="textMuted">
-          Urgent first, then your areas, then soonest.
+          {t("work.order")}
         </AppText>
       ) : null}
       {jobs.map((job) => (
