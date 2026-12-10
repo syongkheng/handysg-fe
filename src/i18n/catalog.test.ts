@@ -45,3 +45,14 @@ describe("message catalogs", () => {
     }
   });
 });
+
+describe("registration", () => {
+  it("registers every message file in the catalog index", () => {
+    const fs = jest.requireActual<{ readdirSync(path: string): string[] }>("fs");
+    const files = fs
+      .readdirSync("src/i18n/messages")
+      .filter((f: string) => f.endsWith(".ts") && f !== "index.ts")
+      .map((f: string) => f.replace(".ts", ""));
+    expect(Object.keys(areas).sort()).toEqual(files.sort());
+  });
+});

@@ -1,0 +1,63 @@
+// A language switch redraws the screens with that language's catalog text (HFE-23).
+import { screen } from "@testing-library/react-native";
+import { renderRouter } from "expo-router/testing-library";
+import { authApi, type SavedAddress } from "@/api/auth";
+import { getConnectivity } from "@/api/connectivity";
+import { jobsApi } from "@/api/jobs";
+import { tokenStore } from "@/auth/tokenStore";
+import { resetLanguage, setLanguage, t } from "@/i18n";
+import type { LocaleCode } from "@/i18n";
+import { tokens } from "@/test/authApiMock";
+import { customerJob } from "@/test/jobFixtures";
+import { appRoutes } from "./routes";
+
+jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
+jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMockFactory());
+jest.mock("@/api/jobs", () => ({
+  jobsApi: { options: jest.fn(), post: jest.fn(), list: jest.fn(), get: jest.fn(), update: jest.fn(), cancel: jest.fn(), rate: jest.fn(), addPhoto: jest.fn(), removePhoto: jest.fn() },
+}));
+const auth = authApi as jest.Mocked<typeof authApi>;
+const jobs = jobsApi as jest.Mocked<typeof jobsApi>;
+
+const HOME: SavedAddress = { id: "AdHome01", label: "Home", isDefault: true, postalCode: "560406", line1: "406 ANG MO KIO AVENUE 10", floor: "05", unit: "123" };
+const OTHER: LocaleCode[] = ["zh", "ms", "ta"];
+
+beforeEach(async () => {
+  jest.clearAllMocks();
+  Object.values(auth).forEach((f) => f.mockReset());
+  Object.values(jobs).forEach((f) => f.mockReset());
+  auth.listAddresses.mockResolvedValue([HOME]);
+  jobs.list.mockResolvedValue([]);
+  jobs.get.mockResolvedValue(customerJob({ address: HOME }));
+  (getConnectivity as jest.Mock).mockResolvedValue({ status: "ok", color: "绿", timestamp: "t" });
+  await tokenStore.clear();
+});
+afterEach(() => resetLanguage());
+
+describe.each(OTHER)("Home in %s", (locale) => {
+  it("shows the question and greeting in that language, not English", async () => {
+    setLanguage(locale);
+    await renderRouter(appRoutes, { initialUrl: "/" });
+    const question = t("home.question");
+    expect(question).not.toBe("What needs fixing?");
+    expect(await screen.findByRole("header", { name: question })).toBeOnTheScreen();
+    expect(screen.getByText(t("home.hiThere"))).toBeOnTheScreen();
+    expect(screen.queryByText("What needs fixing?")).toBeNull();
+  });
+});
+
+describe.each(OTHER)("Job page in %s", (locale) => {
+  it("shows the page title, section titles and cost note in that language", async () => {
+    await tokenStore.set("refresh-1");
+    auth.refresh.mockResolvedValue(tokens());
+    setLanguage(locale);
+    await renderRouter(appRoutes, { initialUrl: "/job/Jb12abCD" });
+    const title = t("jobs.jobOfTrade", { trade: t("trade.PLUMBER") });
+    expect(await screen.findByRole("header", { name: title })).toBeOnTheScreen();
+    expect(screen.getByText(t("jobs.costNote"))).toBeOnTheScreen();
+    expect(screen.getByText(t("jobs.callOutFee"))).toBeOnTheScreen();
+    expect(screen.queryByText("Call-out fee")).toBeNull();
+    // The user's own words are never translated.
+    expect(screen.getByText("Leaking pipe. Under the kitchen sink.")).toBeOnTheScreen();
+  });
+});
