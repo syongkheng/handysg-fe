@@ -29,6 +29,9 @@ export function AvailableCard({ job, onPress }: { job: AvailableJob; onPress: ()
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
         {trade ? <TradeIconChip trade={trade} /> : null}
         <View style={{ flex: 1 }}>
+          <AppText variant="xs" tone="textMuted">
+            {tradeName(job.trade)}
+          </AppText>
           <AppText weight={600} numberOfLines={2}>
             {title}
           </AppText>
