@@ -97,6 +97,21 @@ describe("/handyman", () => {
     expect(handyman.applications).not.toHaveBeenCalled();
   });
 
+  it("says how long a pending review aims to take, when the server says", async () => {
+    await signedIn();
+    handyman.applications.mockResolvedValue([application({ expectedReviewDays: 2 })]);
+    await open();
+    expect(await screen.findByText("HandySG aims to review applications within 2 working days.")).toBeOnTheScreen();
+  });
+
+  it("doesn't say it for a reviewed application", async () => {
+    await signedIn();
+    handyman.applications.mockResolvedValue([{ ...REJECTED, expectedReviewDays: 2 }]);
+    await open();
+    expect(await screen.findByText("Rejected")).toBeOnTheScreen();
+    expect(screen.queryByText(/aims to review/)).toBeNull();
+  });
+
   it("shows a pending application with its details, and goes back to Profile", async () => {
     await signedIn();
     handyman.applications.mockResolvedValue([PENDING]);
@@ -108,6 +123,7 @@ describe("/handyman", () => {
     expect(screen.getByLabelText("PUB licence number: ABC-123")).toBeOnTheScreen();
     expect(screen.getByLabelText("Date applied: 3 Dec 2026, 9:02am")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: /^Apply again/ })).toBeNull();
+    expect(screen.queryByText(/aims to review/)).toBeNull();
     expect(handyman.applications).toHaveBeenCalledWith("access-1", expect.anything());
     await fireEvent.press(screen.getByRole("button", { name: "Back to Profile" }));
     expect(screen).toHavePathname("/profile");

@@ -2,7 +2,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 import { jobsApi } from "@/api/jobs";
-import { notificationsApi, type Notification } from "@/api/notifications";
+import { notificationsApi, type JobNotification, type LicenceNotification } from "@/api/notifications";
 import { customerJob } from "@/test/jobFixtures";
 import { resetWork, signInHandyman } from "@/test/workSetup";
 import { appRoutes } from "./routes";
@@ -15,7 +15,8 @@ jest.mock("@/api/handymanJobs", () => jest.requireActual("@/test/handymanJobsMoc
 const jobs = jobsApi as jest.Mocked<typeof jobsApi>;
 const api = notificationsApi as jest.Mocked<typeof notificationsApi>;
 
-const notice = (over: Partial<Notification> = {}): Notification => ({
+const notice = (over: Partial<JobNotification> = {}): JobNotification => ({
+  kind: "JOB",
   id: "Nt000001",
   type: "QUOTE_SENT",
   jobId: "Jb12abCD",
@@ -76,8 +77,34 @@ describe("notifications", () => {
   });
 
   it("words a type it doesn't know", async () => {
-    api.list.mockResolvedValue({ unread: 0, items: [notice({ type: "SOMETHING_NEW" as Notification["type"] })] });
+    api.list.mockResolvedValue({ unread: 0, items: [notice({ type: "SOMETHING_NEW" as JobNotification["type"] })] });
     await renderRouter(appRoutes, { initialUrl: "/notifications" });
     expect(await screen.findByRole("link", { name: /^New\. Your job was updated/ })).toBeOnTheScreen();
+  });
+
+  describe("licence notices", () => {
+    const licence = (over: Partial<LicenceNotification> = {}): LicenceNotification => ({ kind: "LICENCE", id: "Nt000009", type: "APPROVED", trade: "PLUMBER", at: "2026-12-04T10:00:00+08:00", read: false, ...over });
+
+    it("lists one beside job notices, and counts it as new", async () => {
+      api.list.mockResolvedValue({ unread: 2, items: [licence(), notice()] });
+      await renderRouter(appRoutes, { initialUrl: "/notifications" });
+      expect(await screen.findByRole("link", { name: /^New\. Your plumber licence was approved\. Plumber licence/ })).toBeOnTheScreen();
+      expect(screen.getByRole("link", { name: /^New\. Your plumber sent a quote/ })).toBeOnTheScreen();
+      expect(screen.getByText("2 new")).toBeOnTheScreen();
+    });
+
+    it("marks it read by id and opens the application", async () => {
+      api.list.mockResolvedValue({ unread: 1, items: [licence({ type: "REJECTED" })] });
+      await renderRouter(appRoutes, { initialUrl: "/notifications" });
+      await fireEvent.press(await screen.findByRole("link", { name: /was not approved\. Open the application to see why/ }));
+      expect(api.markRead).toHaveBeenCalledWith(["Nt000009"], "access-1");
+      expect(screen).toHavePathname("/handyman");
+    });
+
+    it("words a type it doesn't know", async () => {
+      api.list.mockResolvedValue({ unread: 0, items: [licence({ type: "SOMETHING_NEW" as LicenceNotification["type"], read: true })] });
+      await renderRouter(appRoutes, { initialUrl: "/notifications" });
+      expect(await screen.findByRole("link", { name: /^Your plumber licence was updated/ })).toBeOnTheScreen();
+    });
   });
 });

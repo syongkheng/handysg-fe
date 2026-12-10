@@ -1,5 +1,5 @@
 import { fetch } from "expo/fetch";
-import { runEventStream, StreamRefused, type EventSignal } from "./eventStream";
+import { isSignal, runEventStream, StreamRefused, type EventSignal } from "./eventStream";
 
 // The real thing: the global stub in jest.setup.ts is for every other test.
 jest.unmock("@/features/events/eventStream");
@@ -106,5 +106,31 @@ describe("runEventStream", () => {
     const cancel = stream([frame(1)]);
     await run();
     expect(cancel).toHaveBeenCalled();
+  });
+});
+
+describe("isSignal", () => {
+  it("accepts a job signal and a licence signal", () => {
+    expect(isSignal(signal)).toBe(true);
+    expect(isSignal({ type: "LICENCE", kind: "APPROVED", trade: "PLUMBER" })).toBe(true);
+  });
+
+  it.each([
+    [null],
+    ["x"],
+    [{ type: "LICENCE", kind: "APPROVED" }],
+    [{ type: "LICENCE", trade: "PLUMBER" }],
+    [{ type: "job", kind: "ACCEPTED", trade: "PLUMBER" }],
+    [{ ...signal, side: "ADMIN" }],
+  ])("rejects %j", (v) => {
+    expect(isSignal(v)).toBe(false);
+  });
+
+  it("delivers a licence signal from the stream", async () => {
+    const licence = { type: "LICENCE", kind: "REJECTED", trade: "PLUMBER" };
+    stream([frame(1, licence)]);
+    const onSignal = jest.fn();
+    await runEventStream("tok", new AbortController().signal, { onOpen: jest.fn(), onSignal });
+    expect(onSignal).toHaveBeenCalledWith(licence);
   });
 });

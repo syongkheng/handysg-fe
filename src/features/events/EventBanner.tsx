@@ -22,7 +22,9 @@ import {
   initialBanners,
   type Banner,
 } from "./bannerQueue";
+import { LICENCE_PATH } from "@/features/notify/wording";
 import { useEventSignals } from "./EventsContext";
+import { isLicenceSignal } from "./eventStream";
 
 /** How far above the screen the banner rests while it's away, and how long it takes to come or go. */
 const OFFSCREEN = -240;
@@ -72,12 +74,14 @@ function SignedInBanner() {
 
   useEventSignals((signal) => {
     // Signals only go to the other side; this is the safety net for an action that was my own.
-    if (signal.by === signal.side) return;
+    if (!isLicenceSignal(signal) && signal.by === signal.side) return;
     const content = bannerFor(signal);
-    if (!content || isViewingJob(here.current, signal.jobId)) return;
+    // A licence has no job: its banner is keyed by the trade, and hidden while the applications are open.
+    const key = isLicenceSignal(signal) ? `licence:${signal.trade}` : signal.jobId;
+    if (!content || (isLicenceSignal(signal) ? here.current === LICENCE_PATH : isViewingJob(here.current, key))) return;
     dispatch({
       type: "offer",
-      jobId: signal.jobId,
+      jobId: key,
       kind: signal.kind,
       content,
       now: Date.now(),
@@ -217,10 +221,8 @@ function SignedInBanner() {
           accessibilityLabel={`${label}. Opens it.`}
           onPress={() => {
             dispatch({ type: "dismiss", now: Date.now() });
-            router.push({
-              pathname: view.content.path,
-              params: { id: view.jobId },
-            });
+            if (view.content.path === LICENCE_PATH) router.push(LICENCE_PATH);
+            else router.push({ pathname: view.content.path, params: { id: view.jobId } });
           }}
           style={({ pressed }) => ({
             flex: 1,

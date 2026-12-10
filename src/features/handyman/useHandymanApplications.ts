@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { handymanApi, type HandymanApplication } from "@/api/handyman";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
 import { authErrorMessage } from "@/features/auth/authErrors";
+import { useSignalRefresh } from "@/features/events/EventsContext";
+import { isLicenceSignal } from "@/features/events/eventStream";
 
 export type HandymanApplicationsState =
   | { status: "loading" }
@@ -114,6 +116,12 @@ export function useHandymanApplications(): HandymanApplicationsState & {
     // Only for the account still being shown: see reload.
     () => (userId && showing.current === userId ? request(new AbortController().signal) : Promise.resolve()),
     [userId, request],
+  );
+
+  // A licence decision or reminder arrived: ask again, so the status on screen is the new one.
+  useSignalRefresh(
+    useCallback((s) => !!userId && isLicenceSignal(s), [userId]),
+    () => void refresh(),
   );
 
   const reload = useCallback(() => {

@@ -17,6 +17,7 @@ export function ApplicationView({ application: a, onReapply }: { application: Ha
     <Card>
         <StatusPill label={status.label} tone={status.tone} icon={status.icon} />
         {a.status === "PENDING" ? <AppText>HandySG will review your application.</AppText> : null}
+        {a.status === "PENDING" && a.expectedReviewDays ? <AppText tone="textMuted">{`HandySG aims to review applications within ${a.expectedReviewDays} working ${a.expectedReviewDays === 1 ? "day" : "days"}.`}</AppText> : null}
         <Detail label="Trade" value={tradeName(a.trade)} />
         {a.realName ? <Detail label="Full name" value={a.realName} /> : null}
         {a.licenceType !== "NONE" && a.licenceNo ? <Detail label={`${a.licenceType} licence number`} value={a.licenceNo} /> : null}

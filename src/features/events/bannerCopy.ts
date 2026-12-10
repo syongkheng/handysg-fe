@@ -1,7 +1,7 @@
 import type { IconName } from "@/components";
 import { tradeName } from "@/features/jobs/jobFormat";
 import type { TradeId } from "@/features/home/trades";
-import { notificationIcon, notificationPath } from "@/features/notify/wording";
+import { LICENCE_PATH, notificationIcon, notificationPath } from "@/features/notify/wording";
 import type { EventSignal } from "./eventStream";
 
 export interface BannerContent {
@@ -12,7 +12,7 @@ export interface BannerContent {
   /** The person has to answer: the warning look, as on the Active job panel. */
   needsYou: boolean;
   /** The page a tap opens, for the reader's side. */
-  path: ReturnType<typeof notificationPath>;
+  path: ReturnType<typeof notificationPath> | typeof LICENCE_PATH;
 }
 
 const TRADES: readonly string[] = ["PLUMBER", "ELECTRICIAN", "LOCKSMITH"];
@@ -24,9 +24,11 @@ const TRADES: readonly string[] = ["PLUMBER", "ELECTRICIAN", "LOCKSMITH"];
  * that this app doesn't know shows nothing (the lists still refresh).
  */
 export function bannerFor(
-  signal: Pick<EventSignal, "kind" | "side" | "by" | "trade">,
+  signal: { kind: string; trade: string } & Partial<Pick<Extract<EventSignal, { side: unknown }>, "side" | "by">>,
 ): BannerContent | undefined {
-  const mine = signal.side === "HANDYMAN";
+  if (!signal.side) return licenceBanner(signal);
+  const side = signal.side;
+  const mine = side === "HANDYMAN";
   const base = (title: string, needsYou = false): BannerContent => ({
     title,
     subtitle: TRADES.includes(signal.trade)
@@ -36,7 +38,7 @@ export function bannerFor(
       signal.kind as Parameters<typeof notificationIcon>[0],
     ),
     needsYou,
-    path: notificationPath(signal.kind, signal.side),
+    path: notificationPath(signal.kind, side),
   });
   switch (signal.kind) {
     case "MESSAGE":
@@ -62,4 +64,22 @@ export function bannerFor(
     default:
       return undefined;
   }
+}
+
+const LICENCE_BANNERS: Record<string, { title: string; icon: IconName; needsYou: boolean }> = {
+  APPROVED: { title: "Licence approved", icon: "checkCircle", needsYou: false },
+  RENEWAL_APPROVED: { title: "Licence renewal approved", icon: "checkCircle", needsYou: false },
+  REJECTED: { title: "Licence not approved", icon: "close", needsYou: true },
+  RENEWAL_REJECTED: { title: "Licence renewal not approved", icon: "close", needsYou: true },
+  REMINDER_60: { title: "Licence expires soon", icon: "alert", needsYou: true },
+  REMINDER_30: { title: "Licence expires soon", icon: "alert", needsYou: true },
+  REMINDER_7: { title: "Licence expires soon", icon: "alert", needsYou: true },
+  LAPSED: { title: "Licence expired", icon: "close", needsYou: true },
+};
+
+/** A licence signal: what happened and the trade, nothing else. An unknown kind shows nothing. */
+function licenceBanner(signal: { kind: string; trade: string }): BannerContent | undefined {
+  const b = LICENCE_BANNERS[signal.kind];
+  if (!b) return undefined;
+  return { ...b, subtitle: TRADES.includes(signal.trade) ? tradeName(signal.trade as TradeId) : undefined, path: LICENCE_PATH };
 }

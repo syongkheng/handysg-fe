@@ -6,7 +6,7 @@ import { createSseParser } from "./sse";
  * What the server says happened. Signals only: never text, names, addresses or amounts. The app
  * fetches the real data through the normal endpoints. Mirrors backend/src/events/EventHub.ts.
  */
-export interface EventSignal {
+export interface JobSignal {
   type: "message" | "job" | "notice";
   jobId: string;
   /** The notice type: MESSAGE, ACCEPTED, QUOTE_SENT… A newer server may send one this app doesn't know. */
@@ -17,6 +17,18 @@ export interface EventSignal {
   by: "CUSTOMER" | "HANDYMAN" | "SYSTEM";
   trade: string;
 }
+
+/** About one of my licences (approved, not approved…): no job, side or who did it. */
+export interface LicenceSignal {
+  type: "LICENCE";
+  /** The licence notice type: APPROVED, REJECTED, REMINDER_7… A newer server may send one this app doesn't know. */
+  kind: string;
+  trade: string;
+}
+
+export type EventSignal = JobSignal | LicenceSignal;
+
+export const isLicenceSignal = (s: EventSignal): s is LicenceSignal => s.type === "LICENCE";
 
 /** The server refused the stream (401: the access token ran out). */
 export class StreamRefused extends Error {
@@ -31,12 +43,11 @@ export interface StreamHandlers {
   onSignal: (signal: EventSignal) => void;
 }
 
-const isSignal = (v: unknown): v is EventSignal => {
-  const s = v as Partial<EventSignal> | null;
+export const isSignal = (v: unknown): v is EventSignal => {
+  const s = v as (Partial<JobSignal> & { type?: string }) | null;
+  if (!s || typeof s !== "object" || typeof s.type !== "string") return false;
+  if ((s.type as string) === "LICENCE") return typeof s.kind === "string" && typeof s.trade === "string";
   return (
-    !!s &&
-    typeof s === "object" &&
-    typeof s.type === "string" &&
     typeof s.jobId === "string" &&
     typeof s.kind === "string" &&
     (s.side === "CUSTOMER" || s.side === "HANDYMAN") &&
