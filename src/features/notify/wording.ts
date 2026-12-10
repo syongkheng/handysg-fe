@@ -2,76 +2,78 @@ import type { JobNotification, LicenceNoticeType } from "@/api/notifications";
 import type { IconName } from "@/components";
 import { TRADES } from "@/features/home/trades";
 import { tradeName } from "@/features/jobs/jobFormat";
+import { t } from "@/i18n";
 
 /** What a notice says, to whoever it was sent to. */
 export function notificationTitle(n: Pick<JobNotification, "type" | "side" | "by" | "reasonCode" | "trade">): string {
   const trade = tradeName(n.trade).toLowerCase();
   const mine = n.side === "HANDYMAN";
   const staff = n.reasonCode === "ADMIN_CLOSED";
-  const them = mine ? "The customer" : `Your ${trade}`;
+  const them = mine ? t("notify.them.customer") : t("notify.them.trade", { trade });
+  const me = n.by === n.side;
   switch (n.type) {
     case "ACCEPTED":
-      return mine ? "You accepted a job" : `Your job was accepted by ${/^[aeiou]/.test(trade) ? "an" : "a"} ${trade}`;
+      return mine ? t("notify.accepted.mine") : t("notify.accepted.cust", { who: withArticle(n.trade) });
     case "QUOTE_SENT":
-      return mine ? "Your quote was sent" : `Your ${trade} sent a quote`;
+      return mine ? t("notify.quoteSent.mine") : t("notify.quoteSent.cust", { trade });
     case "QUOTE_APPROVED":
-      return mine ? "Your quote was approved" : "You approved the quote";
+      return mine ? t("notify.quoteApproved.mine") : t("notify.quoteApproved.cust");
     case "QUOTE_DECLINED":
-      return mine ? "Your quote was declined" : "You declined the quote";
+      return mine ? t("notify.quoteDeclined.mine") : t("notify.quoteDeclined.cust");
     case "ON_THE_WAY":
-      return mine ? "You’re on your way" : `Your ${trade} is on the way`;
+      return mine ? t("notify.onTheWay.mine") : t("notify.onTheWay.cust", { trade });
     case "ARRIVED":
-      return mine ? "You’ve arrived" : `Your ${trade} has arrived`;
+      return mine ? t("notify.arrived.mine") : t("notify.arrived.cust", { trade });
     case "STARTED":
-      return "Work has started";
+      return t("notify.started");
     case "DONE":
-      return mine ? "You marked the job done" : `Your ${trade} says the job is done`;
+      return mine ? t("notify.done.mine") : t("notify.done.cust", { trade });
     case "CONFIRMED":
-      if (staff) return "HandySG staff closed the job as done";
-      return mine ? "The customer confirmed the job is done" : "You confirmed the job is done";
+      if (staff) return t("notify.confirmed.staff");
+      return mine ? t("notify.confirmed.mine") : t("notify.confirmed.cust");
     case "NOT_DONE":
-      return mine ? "The customer says the job isn’t finished" : "You said the job isn’t finished";
+      return mine ? t("notify.notDone.mine") : t("notify.notDone.cust");
     case "CANCELLED":
-      if (staff) return "HandySG staff cancelled the job";
-      if (n.reasonCode === "CUSTOMER_NOT_HOME") return mine ? "You closed the job: no one was home" : "Your job was closed: no one was home";
-      if (mine) return n.by === "CUSTOMER" ? "The customer cancelled the job" : "The job was cancelled";
-      return "Your job was cancelled";
+      if (staff) return t("notify.cancelled.staff");
+      if (n.reasonCode === "CUSTOMER_NOT_HOME") return mine ? t("notify.cancelled.notHomeMine") : t("notify.cancelled.notHomeCust");
+      if (mine) return n.by === "CUSTOMER" ? t("notify.cancelled.byCustomer") : t("notify.cancelled.mine");
+      return t("notify.cancelled.cust");
     case "RELEASED":
-      if (mine) return "A job is no longer yours";
-      return n.by === "HANDYMAN" ? `Your ${trade} gave up the job. It’s open again` : `Your ${trade} can’t carry on. Your job is open again`;
+      if (mine) return t("notify.released.mine");
+      return n.by === "HANDYMAN" ? t("notify.released.byHandyman", { trade }) : t("notify.released.other", { trade });
     case "EXPIRED":
-      return "No one accepted your job in time";
+      return t("notify.expired");
     case "TIME_PROPOSED":
-      return n.by === n.side ? "You proposed a new time" : `${them} proposed a new time`;
+      return me ? t("notify.timeProposed.me") : t("notify.timeProposed.them", { them });
     case "TIME_ACCEPTED":
-      return n.by === n.side ? "You accepted the new time" : `${them} accepted the new time`;
+      return me ? t("notify.timeAccepted.me") : t("notify.timeAccepted.them", { them });
     case "TIME_DECLINED":
-      return n.by === n.side ? "You declined the new time" : `${them} declined the new time`;
+      return me ? t("notify.timeDeclined.me") : t("notify.timeDeclined.them", { them });
     case "TIME_WITHDRAWN":
-      return n.by === n.side ? "You withdrew your new time" : `${them} withdrew the proposed time`;
+      return me ? t("notify.timeWithdrawn.me") : t("notify.timeWithdrawn.them", { them });
     case "OFFER_MADE":
-      return `${capital(withArticle(n.trade))} offered to do your job`;
+      return t("notify.offerMade", { who: capital(withArticle(n.trade)) });
     case "OFFER_QUOTED":
-      return `${capital(withArticle(n.trade))} sent a quote`;
+      return t("notify.offerQuoted", { who: capital(withArticle(n.trade)) });
     case "OFFER_CHOSEN":
-      return "You were chosen";
+      return t("notify.offerChosen");
     case "OFFER_NOT_CHOSEN":
-      return "The customer chose another handyman";
+      return t("notify.offerNotChosen");
     case "OFFER_DECLINED":
-      return "The customer declined your offer";
+      return t("notify.offerDeclined");
     case "DONE_NUDGE":
-      return `Your ${trade} says the job is done. Please confirm or tell us if it is not done.`;
+      return t("notify.doneNudge", { trade });
     case "RATE_NUDGE":
-      return `How did your ${trade} job go? Leave a rating.`;
+      return t("notify.rateNudge", { trade });
     case "MESSAGE":
-      return mine ? "New message from the customer" : `New message from your ${trade}`;
+      return mine ? t("notify.message.mine") : t("notify.message.cust", { trade });
     default:
-      return "Your job was updated";
+      return t("notify.updated");
   }
 }
 
 /** "a plumber", "an electrician"; "a handyman" when the trade isn't known. */
-const withArticle = (trade: string): string => TRADES.find((t) => t.id === trade)?.withArticle ?? "a handyman";
+const withArticle = (trade: string): string => TRADES.find((t) => t.id === trade)?.withArticle ?? t("job.aHandyman");
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** An offer notice opens the job at its offers. */
@@ -139,24 +141,24 @@ export const LICENCE_PATH = "/handyman" as const;
 
 /** What a licence notice says: the type and the trade only, never a reason, number or date. */
 export function licenceNoticeTitle(type: string, trade: string): string {
-  const t = tradeName(trade as Parameters<typeof tradeName>[0]).toLowerCase();
+  const x = tradeName(trade as Parameters<typeof tradeName>[0]).toLowerCase();
   switch (type as LicenceNoticeType) {
     case "APPROVED":
-      return `Your ${t} licence was approved`;
+      return t("notify.licence.approved", { trade: x });
     case "REJECTED":
-      return `Your ${t} licence was not approved. Open the application to see why.`;
+      return t("notify.licence.rejected", { trade: x });
     case "RENEWAL_APPROVED":
-      return `Your ${t} licence renewal was approved`;
+      return t("notify.licence.renewalApproved", { trade: x });
     case "RENEWAL_REJECTED":
-      return `Your ${t} licence renewal was not approved. Open the application to see why.`;
+      return t("notify.licence.renewalRejected", { trade: x });
     case "REMINDER_60":
     case "REMINDER_30":
     case "REMINDER_7":
-      return `Your ${t} licence expires soon`;
+      return t("notify.licence.expiresSoon", { trade: x });
     case "LAPSED":
-      return `Your ${t} licence has expired`;
+      return t("notify.licence.lapsed", { trade: x });
     default:
-      return `Your ${t} licence was updated`;
+      return t("notify.licence.updated", { trade: x });
   }
 }
 

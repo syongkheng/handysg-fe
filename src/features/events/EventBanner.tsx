@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/auth/SessionProvider";
 import { AppText, Icon } from "@/components";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
 import { bannerFor, OFFER_CHAT_PATH } from "./bannerCopy";
 import {
@@ -59,6 +60,7 @@ export function EventBanner() {
 }
 
 function SignedInBanner() {
+  const { t } = useT();
   const { color } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -218,7 +220,7 @@ function SignedInBanner() {
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${label}. Opens it.`}
+          accessibilityLabel={t("notify.banner.opens", { label })}
           onPress={() => {
             dispatch({ type: "dismiss", now: Date.now() });
             if (view.content.path === LICENCE_PATH) router.push(LICENCE_PATH);
@@ -251,7 +253,7 @@ function SignedInBanner() {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Dismiss"
+          accessibilityLabel={t("notify.banner.dismiss")}
           onPress={() => dispatch({ type: "dismiss", now: Date.now() })}
           style={({ pressed }) => ({
             width: size.tapTarget,

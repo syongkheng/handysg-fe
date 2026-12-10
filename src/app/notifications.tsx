@@ -13,13 +13,15 @@ import { useNotifications } from "@/features/notify/useNotifications";
 import { FROM_NOTIFICATIONS } from "@/features/notify/useOpenedFrom";
 import { RowGroup } from "@/features/settings/RowGroup";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
+import { useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
 
 /** What has happened on my jobs, opened from the bell on Home. Tapping one opens the job. */
 export default function NotificationsScreen() {
+  const { t } = useT();
   const session = useSession();
   return (
-    <Screen header={<AppBar title="Notifications" parent="Home" fallbackHref="/" />} gap={space[4]}>
+    <Screen header={<AppBar title={t("notify.screen.title")} parent={t("nav.home")} fallbackHref="/" />} gap={space[4]}>
       <SignedInOnly reason="see your notifications">
         <List key={session.status === "signedIn" ? session.user.publicId : ""} />
       </SignedInOnly>
@@ -28,18 +30,19 @@ export default function NotificationsScreen() {
 }
 
 function List() {
+  const { t } = useT();
   const open = useOpenOnce();
   const { getAccessToken } = useSessionActions();
   const { state, refresh, reload, apply } = useNotifications();
   const [marking, setMarking] = useState(false);
   const [error, setError] = useState<string>();
 
-  if (state.status === "loading") return <AppText tone="textMuted">Loading your notifications…</AppText>;
+  if (state.status === "loading") return <AppText tone="textMuted">{t("notify.screen.loading")}</AppText>;
   if (state.status === "error") {
     return (
       <>
-        <Notice title="Couldn’t load your notifications">{authErrorMessage(state.error)}</Notice>
-        <Button label="Try again" variant="secondary" onPress={reload} />
+        <Notice title={t("notify.screen.cantLoad")}>{authErrorMessage(state.error)}</Notice>
+        <Button label={t("common.tryAgain")} variant="secondary" onPress={reload} />
       </>
     );
   }
@@ -80,8 +83,8 @@ function List() {
     return (
       <>
         {state.stale ? <StaleNote onRetry={refresh} /> : null}
-        <EmptyState icon="bell" title="Nothing new yet">
-          Updates about your jobs and licences, like a quote or an approval, show up here.
+        <EmptyState icon="bell" title={t("notify.screen.emptyTitle")}>
+          {t("notify.screen.emptyBody")}
         </EmptyState>
       </>
     );
@@ -92,11 +95,11 @@ function List() {
       {state.stale ? <StaleNote onRetry={refresh} /> : null}
       {data.unread > 0 ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: space[3] }}>
-          <AppText variant="sm" tone="textMuted">{`${data.unread} new`}</AppText>
-          <TextLink label="Mark all as read" onPress={() => void markAll()} disabled={marking} />
+          <AppText variant="sm" tone="textMuted">{t("notify.screen.newCount", { count: data.unread })}</AppText>
+          <TextLink label={t("notify.screen.markAll")} onPress={() => void markAll()} disabled={marking} />
         </View>
       ) : null}
-      {error ? <Notice title="Couldn’t mark them as read">{error}</Notice> : null}
+      {error ? <Notice title={t("notify.screen.cantMark")}>{error}</Notice> : null}
       <RowGroup>
         {data.items.map((n) => (
           <Row key={n.id} notification={n} onPress={() => show(n)} />
@@ -108,14 +111,15 @@ function List() {
 
 /** A notice: its icon, what happened over the trade and time, and a dot while it's new. */
 function Row({ notification: n, onPress }: { notification: Notification; onPress: () => void }) {
+  const { t } = useT();
   const { color } = useTheme();
   const licence = n.kind === "LICENCE";
   const title = licence ? licenceNoticeTitle(n.type, n.trade) : notificationTitle(n);
-  const meta = `${tradeName(n.trade)} ${licence ? "licence" : "job"} · ${formatWhen(n.at)}`;
+  const meta = t(licence ? "notify.screen.metaLicence" : "notify.screen.metaJob", { trade: tradeName(n.trade), when: formatWhen(n.at) });
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`${n.read ? "" : "New. "}${title}. ${meta}`}
+      accessibilityLabel={n.read ? t("notify.screen.readLabel", { title, meta }) : t("notify.screen.newPrefix", { title, meta })}
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: size.row,
