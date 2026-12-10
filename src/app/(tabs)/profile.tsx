@@ -3,7 +3,10 @@ import { useSession, useSessionActions } from "@/auth/SessionProvider";
 import { AppText, Button, Screen } from "@/components";
 import { useAddresses } from "@/features/address/useAddresses";
 import { GuestTab } from "@/features/auth/GuestTab";
+import { handymanAccess } from "@/features/handyman/access";
 import { HandymanProfileRows } from "@/features/handyman/HandymanProfileRows";
+import { HandymanStatsCard } from "@/features/handyman/HandymanStatsCard";
+import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
 import { AppearancePicker } from "@/features/settings/AppearancePicker";
 import { AppVersion } from "@/features/settings/AppVersion";
 import { CURRENT_LANGUAGE } from "@/features/settings/languages";
@@ -36,6 +39,8 @@ export default function ProfileScreen() {
   const { signOut } = useSessionActions();
   const addresses = useAddresses();
   const addressCount = addresses.status === "done" ? (addresses.addresses.length === 0 ? "None yet" : `${addresses.addresses.length} saved`) : undefined;
+  const applications = useHandymanApplications();
+  const access = applications.status === "done" ? handymanAccess(applications.applications) : "none";
   if (session.status === "guest") {
     // The version is pinned to the bottom of the screen (7 quick taps open the hidden Diagnostics page).
     return (
@@ -53,6 +58,7 @@ export default function ProfileScreen() {
       </AppText>
       <AppText tone="textMuted">{session.user.username}</AppText>
       <HandymanProfileRows />
+      {access === "approved" || access === "lapsed" ? <HandymanStatsCard /> : null}
       <Settings />
       <SettingsGroup title="Addresses">
         <LinkRow label="Your addresses" value={addressCount} href="/addresses" />

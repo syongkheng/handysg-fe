@@ -19,7 +19,7 @@ import { appRoutes } from "./routes";
 
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
 jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMockFactory());
-jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn(), apply: jest.fn() } }));
+jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn(), apply: jest.fn(), earnings: jest.fn(() => new Promise(() => {})), summary: jest.fn(() => new Promise(() => {})) } }));
 // The system pickers are native; a picked file becomes an expo-file-system File.
 jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn(), UIImagePickerPreferredAssetRepresentationMode: { Compatible: "compatible" } }));
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
@@ -72,6 +72,8 @@ beforeEach(async () => {
   Object.values(auth).forEach((f) => f.mockReset());
   auth.listAddresses.mockResolvedValue([]);
   Object.values(handyman).forEach((f) => f.mockReset());
+  // Profile's stats card asks for this; these tests don't look at it.
+  (handyman.summary as jest.Mock).mockReturnValue(new Promise(() => {}));
   photos.mockReset();
   documents.mockReset();
   clearHandymanCache();

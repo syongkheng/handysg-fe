@@ -43,6 +43,11 @@ export async function resetWork() {
   auth.listAddresses.mockResolvedValue([]);
   applications.mockReset();
   applications.mockResolvedValue([approval()]);
+  // Wallet and Profile ask for these; most tests don't care, so they stay loading.
+  for (const f of [handymanApi.earnings, handymanApi.summary] as jest.Mock[]) {
+    f.mockReset();
+    f.mockReturnValue(new Promise(() => {}));
+  }
   (jobsApi.list as jest.Mock).mockResolvedValue([]);
   work.available.mockResolvedValue({ approvedTrades: ["PLUMBER"], jobs: [availableJob()] });
   work.availableCount.mockResolvedValue({ count: 0 });

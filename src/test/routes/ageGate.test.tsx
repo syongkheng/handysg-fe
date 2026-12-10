@@ -17,7 +17,7 @@ jest.mock("@/api/account", () => ({
   accountApi: { giveDateOfBirth: jest.fn(), requestExport: jest.fn(), startDeletion: jest.fn(), confirmDeletion: jest.fn() },
 }));
 jest.mock("@/api/jobs", () => ({ jobsApi: { list: jest.fn().mockResolvedValue([]), options: jest.fn(), get: jest.fn(), post: jest.fn() } }));
-jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn().mockResolvedValue([]), apply: jest.fn() } }));
+jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn().mockResolvedValue([]), apply: jest.fn(), earnings: jest.fn(() => new Promise(() => {})), summary: jest.fn(() => new Promise(() => {})) } }));
 const api = authApi as jest.Mocked<typeof authApi>;
 const account = accountApi as jest.Mocked<typeof accountApi>;
 

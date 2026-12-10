@@ -92,3 +92,18 @@ describe("handymanApi", () => {
     });
   });
 });
+
+describe("handymanApi earnings and summary", () => {
+  it("loads earnings and the profile summary with the access token", async () => {
+    const earnings = { currency: "SGD", thisWeekCents: 0, thisMonthCents: 0, allTimeCents: 0, jobsThisWeek: 0, jobsThisMonth: 0, jobsTotal: 0, items: [] };
+    respond(200, { code: 200, status: "Ok", data: earnings });
+    await expect(handymanApi.earnings("token-1")).resolves.toEqual(earnings);
+    expect(fetchMock.mock.calls[0][0]).toBe("http://api.test/handyman/earnings");
+    expect(fetchMock.mock.calls[0][1].headers).toMatchObject({ Authorization: "Bearer token-1" });
+
+    const summary = { jobsCompleted: 2, rating: { average: 4.5, count: 2 }, licences: [] };
+    respond(200, { code: 200, status: "Ok", data: summary });
+    await expect(handymanApi.summary("token-1")).resolves.toEqual(summary);
+    expect(fetchMock.mock.calls[1][0]).toBe("http://api.test/handyman/summary");
+  });
+});

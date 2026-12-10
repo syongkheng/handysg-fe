@@ -1,4 +1,5 @@
 import { api } from "./client";
+import type { Rating } from "./jobs";
 import type { TradeId } from "@/features/home/trades";
 
 export type LicenceStatus = "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
@@ -31,6 +32,38 @@ export interface HandymanApplication {
   suspendReason: string | null;
 }
 
+/** One finished job (the customer confirmed it) in the handyman's earnings: quoted amounts only, nothing about the customer. */
+export interface EarningsItem {
+  jobId: string;
+  trade: TradeId;
+  /** ISO 8601, Singapore time. */
+  completedAt: string;
+  totalCents: number;
+  callOutFeeCents: number;
+  labourCents: number;
+  partsCents: number;
+}
+
+/** `GET /handyman/earnings`: the quoted totals of COMPLETED jobs. Weeks start on Monday, in Singapore. 403 while suspended. */
+export interface Earnings {
+  currency: "SGD";
+  thisWeekCents: number;
+  thisMonthCents: number;
+  allTimeCents: number;
+  jobsThisWeek: number;
+  jobsThisMonth: number;
+  jobsTotal: number;
+  /** Newest first, at most 50. */
+  items: EarningsItem[];
+}
+
+/** `GET /handyman/summary`: the handyman's own numbers. 403 while suspended. */
+export interface HandymanSummary {
+  jobsCompleted: number;
+  rating: Rating;
+  licences: { trade: TradeId; status: LicenceStatus; expiresOn: string | null }[];
+}
+
 /** `realName` is the applicant's full name, asked for in every trade. */
 export type ApplyInput =
   /** Locksmiths have no licence to number or show: the API refuses either. */
@@ -53,6 +86,10 @@ function applyBody(input: ApplyInput): FormData | { trade: "LOCKSMITH"; realName
 export const handymanApi = {
   /** One per trade applied for; empty if the user has never applied. */
   applications: (token: string | null, signal?: AbortSignal) => api.get<HandymanApplication[]>("/handyman/applications", { token, signal }),
+  /** What finished jobs earned, by their quoted amounts. Handymen only. */
+  earnings: (token: string | null, signal?: AbortSignal) => api.get<Earnings>("/handyman/earnings", { token, signal }),
+  /** Jobs finished, own rating and licences. Handymen only. */
+  summary: (token: string | null, signal?: AbortSignal) => api.get<HandymanSummary>("/handyman/summary", { token, signal }),
   /** One trade. Customer accounts only. 409 while that trade is pending or approved, or if suspended. */
   apply: (input: ApplyInput, token: string | null) => api.post<HandymanApplication>("/handyman/application", applyBody(input), { token }),
 };
