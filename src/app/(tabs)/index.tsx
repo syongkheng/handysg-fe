@@ -15,6 +15,7 @@ import { StaleNote } from "@/features/jobs/StaleNote";
 import { useMyJobs } from "@/features/jobs/MyJobsProvider";
 import { useNotifications } from "@/features/notify/useNotifications";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /**
@@ -22,6 +23,7 @@ import { space } from "@/theme";
  * notifications need an account, so as a guest they open the log-in screen.
  */
 export default function HomeScreen() {
+  const { t, tn } = useT();
   const session = useSession();
   const requireAuth = useRequireAuth();
   const router = useRouter();
@@ -40,15 +42,15 @@ export default function HomeScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] }}>
           <View style={{ gap: space[1], flexShrink: 1 }}>
             <AppText variant="sm" tone="textMuted">
-              {signedIn ? `Hi ${session.user.username}` : "Hi there"}
+              {signedIn ? t("home.hiUser", { name: session.user.username }) : t("home.hiThere")}
             </AppText>
             <AppText variant="2xl" accessibilityRole="header">
-              What needs fixing?
+              {t("home.question")}
             </AppText>
           </View>
           <IconButton
             icon="bell"
-            label={unread ? `Notifications, ${unread} new` : "Notifications"}
+            label={unread ? tn("home.notificationsNew", unread) : t("home.notifications")}
             dot={unread > 0}
             onPress={() => requireAuth("see your notifications", () => open("/notifications"))}
           />
@@ -57,7 +59,7 @@ export default function HomeScreen() {
         <AddressChip address={defaultAddress ? formatAddress(defaultAddress) : undefined} onPress={() => requireAuth("save your service address", () => router.push("/addresses"))} />
       </View>
 
-      <Section title="Choose a service">
+      <Section title={t("home.chooseService")}>
         <TradeTiles
           onSelect={(trade) =>
             requireAuth(`book ${trade.withArticle}`, () => router.push({ pathname: "/book/[trade]", params: { trade: trade.id.toLowerCase() } }))
@@ -65,12 +67,12 @@ export default function HomeScreen() {
         />
       </Section>
 
-      <Section title="Your jobs">
+      <Section title={t("home.yourJobs")}>
         {signedIn ? (
           <RecentJobs />
         ) : (
           <SignInPrompt
-            title="Track your jobs"
+            title={t("home.trackJobs")}
             reason="see your jobs, quotes and handyman updates"
             onLogIn={() => router.push({ pathname: "/login", params: { reason: "see your jobs" } })}
           />
@@ -84,6 +86,7 @@ export default function HomeScreen() {
 const RECENT_JOBS = 3;
 
 function RecentJobs() {
+  const { t } = useT();
   const router = useRouter();
   const jobs = useMyJobs();
   useRegisterRefresh(jobs.refreshNow);
@@ -94,9 +97,9 @@ function RecentJobs() {
       void refresh();
     }, [refresh]),
   );
-  if (jobs.status === "loading") return <SkeletonList label="Loading your jobs" count={2} />;
+  if (jobs.status === "loading") return <SkeletonList label={t("home.loadingJobs")} count={2} />;
   if (jobs.status === "error") return <AppText tone="textMuted">{jobs.message}</AppText>;
-  if (jobs.jobs.length === 0) return <AppText tone="textMuted">No jobs yet. Pick a trade above to book one.</AppText>;
+  if (jobs.jobs.length === 0) return <AppText tone="textMuted">{t("home.noJobs")}</AppText>;
   return (
     <View style={{ gap: space[3] }}>
       {jobs.stale ? <StaleNote onRetry={jobs.refreshNow} /> : null}
@@ -105,7 +108,7 @@ function RecentJobs() {
       ))}
       {jobs.jobs.length > RECENT_JOBS ? (
         <View style={{ alignItems: "flex-start" }}>
-          <TextLink label="See all jobs" onPress={() => router.push("/jobs")} />
+          <TextLink label={t("home.seeAllJobs")} onPress={() => router.push("/jobs")} />
         </View>
       ) : null}
     </View>

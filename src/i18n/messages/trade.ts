@@ -3,6 +3,9 @@ import { defineMessages } from "../types";
 /** The three trades. Keys start with `trade.`. `trade.a.*` is "a plumber" for sentences (English needs the article). */
 export const trade = defineMessages({
   en: {
+    "trade.pl.PLUMBER": "Plumbers",
+    "trade.pl.ELECTRICIAN": "Electricians",
+    "trade.pl.LOCKSMITH": "Locksmiths",
     "trade.PLUMBER": "Plumber",
     "trade.ELECTRICIAN": "Electrician",
     "trade.LOCKSMITH": "Locksmith",
@@ -14,6 +17,9 @@ export const trade = defineMessages({
     "trade.blurb.LOCKSMITH": "Lockouts, digital locks",
   },
   zh: {
+    "trade.pl.PLUMBER": "水喉师傅",
+    "trade.pl.ELECTRICIAN": "电工",
+    "trade.pl.LOCKSMITH": "锁匠",
     "trade.PLUMBER": "水喉师傅",
     "trade.ELECTRICIAN": "电工",
     "trade.LOCKSMITH": "锁匠",
@@ -25,6 +31,9 @@ export const trade = defineMessages({
     "trade.blurb.LOCKSMITH": "被锁在门外、电子锁",
   },
   ms: {
+    "trade.pl.PLUMBER": "Tukang paip",
+    "trade.pl.ELECTRICIAN": "Juruelektrik",
+    "trade.pl.LOCKSMITH": "Tukang kunci",
     "trade.PLUMBER": "Tukang paip",
     "trade.ELECTRICIAN": "Juruelektrik",
     "trade.LOCKSMITH": "Tukang kunci",
@@ -36,6 +45,9 @@ export const trade = defineMessages({
     "trade.blurb.LOCKSMITH": "Terkunci di luar, kunci digital",
   },
   ta: {
+    "trade.pl.PLUMBER": "குழாய் பழுதுபார்ப்பவர்கள்",
+    "trade.pl.ELECTRICIAN": "மின்சாரப் பணியாளர்கள்",
+    "trade.pl.LOCKSMITH": "பூட்டு தொழிலாளிகள்",
     "trade.PLUMBER": "குழாய் பழுதுபார்ப்பவர்",
     "trade.ELECTRICIAN": "மின்சாரப் பணியாளர்",
     "trade.LOCKSMITH": "பூட்டு தொழிலாளி",

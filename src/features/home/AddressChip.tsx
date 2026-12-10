@@ -1,3 +1,4 @@
+import { useT } from "@/i18n";
 import { Pressable, View } from "react-native";
 import { AppText } from "@/components";
 import { Icon } from "@/components/Icon";
@@ -10,13 +11,14 @@ import { radius, size, space, useTheme } from "@/theme";
  */
 export function AddressChip({ address, onPress }: { address?: string; onPress: () => void }) {
   const { color } = useTheme();
-  const action = address ? "Change" : "Add";
+  const { t } = useT();
+  const action = address ? t("home.addressChange") : t("home.addressAdd");
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={address ? `Service address, ${address}` : "Add your service address"}
-      accessibilityHint={address ? "Change your service address" : undefined}
+      accessibilityLabel={address ? t("home.addressLabel", { address }) : t("home.addressAddLabel")}
+      accessibilityHint={address ? t("home.addressChangeHint") : undefined}
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: "row",
@@ -35,7 +37,7 @@ export function AddressChip({ address, onPress }: { address?: string; onPress: (
           Service address
         </AppText>
         <AppText variant="sm" weight={500} numberOfLines={1}>
-          {address ?? "Add your address"}
+          {address ?? t("home.addressAddText")}
         </AppText>
       </View>
       <AppText variant="sm" weight={600} tone="link">

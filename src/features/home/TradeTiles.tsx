@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { AppText, Icon, PressableCard } from "@/components";
 import { TradeIconChip } from "@/features/handyman/TradeIconChip";
+import { useT } from "@/i18n";
 import { size, space, useTheme } from "@/theme";
 import { TRADES, type Trade } from "./trades";
 
@@ -21,11 +22,12 @@ export function TradeTiles({ onSelect }: { onSelect: (trade: Trade) => void }) {
 
 function TradeTile({ trade, onPress }: { trade: Trade; onPress: () => void }) {
   const { color } = useTheme();
+  const { t } = useT();
   return (
     <PressableCard
       accessibilityRole="button"
       accessibilityLabel={`${trade.name}. ${trade.blurb}`}
-      accessibilityHint={`Book ${trade.withArticle}`}
+      accessibilityHint={t("home.tileHint", { trade: trade.withArticle })}
       onPress={onPress}
       style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}
     >

@@ -1,7 +1,8 @@
 import { View } from "react-native";
 import { AppText } from "@/components";
 import { radius, space, useTheme } from "@/theme";
-import { JOB_STEPS } from "./jobFormat";
+import { useT } from "@/i18n";
+import { jobSteps } from "./jobFormat";
 
 /**
  * Design system "Job timeline": a vertical line of 12px dots. Steps already done and the current
@@ -11,13 +12,15 @@ import { JOB_STEPS } from "./jobFormat";
  */
 export function Timeline({ current, waitingFor }: { current: number; waitingFor?: string }) {
   const { color } = useTheme();
+  const { t } = useT();
+  const steps = jobSteps();
   const dot = space[3]; // 12px
   return (
-    <View accessibilityLabel={`Progress: ${JOB_STEPS[current]}, step ${current + 1} of ${JOB_STEPS.length}`}>
-      {JOB_STEPS.map((step, i) => {
+    <View accessibilityLabel={t("jobpage.timeline.progress", { step: steps[current], current: current + 1, total: steps.length })}>
+      {steps.map((step, i) => {
         const done = i <= current;
         const next = i === current + 1;
-        const last = i === JOB_STEPS.length - 1;
+        const last = i === steps.length - 1;
         const dotColor = done ? color.success : next ? color.warning : "transparent";
         return (
           <View key={step} style={{ flexDirection: "row", gap: space[3] }}>
@@ -38,7 +41,7 @@ export function Timeline({ current, waitingFor }: { current: number; waitingFor?
             </View>
             <View style={{ flex: 1, paddingBottom: last ? 0 : space[4], gap: space[1] }}>
               <AppText weight={i === current ? 600 : 400} tone={done ? "text" : next ? "warningText" : "textMuted"}>
-                {i === current ? `${step} · current` : step}
+                {i === current ? t("jobpage.timeline.current", { step }) : step}
               </AppText>
               {next && waitingFor ? (
                 <AppText variant="xs" tone="warningText">

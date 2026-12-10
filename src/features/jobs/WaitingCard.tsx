@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { AppText } from "@/components";
 import type { CustomerJob } from "@/api/jobs";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 import { eligibleLine, expiryLine, openForText } from "./jobFormat";
 
@@ -10,6 +11,7 @@ import { eligibleLine, expiryLine, openForText } from "./jobFormat";
  * itself. Never promises anyone will come. Shown only while OPEN; the live refresh redraws it.
  */
 export function WaitingCard({ job, now }: { job: Pick<CustomerJob, "status" | "trade" | "openSince" | "eligibleHandymen" | "eligibleHandymenOrMore" | "expiresDt">; now?: Date }) {
+  useT(); // redraw when the language changes
   if (job.status !== "OPEN") return null;
   const seen = eligibleLine(job.trade, job.eligibleHandymen, job.eligibleHandymenOrMore);
   const open = job.openSince ? openForText(job.openSince, now) : undefined;

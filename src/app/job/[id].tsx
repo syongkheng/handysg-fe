@@ -37,6 +37,7 @@ import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
 import { JobPhotos } from "@/features/photos/JobPhotos";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 type EditField = "description" | "when" | "address";
@@ -48,10 +49,11 @@ type EditField = "description" | "when" | "address";
  * `actions`; the server checks every one.
  */
 export default function JobDetailScreen() {
-  const from = useOpenedFrom("Jobs", "/jobs");
+  const { t } = useT();
+  const from = useOpenedFrom(t("nav.jobs"), "/jobs");
   const scrollRef = useRef<ScrollViewInstance>(null);
   return (
-    <Screen keyboardInsets scrollRef={scrollRef} header={<AppBar title="Job details" {...from} />} gap={space[6]}>
+    <Screen keyboardInsets scrollRef={scrollRef} header={<AppBar title={t("jobs.title")} {...from} />} gap={space[6]}>
       <SignedInOnly reason="see your jobs">
         <JobDetail scrollRef={scrollRef} />
       </SignedInOnly>
@@ -60,6 +62,7 @@ export default function JobDetailScreen() {
 }
 
 function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | null> }) {
+  const { t } = useT();
   const { id, to } = useLocalSearchParams<{ id: string; to?: string }>();
   const { getAccessToken } = useSessionActions();
   const open = useOpenOnce();
@@ -127,15 +130,15 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
     setEditClosed(true);
   }
 
-  if (state.status === "loading") return <AppText tone="textMuted">Loading the job…</AppText>;
+  if (state.status === "loading") return <AppText tone="textMuted">{t("jobs.loading")}</AppText>;
   if (state.status === "error") {
     const notFound = state.error instanceof ApiError && (state.error.httpStatus === 404 || state.error.httpStatus === 400);
     return notFound ? (
-      <Notice title="Job not found">This job doesn’t exist, or it isn’t yours.</Notice>
+      <Notice title={t("jobs.notFoundTitle")}>{t("jobs.notFoundBody")}</Notice>
     ) : (
       <>
-        <Notice title="Couldn’t load the job">{authErrorMessage(state.error)}</Notice>
-        <Button label="Try again" variant="secondary" onPress={reload} />
+        <Notice title={t("jobs.cantLoadJob")}>{authErrorMessage(state.error)}</Notice>
+        <Button label={t("common.tryAgain")} variant="secondary" onPress={reload} />
       </>
     );
   }
@@ -176,13 +179,13 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
   const max = options?.descriptionMax ?? 1000;
   const fieldError =
     editing === "description" && description.trim().length < min
-      ? `Tell the ${trade} a bit more (at least ${min} characters).`
+      ? t("jobs.tellMore", { trade, min })
       : editing === "when" && when.urgency === "SCHEDULED" && (!when.date || !options?.dates.some((d) => d.date === when.date))
-        ? "Pick a day."
+        ? t("jobs.pickDay")
         : editing === "when" && when.urgency === "SCHEDULED" && !options?.dates.find((d) => d.date === when.date)?.timeSlots.includes(when.timeSlot!)
-          ? "Pick a time."
+          ? t("jobs.pickTime")
         : editing === "address" && !addressId
-          ? "Pick an address."
+          ? t("jobs.pickAddress")
           : undefined;
 
   async function save() {
@@ -249,10 +252,10 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
       ) : null}
       <View style={{ flexDirection: "row", gap: space[3] }}>
         <View style={{ flex: 1 }}>
-          <Button label="Discard" variant="secondary" height="compact" onPress={() => setEditing(undefined)} disabled={saving} />
+          <Button label={t("common.discard")} variant="secondary" height="compact" onPress={() => setEditing(undefined)} disabled={saving} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button label="Save" height="compact" onPress={save} loading={saving} disabled={!options} />
+          <Button label={t("common.save")} height="compact" onPress={save} loading={saving} disabled={!options} />
         </View>
       </View>
     </View>
@@ -274,15 +277,15 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
       <View style={{ gap: space[3] }}>
         <StatusPill label={pill.label} tone={pill.tone} icon={pill.icon} />
         <AppText variant="2xl" accessibilityRole="header">
-          {`${tradeName(job.trade)} job`}
+          {t("jobs.jobOfTrade", { trade: tradeName(job.trade) })}
         </AppText>
-        <AppText tone="textMuted">{`Posted ${formatPostedAt(job.createdAt)}`}</AppText>
+        <AppText tone="textMuted">{t("jobpage.posted", { when: formatPostedAt(job.createdAt) })}</AppText>
       </View>
 
       {state.stale ? <StaleNote onRetry={refresh} /> : null}
       {editClosed ? (
-        <Notice tone="info" title="The job changed">
-          Editing was closed, as this job can’t be edited now.
+        <Notice tone="info" title={t("jobs.changedTitle")}>
+          {t("jobs.editClosed")}
         </Notice>
       ) : null}
       {released ? <ReleasedNotice event={released} trade={trade} /> : null}
@@ -298,11 +301,11 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
         </Card>
       )}
 
-      {error && !editing ? <Notice title="Couldn’t update the job">{error}</Notice> : null}
+      {error && !editing ? <Notice title={t("jobs.cantUpdate")}>{error}</Notice> : null}
 
       {!finished && job.handyman?.available === false ? (
-        <Notice tone="warning" title={`Your ${trade} can’t carry on right now`}>
-          If the job is stuck, use “Report a problem” below so HandySG staff can help.
+        <Notice tone="warning" title={t("jobs.cantCarryOn", { trade })}>
+          {t("jobs.stuckHelp")}
         </Notice>
       ) : null}
 
@@ -335,32 +338,32 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
       </View>
 
       {job.handyman ? (
-        <Section title="Your handyman">
+        <Section title={t("jobs.yourHandyman")}>
           <HandymanCard handyman={job.handyman} />
           {/* Always there: while nothing can be sent (finished, or the handyman suspended) the history stays readable. */}
-          <MessagesRow label={job.canMessage ? `Message your ${trade}` : "Read your messages"} unread={job.unreadMessages ?? 0} onPress={() => open({ pathname: "/job/[id]/messages", params: { id: job.id } })} />
+          <MessagesRow label={job.canMessage ? t("jobs.messageTrade", { trade }) : t("jobs.readMessages")} unread={job.unreadMessages ?? 0} onPress={() => open({ pathname: "/job/[id]/messages", params: { id: job.id } })} />
         </Section>
       ) : null}
 
-      <CollapsibleSection title="Job details" expanded={detailsOpen} locked={!!editing} onToggle={() => setDetailsChoice(!detailsOpen)}>
+      <CollapsibleSection title={t("jobs.details")} expanded={detailsOpen} locked={!!editing} onToggle={() => setDetailsChoice(!detailsOpen)}>
         {holdsOffers ? (
           <AppText variant="xs" tone="textMuted">
             {EDIT_BLOCKED_NOTE}
           </AppText>
         ) : null}
-        <EditableSection title="The problem" canEdit={editable && !editing} onEdit={() => startEdit("description")}>
+        <EditableSection title={t("jobs.theProblem")} canEdit={editable && !editing} onEdit={() => startEdit("description")}>
           {editing === "description" ? (
             <Card>
               <TextField
-                label="Describe the problem"
+                label={t("jobs.describe")}
                 value={description}
                 onChangeText={(t) => setDescription(t.slice(0, max))}
                 multiline
                 maxLength={max}
                 autoFocus
-                helper={`Don’t include your address or phone number. ${description.length}/${max}`}
+                helper={t("jobs.describeHelper", { length: description.length, max })}
               />
-              {error ? <Notice title="Couldn’t save">{error}</Notice> : null}
+              {error ? <Notice title={t("jobs.cantSave")}>{error}</Notice> : null}
               {editActions}
             </Card>
           ) : (
@@ -372,7 +375,7 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
 
         <JobPhotos job={job} onJob={apply} refresh={() => void refresh()} />
 
-        <EditableSection title="When" canEdit={editable && !editing} onEdit={() => startEdit("when")}>
+        <EditableSection title={t("jobs.when")} canEdit={editable && !editing} onEdit={() => startEdit("when")}>
           {editing === "when" ? (
             <Card>
               {options ? (
@@ -384,9 +387,9 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
                   onChange={setWhen}
                 />
               ) : (
-                <AppText tone="textMuted">Loading…</AppText>
+                <AppText tone="textMuted">{t("common.loading")}</AppText>
               )}
-              {error ? <Notice title="Couldn’t save">{error}</Notice> : null}
+              {error ? <Notice title={t("jobs.cantSave")}>{error}</Notice> : null}
               {editActions}
             </Card>
           ) : (
@@ -396,11 +399,11 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
           )}
         </EditableSection>
 
-        <EditableSection title="Address" canEdit={editable && !editing} onEdit={() => startEdit("address")}>
+        <EditableSection title={t("jobs.address")} canEdit={editable && !editing} onEdit={() => startEdit("address")}>
           {editing === "address" ? (
             <Card>
-              {addresses ? <AddressPicker addresses={addresses} selectedId={addressId} onSelect={setAddressId} /> : <AppText tone="textMuted">Loading…</AppText>}
-              {error ? <Notice title="Couldn’t save">{error}</Notice> : null}
+              {addresses ? <AddressPicker addresses={addresses} selectedId={addressId} onSelect={setAddressId} /> : <AppText tone="textMuted">{t("common.loading")}</AppText>}
+              {error ? <Notice title={t("jobs.cantSave")}>{error}</Notice> : null}
               {editActions}
             </Card>
           ) : (
@@ -408,24 +411,24 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
               <View style={{ gap: space[1] }}>
                 <AppText weight={600}>{formatAddress(job.address)}</AppText>
                 {job.address.line2 ? <AppText tone="textMuted">{job.address.line2}</AppText> : null}
-                <AppText tone="textMuted">{`Singapore ${job.address.postalCode}`}</AppText>
+                <AppText tone="textMuted">{t("jobs.singaporePostal", { postal: job.address.postalCode })}</AppText>
               </View>
               <AppText variant="xs" tone="textMuted">
-                {finished || job.status === "DONE" ? "Handymen can’t see this address now." : "Only the handyman who accepts this job sees the address, and only until the job is done."}
+                {finished || job.status === "DONE" ? t("jobs.addressHiddenNow") : t("jobs.addressPrivacy")}
               </AppText>
             </Card>
           )}
         </EditableSection>
 
         {job.quote || job.approvedQuote ? null : (
-          <EditableSection title="Cost" canEdit={false}>
+          <EditableSection title={t("jobs.cost")} canEdit={false}>
             <Card>
               <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
-                <AppText>Call-out fee</AppText>
+                <AppText>{t("jobs.callOutFee")}</AppText>
                 <AppText weight={600}>{formatFee(job.callOutFeeCents)}</AppText>
               </View>
               <AppText variant="xs" tone="textMuted">
-                The repair cost is quoted by the handyman. You approve it before any work starts. HandySG doesn’t take payment in the app yet: pay the handyman directly after the job is done.
+                {t("jobs.costNote")}
               </AppText>
             </Card>
           </EditableSection>
@@ -443,7 +446,7 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
 
       {finished ? (
         <Button
-          label="Book again"
+          label={t("jobs.bookAgain")}
           variant="secondary"
           onPress={() => open({ pathname: "/book/[trade]", params: { trade: job.trade.toLowerCase(), again: job.id } })}
         />
@@ -451,7 +454,7 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
 
       {reportable ? <ReportEntry side="CUSTOMER" jobId={job.id} reported={job.reportOpen} /> : null}
       <View style={{ alignItems: "center" }}>
-        <TextLink label="Need help with this job?" onPress={() => open({ pathname: "/help", params: { job: job.id } })} />
+        <TextLink label={t("jobs.needHelp")} onPress={() => open({ pathname: "/help", params: { job: job.id } })} />
       </View>
     </>
   );
@@ -462,6 +465,7 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
  * the size of the heading text, and opens just this field for editing.
  */
 function EditableSection({ title, canEdit, onEdit, children }: { title: string; canEdit: boolean; onEdit?: () => void; children: ReactNode }) {
+  const { t } = useT();
   return (
     <View style={{ gap: space[3] }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
@@ -469,7 +473,7 @@ function EditableSection({ title, canEdit, onEdit, children }: { title: string; 
           {title}
         </AppText>
         {canEdit && onEdit ? (
-          <EditPencil label={`Edit ${title.replace(/^The /, "the ").toLowerCase()}`} onPress={onEdit} />
+          <EditPencil label={t("jobs.editField", { field: title.replace(/^The /, "the ").toLowerCase() })} onPress={onEdit} />
         ) : null}
       </View>
       {children}
