@@ -81,6 +81,12 @@ const FAILED: Record<Busy, string> = {
 };
 
 const ETA_OPTIONS = ETA_MINUTES.map((m) => ({ value: m, label: `${m} min` }));
+const CLOSED_OFFER_NOTE: Record<string, string> = {
+  WITHDRAWN: "You withdrew your offer. You can’t offer on this job again.",
+  DECLINED: "The customer declined your offer.",
+  NOT_CHOSEN: "The customer chose another handyman.",
+  CHOSEN: "You were chosen for this job.",
+};
 const OFFER_ETA_OPTIONS = OFFER_ETA_MINUTES.map((m) => ({ value: m, label: etaText(m) }));
 
 function WorkJob({ id }: { id: string }) {
@@ -353,10 +359,13 @@ function WorkJob({ id }: { id: string }) {
   const offers = offersOn(job);
   const offered = offers && job.offered === true;
   const enough = offers && !offered && job.enoughOffers === true;
-  const canOffer = offers && !offered && !enough;
+  // My offer on this job is already closed (withdrawn, declined, not chosen): no way to offer again.
+  const closedOffer = offers && job.offer && job.offer.status !== "ACTIVE" ? job.offer.status : undefined;
+  const closedNote = closedOffer ? CLOSED_OFFER_NOTE[closedOffer] : undefined;
+  const canOffer = offers && !offered && !enough && !closedOffer;
   const urgent = job.urgency === "URGENT";
   const needsEta = urgent && !offerEta;
-  const inBar = offers ? canOffer || enough : job.actions.includes("ACCEPT");
+  const inBar = offers ? canOffer || (enough && !closedOffer) : job.actions.includes("ACCEPT");
   const myEta = job.offer?.etaMinutes;
 
   return frame(
@@ -364,6 +373,7 @@ function WorkJob({ id }: { id: string }) {
       {stale}
       {inBar ? null : failure}
       <PreviewJob job={job} />
+      {closedNote ? <Notice tone="info">{closedNote}</Notice> : null}
       {offered ? (
         <>
           <Notice tone="info" title="You offered. Waiting for the customer.">
@@ -419,7 +429,7 @@ function WorkJob({ id }: { id: string }) {
       />
     </>,
     offers ? (
-      canOffer || enough ? (
+      canOffer || (enough && !closedOffer) ? (
         <BottomBar>
           {failure}
           {canOffer && urgent ? (

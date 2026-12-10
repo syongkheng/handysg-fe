@@ -30,7 +30,8 @@ function Jobs({ view, onView }: { view: WorkView; onView: (view: WorkView) => vo
   const lapsed = state.status === "done" && handymanAccess(state.applications) === "lapsed";
   // Null data: the server has offers off, so there is no "My offers" at all.
   const offers = useMyOffers(!lapsed);
-  const offersOn = offers.state.status === "done" && offers.state.data !== null;
+  // Kept while selected, so the panel never shows without its chip.
+  const offersOn = (offers.state.status === "done" && offers.state.data !== null) || view === "offers";
   const waiting = waitingOffers(offers.state.status === "done" ? offers.state.data : null).length;
   if (lapsed) {
     return (

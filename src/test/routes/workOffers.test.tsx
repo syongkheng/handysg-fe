@@ -176,6 +176,20 @@ describe("withdrawing an offer", () => {
   });
 });
 
+describe("a closed offer on the preview", () => {
+  it.each([
+    ["WITHDRAWN", "You withdrew your offer. You can’t offer on this job again."],
+    ["DECLINED", "The customer declined your offer."],
+    ["NOT_CHOSEN", "The customer chose another handyman."],
+  ])("%s: a plain note and no offer button", async (status, note) => {
+    work.get.mockResolvedValue(preview({ offered: false, enoughOffers: false, offer: { ...made, status } }));
+    await renderRouter(appRoutes, { initialUrl: "/work/Jb12abCD" });
+    expect(await screen.findByText(note)).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Offer to do this job" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Withdraw offer" })).toBeNull();
+  });
+});
+
 describe("the Available list with offers on", () => {
   it("marks a job that already has enough offers", async () => {
     work.available.mockResolvedValue({ approvedTrades: ["PLUMBER"], jobs: [availableJob({ offered: false, enoughOffers: true })] });
@@ -190,6 +204,12 @@ describe("My offers", () => {
     work.offers.mockResolvedValue(offers);
     await renderRouter(appRoutes, { initialUrl: "/work?view=offers" });
   };
+
+  it("keeps the chip while selected even if offers turn off", async () => {
+    work.offers.mockResolvedValue(null);
+    await renderRouter(appRoutes, { initialUrl: "/work?view=offers" });
+    expect(await screen.findByRole("radio", { name: "My offers" })).toBeOnTheScreen();
+  });
 
   it("with none yet, says so and has no number", async () => {
     await open([]);
