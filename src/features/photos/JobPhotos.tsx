@@ -6,6 +6,7 @@ import { useSessionActions } from "@/auth/SessionProvider";
 import { AppText, Card, Section } from "@/components";
 import { Notice } from "@/features/auth/Notice";
 import { pickJobPhotos } from "@/features/handyman/licenceFile";
+import { offersToReview } from "@/features/offers/offerText";
 import { PHOTO_PRIVACY } from "./BookingPhotos";
 import { PhotoTiles } from "./PhotoTiles";
 import { PhotoViewer } from "./PhotoViewer";
@@ -20,7 +21,8 @@ export const shownPhotos = (photos: readonly JobPhoto[]) => photos.map((p) => ({
  */
 export function JobPhotos({ job, onJob, refresh }: { job: CustomerJob; onJob: (job: CustomerJob) => void; refresh: () => void }) {
   const { getAccessToken } = useSessionActions();
-  const editable = job.status === "OPEN";
+  // Not while offers wait: the server refuses (409 job_has_offers) until they are all declined.
+  const editable = job.status === "OPEN" && offersToReview(job) === 0;
   const [limits, setLimits] = useState<{ max: number; maxBytes: number }>();
   const [viewing, setViewing] = useState<number>();
   const [picking, setPicking] = useState(false);

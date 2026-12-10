@@ -1,8 +1,11 @@
 import type { IconName } from "@/components";
 import { tradeName } from "@/features/jobs/jobFormat";
 import type { TradeId } from "@/features/home/trades";
-import { LICENCE_PATH, notificationIcon, notificationPath } from "@/features/notify/wording";
+import { LICENCE_PATH, noticeParams, notificationIcon, notificationPath, notificationTitle } from "@/features/notify/wording";
 import type { EventSignal } from "./eventStream";
+
+/** A customer's chat with one offeror, before anyone is chosen. */
+export const OFFER_CHAT_PATH = "/job/[id]/offers/[offerId]" as const;
 
 export interface BannerContent {
   title: string;
@@ -12,7 +15,9 @@ export interface BannerContent {
   /** The person has to answer: the warning look, as on the Active job panel. */
   needsYou: boolean;
   /** The page a tap opens, for the reader's side. */
-  path: ReturnType<typeof notificationPath> | typeof LICENCE_PATH;
+  path: ReturnType<typeof notificationPath> | typeof LICENCE_PATH | typeof OFFER_CHAT_PATH;
+  /** Page params beyond the job's id: the offer to open, or `to: "offers"` to scroll the job to its offers. */
+  params?: Record<string, string>;
 }
 
 const TRADES: readonly string[] = ["PLUMBER", "ELECTRICIAN", "LOCKSMITH"];
@@ -24,12 +29,12 @@ const TRADES: readonly string[] = ["PLUMBER", "ELECTRICIAN", "LOCKSMITH"];
  * that this app doesn't know shows nothing (the lists still refresh).
  */
 export function bannerFor(
-  signal: { kind: string; trade: string } & Partial<Pick<Extract<EventSignal, { side: unknown }>, "side" | "by">>,
+  signal: { kind: string; trade: string } & Partial<Pick<Extract<EventSignal, { side: unknown }>, "side" | "by" | "offerId">>,
 ): BannerContent | undefined {
   if (!signal.side) return licenceBanner(signal);
   const side = signal.side;
   const mine = side === "HANDYMAN";
-  const base = (title: string, needsYou = false): BannerContent => ({
+  const base = (title: string, needsYou = false, params?: Record<string, string>): BannerContent => ({
     title,
     subtitle: TRADES.includes(signal.trade)
       ? `${tradeName(signal.trade as TradeId)} job`
@@ -39,10 +44,16 @@ export function bannerFor(
     ),
     needsYou,
     path: notificationPath(signal.kind, side),
+    ...(params ? { params } : {}),
   });
   switch (signal.kind) {
     case "MESSAGE":
+      // Before anyone is chosen the customer's messages belong to one offer: that chat opens.
+      if (!mine && signal.offerId) return { ...base("New message"), path: OFFER_CHAT_PATH, params: { offerId: signal.offerId } };
       return base("New message");
+    case "OFFER_MADE":
+    case "OFFER_QUOTED":
+      return mine ? undefined : base(notificationTitle({ type: signal.kind as "OFFER_MADE", side, by: "HANDYMAN", reasonCode: null, trade: signal.trade as TradeId }), true, noticeParams(signal.kind) as Record<string, string>);
     case "ACCEPTED":
       return mine ? undefined : base("Handyman accepted your job");
     case "QUOTE_SENT":

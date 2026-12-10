@@ -1,4 +1,4 @@
-import { LICENCE_PATH, licenceNoticeIcon, licenceNoticeTitle, notificationIcon, notificationPath, notificationTitle } from "./wording";
+import { LICENCE_PATH, licenceNoticeIcon, licenceNoticeTitle, notificationIcon, notificationPath, noticeParams, notificationTitle } from "./wording";
 
 describe("licence notice wording", () => {
   it.each([
@@ -38,5 +38,20 @@ describe("offer notice wording", () => {
     expect(notificationPath("OFFER_DECLINED", "HANDYMAN")).toBe("/work");
     expect(notificationIcon("OFFER_CHOSEN")).toBe("checkCircle");
     expect(notificationIcon("OFFER_DECLINED")).toBe("close");
+  });
+});
+
+describe("offer notices for the customer", () => {
+  const n = (type: "OFFER_MADE" | "OFFER_QUOTED", trade: "PLUMBER" | "ELECTRICIAN") => notificationTitle({ type, side: "CUSTOMER", by: "HANDYMAN", reasonCode: null, trade });
+  it("say only what happened and the trade", () => {
+    expect(n("OFFER_MADE", "PLUMBER")).toBe("A plumber offered to do your job");
+    expect(n("OFFER_MADE", "ELECTRICIAN")).toBe("An electrician offered to do your job");
+    expect(n("OFFER_QUOTED", "PLUMBER")).toBe("A plumber sent a quote");
+  });
+  it("open the job, scrolled to its offers", () => {
+    expect(notificationPath("OFFER_MADE", "CUSTOMER")).toBe("/job/[id]");
+    expect(noticeParams("OFFER_MADE")).toEqual({ to: "offers" });
+    expect(noticeParams("OFFER_QUOTED")).toEqual({ to: "offers" });
+    expect(noticeParams("QUOTE_SENT")).toEqual({});
   });
 });

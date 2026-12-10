@@ -14,6 +14,7 @@ type RowJob = JobProgress &
     unreadMessages?: number;
     actions?: readonly string[];
     etaMinutes?: number | null;
+    offerCount?: number | null;
   };
 
 interface Cue {

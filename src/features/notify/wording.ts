@@ -1,5 +1,6 @@
 import type { JobNotification, LicenceNoticeType } from "@/api/notifications";
 import type { IconName } from "@/components";
+import { TRADES } from "@/features/home/trades";
 import { tradeName } from "@/features/jobs/jobFormat";
 
 /** What a notice says, to whoever it was sent to. */
@@ -48,6 +49,10 @@ export function notificationTitle(n: Pick<JobNotification, "type" | "side" | "by
       return n.by === n.side ? "You declined the new time" : `${them} declined the new time`;
     case "TIME_WITHDRAWN":
       return n.by === n.side ? "You withdrew your new time" : `${them} withdrew the proposed time`;
+    case "OFFER_MADE":
+      return `${capital(withArticle(n.trade))} offered to do your job`;
+    case "OFFER_QUOTED":
+      return `${capital(withArticle(n.trade))} sent a quote`;
     case "OFFER_CHOSEN":
       return "You were chosen";
     case "OFFER_NOT_CHOSEN":
@@ -61,8 +66,21 @@ export function notificationTitle(n: Pick<JobNotification, "type" | "side" | "by
   }
 }
 
+/** "a plumber", "an electrician"; "a handyman" when the trade isn't known. */
+const withArticle = (trade: string): string => TRADES.find((t) => t.id === trade)?.withArticle ?? "a handyman";
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** An offer notice opens the job at its offers. */
+export const opensOffers = (type: string): boolean => type === "OFFER_MADE" || type === "OFFER_QUOTED";
+
+/** Extra page params for a notice: the offer ones scroll the job to its offers. */
+export const noticeParams = (type: string): { to?: "offers" } => (opensOffers(type) ? { to: "offers" } : {});
+
 export function notificationIcon(type: JobNotification["type"]): IconName {
   switch (type) {
+    case "OFFER_MADE":
+    case "OFFER_QUOTED":
+      return "bell";
     case "MESSAGE":
       return "message";
     case "OFFER_CHOSEN":

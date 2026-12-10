@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { View, type LayoutChangeEvent, type ScrollViewInstance } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { authApi, type SavedAddress } from "@/api/auth";
@@ -31,6 +31,8 @@ import { TimeProposal } from "@/features/jobs/TimeProposal";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { VisitBanner } from "@/features/jobs/VisitBanner";
 import { WhenPicker, type WhenValue } from "@/features/jobs/WhenPicker";
+import { EDIT_BLOCKED_NOTE, offersOn } from "@/features/offers/offerText";
+import { OffersSection } from "@/features/offers/OffersSection";
 import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
 import { JobPhotos } from "@/features/photos/JobPhotos";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
@@ -58,7 +60,7 @@ export default function JobDetailScreen() {
 }
 
 function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | null> }) {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, to } = useLocalSearchParams<{ id: string; to?: string }>();
   const { getAccessToken } = useSessionActions();
   const open = useOpenOnce();
   const { state, refresh, reload, apply } = useLiveData(
@@ -92,6 +94,15 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
   });
   const goTo = (target: NextStepTarget) => scrollRef.current?.scrollTo({ y: Math.max(0, (anchors[target] ?? 0) - space[4]), animated: !reduceMotion });
 
+  /** Opened from an offer notice: bring the offers into view once, when the page knows where they are. */
+  const scrolledToOffers = useRef(false);
+  const offersAt = anchors.offers;
+  useEffect(() => {
+    if (to !== "offers" || scrolledToOffers.current || offersAt === undefined) return;
+    scrolledToOffers.current = true;
+    scrollRef.current?.scrollTo({ y: Math.max(0, offersAt - space[4]), animated: false });
+  }, [to, offersAt, scrollRef]);
+
   /** The editor was open when the job stopped being editable. */
   const [editClosed, setEditClosed] = useState(false);
 
@@ -110,8 +121,8 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
     }, [getAccessToken]),
   );
 
-  // Adjusted while rendering, so an editor for a job that can't be edited is never shown.
-  if (editing && state.status === "done" && !state.data.actions.includes("EDIT")) {
+  // Adjusted while rendering, so an editor for a job that can't be edited (or that offers now block) is never shown.
+  if (editing && state.status === "done" && (!state.data.actions.includes("EDIT") || (state.data.status === "OPEN" && (state.data.offerCount ?? 0) > 0))) {
     setEditing(undefined);
     setEditClosed(true);
   }
@@ -134,7 +145,10 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
 
   const job = state.data;
   const pill = jobStatusPill(job);
-  const editable = job.actions.includes("EDIT");
+  const offering = offersOn(job);
+  // Offers wait on the job: the server refuses edits (409 job_has_offers), so the pencils go and one line says why.
+  const holdsOffers = offering && (job.offerCount ?? 0) > 0;
+  const editable = job.actions.includes("EDIT") && !holdsOffers;
   const finished = isFinished(job.status);
   const handover = job.status === "OPEN" ? lastEvent(job.events, "RELEASED", "ACCEPTED") : undefined;
   const released = handover?.type === "RELEASED" ? handover : undefined;
@@ -250,6 +264,13 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
     <>
       <NextStepCard job={job} onGo={goTo} />
 
+      {/* Directly under the card the button points at; with none waiting it is out of the layout (no empty gap). */}
+      {holdsOffers ? (
+        <View {...anchor("offers")}>
+          <OffersSection job={job} onChosen={apply} onChanged={() => void refresh()} />
+        </View>
+      ) : null}
+
       <View style={{ gap: space[3] }}>
         <StatusPill label={pill.label} tone={pill.tone} icon={pill.icon} />
         <AppText variant="2xl" accessibilityRole="header">
@@ -322,6 +343,11 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
       ) : null}
 
       <CollapsibleSection title="Job details" expanded={detailsOpen} locked={!!editing} onToggle={() => setDetailsChoice(!detailsOpen)}>
+        {holdsOffers ? (
+          <AppText variant="xs" tone="textMuted">
+            {EDIT_BLOCKED_NOTE}
+          </AppText>
+        ) : null}
         <EditableSection title="The problem" canEdit={editable && !editing} onEdit={() => startEdit("description")}>
           {editing === "description" ? (
             <Card>
