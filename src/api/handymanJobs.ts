@@ -1,3 +1,4 @@
+import { ApiError } from "./ApiError";
 import { api } from "./client";
 import type { SgAddress } from "./auth";
 import type { Cancellation, JobEvent, JobPhoto, JobStatus, JobUrgency, NewTime, Quote, Rating, TimeChange, TimeChangeAction, TimeChangeAnswer, TimeSlot, VisitStatus } from "./jobs";
@@ -21,6 +22,36 @@ export interface AvailableJob {
   openSince: string;
   /** How many photos the customer added. They can be seen only once the job is mine. */
   photoCount: number;
+  /**
+   * Only when HandySG has offers switched on (an older or flag-off server sends neither key): I already
+   * offered on this job, and the job already holds all the offers it takes. Never a count, never who.
+   */
+  offered?: boolean;
+  enoughOffers?: boolean;
+}
+
+/** Offers are on for this job when the server sends the keys: then the app offers instead of accepting. */
+export const offersOn = (job: Pick<AvailableJob, "offered" | "enoughOffers">): boolean => typeof job.offered === "boolean" || typeof job.enoughOffers === "boolean";
+
+/** How long an urgent offer says it will take to arrive. */
+export const OFFER_ETA_MINUTES = [30, 60, 90, 120, 180] as const;
+export type OfferEtaMinutes = (typeof OFFER_ETA_MINUTES)[number];
+
+export type OfferStatus = "ACTIVE" | "WITHDRAWN" | "DECLINED" | "NOT_CHOSEN" | "CHOSEN";
+
+/** My own offer on a job. `etaMinutes` only on urgent jobs. */
+export interface JobOffer {
+  id: string;
+  status: OfferStatus;
+  etaMinutes: number | null;
+  offeredAt: string;
+}
+
+/** One of my offers with its job (no address, no customer) and my quote on it. */
+export interface MyOffer extends JobOffer {
+  jobStatus: JobStatus;
+  job: AvailableJob;
+  quote: Quote | null;
 }
 
 export type HandymanAction = "ACCEPT" | "PASS" | "SEND_QUOTE" | "ON_THE_WAY" | "ARRIVED" | "START" | "DONE" | "RELEASE" | "CUSTOMER_NOT_HOME" | "RATE" | TimeChangeAction;
@@ -54,6 +85,8 @@ export interface HandymanJob extends AvailableJob {
   photos: JobPhoto[];
   /** The proposed new time waiting for an answer. */
   timeChange: TimeChange | null;
+  /** My offer on this open job (offers on only); null before I offer. */
+  offer?: JobOffer | null;
 }
 
 /** A job still on me, or one staff closed: all a suspended handyman can see. Never an address, description or customer. */
@@ -100,6 +133,19 @@ export const handymanJobsApi = {
   held: (token: string | null, signal?: AbortSignal) => api.get<HeldJob[]>("/handyman/jobs/held", { token, signal }),
   /** 409 "job_taken", "job_unavailable" or "too_many_active_jobs". */
   accept: (id: string, token: string | null) => api.post<HandymanJob>(path(id, "accept"), undefined, { token }),
+  /** Offer to do an open job (offers on). Urgent jobs need `etaMinutes`, scheduled ones refuse it. 409 "enough_offers", "too_many_open_offers", "offer_withdrawn", "job_taken", "job_unavailable" or "job_state_changed". */
+  offer: (id: string, etaMinutes: OfferEtaMinutes | undefined, token: string | null) =>
+    api.post<JobOffer>(path(id, "offer"), etaMinutes ? { etaMinutes } : {}, { token }),
+  /** Withdraws my waiting offer for good: I can't offer on this job again. Withdrawing twice is fine. */
+  withdrawOffer: (id: string, token: string | null) => api.delete<{ withdrawn: true }>(path(id, "offer"), { token }),
+  /** My offers (waiting first, then newest). Null when the server has offers off (404 "offers_disabled"). */
+  offers: (token: string | null, signal?: AbortSignal) =>
+    api.get<MyOffer[]>("/handyman/offers", { token, signal }).catch((e: unknown) => {
+      if (e instanceof ApiError && e.httpStatus === 404) return null;
+      throw e;
+    }),
+  /** A quote on a waiting offer; the job stays open. 404 without an offer. */
+  offerQuote: (id: string, input: QuoteInput, token: string | null) => api.post<Quote>(path(id, "offer/quote"), input, { token }),
   /** Hides an open job from me for good. */
   pass: (id: string, token: string | null) => api.post<{ passed: true }>(path(id, "pass"), undefined, { token }),
   quote: (id: string, input: QuoteInput, token: string | null) => api.post<HandymanJob>(path(id, "quote"), input, { token }),

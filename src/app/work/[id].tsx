@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from "react";
 import { View, type ScrollViewInstance } from "react-native";
 import { ApiError } from "@/api/ApiError";
-import { handymanJobsApi, type EtaMinutes, ETA_MINUTES, type HandymanJob, type ReleaseReason } from "@/api/handymanJobs";
+import { handymanJobsApi, type EtaMinutes, ETA_MINUTES, type HandymanJob, OFFER_ETA_MINUTES, type OfferEtaMinutes, offersOn, type ReleaseReason } from "@/api/handymanJobs";
 import { useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, BottomBar, Button, FilterChips, Screen } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
@@ -22,6 +22,7 @@ import { QuoteForm } from "@/features/work/QuoteForm";
 import { confirmCopy, nextStep, STEP_LABEL, type ConfirmedAction } from "@/features/work/stepActions";
 import { useRecheckAccess } from "@/features/work/useRecheckAccess";
 import { refreshAvailableCount } from "@/features/work/useAvailableCount";
+import { ENOUGH_OFFERS_TEXT, etaText, offerErrorMessage, WITHDRAW_MESSAGE, WITHDRAW_TITLE } from "@/features/work/offerText";
 import { WorkGate } from "@/features/work/WorkGate";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { isFinished } from "@/features/jobs/jobFormat";
@@ -62,12 +63,16 @@ export default function WorkJobScreen() {
   );
 }
 
-type Busy = "accept" | "pass" | "release" | ConfirmedAction;
+type Busy = "accept" | "pass" | "release" | "offer" | "withdraw" | ConfirmedAction;
+/** Questions about the open job or giving up: not a step the job's own actions allow. */
+const isLocalAsk = (c: Busy) => c === "accept" || c === "pass" || c === "release" || c === "offer" || c === "withdraw";
 
 const FAILED: Record<Busy, string> = {
   accept: "Couldn’t accept the job",
   pass: "Couldn’t hide the job",
   release: "Couldn’t give up the job",
+  offer: "Couldn’t send your offer",
+  withdraw: "Couldn’t withdraw your offer",
   ON_THE_WAY: "Couldn’t tell the customer",
   ARRIVED: "Couldn’t tell the customer",
   START: "Couldn’t start the work",
@@ -76,6 +81,13 @@ const FAILED: Record<Busy, string> = {
 };
 
 const ETA_OPTIONS = ETA_MINUTES.map((m) => ({ value: m, label: `${m} min` }));
+const CLOSED_OFFER_NOTE: Record<string, string> = {
+  WITHDRAWN: "You withdrew your offer. You can’t offer on this job again.",
+  DECLINED: "The customer declined your offer.",
+  NOT_CHOSEN: "The customer chose another handyman.",
+  CHOSEN: "You were chosen for this job.",
+};
+const OFFER_ETA_OPTIONS = OFFER_ETA_MINUTES.map((m) => ({ value: m, label: etaText(m) }));
 
 function WorkJob({ id }: { id: string }) {
   const { getAccessToken } = useSessionActions();
@@ -92,6 +104,7 @@ function WorkJob({ id }: { id: string }) {
   const [busy, setBusy] = useState<Busy>();
   const [error, setError] = useState<{ title: string; message: string }>();
   const [eta, setEta] = useState<EtaMinutes>();
+  const [offerEta, setOfferEta] = useState<OfferEtaMinutes>();
   const [quoting, setQuoting] = useState(false);
   const [givingUp, setGivingUp] = useState(false);
   const [proposing, setProposing] = useState(false);
@@ -121,7 +134,7 @@ function WorkJob({ id }: { id: string }) {
         setLeft({ title: "This job is no longer open", message: e.message, back: "Back to open jobs" });
         refreshAvailableCount();
       } else {
-        setError({ title: FAILED[action], message: authErrorMessage(e) });
+        setError({ title: FAILED[action], message: action === "offer" || action === "withdraw" ? offerErrorMessage(e) : authErrorMessage(e) });
         if (e instanceof ApiError && (e.httpStatus === 409 || e.httpStatus === 404)) void refresh();
       }
     } finally {
@@ -150,6 +163,19 @@ function WorkJob({ id }: { id: string }) {
       await handymanJobsApi.pass(id, getAccessToken());
       refreshAvailableCount();
       leave();
+    });
+
+  const offer = () =>
+    run("offer", async () => {
+      const made = await handymanJobsApi.offer(id, state.status === "done" && state.data.urgency === "URGENT" ? offerEta : undefined, getAccessToken());
+      if (state.status === "done") apply({ ...state.data, offered: true, offer: made });
+      refreshAvailableCount();
+    });
+  const withdraw = () =>
+    run("withdraw", async () => {
+      await handymanJobsApi.withdrawOffer(id, getAccessToken());
+      refreshAvailableCount();
+      setLeft({ title: "You withdrew your offer", message: "The customer won’t see it any more. You can’t offer on this job again.", back: "Go to Work" });
     });
 
   const giveUp = (reason: ReleaseReason, note?: string) =>
@@ -216,7 +242,7 @@ function WorkJob({ id }: { id: string }) {
     setFormClosed(true);
   }
   // A question about something the job no longer allows is dropped, not saved for later.
-  if (confirming && confirming !== "accept" && confirming !== "pass" && confirming !== "release" && !job.actions.includes(confirming)) setConfirming(undefined);
+  if (confirming && !isLocalAsk(confirming) && !job.actions.includes(confirming as ConfirmedAction)) setConfirming(undefined);
   if (givingUp && !job.actions.includes("RELEASE")) setGivingUp(false);
   if (proposing && !job.actions.includes("PROPOSE_TIME")) setProposing(false);
   const startQuote = () => {
@@ -236,7 +262,7 @@ function WorkJob({ id }: { id: string }) {
     const quoteFirst = !step && canQuote && !job.quote;
     // While giving up, the page's main action is put away: one thing to decide at a time.
     const bar = !quoting && !givingUp && !proposing && (!!step || quoteFirst);
-    const asking = confirming && confirming !== "accept" && confirming !== "pass" && confirming !== "release" ? confirming : undefined;
+    const asking = confirming && !isLocalAsk(confirming) ? (confirming as ConfirmedAction) : undefined;
     const copy = asking ? confirmCopy(asking, eta, isSharingSupported) : undefined;
     const content = (
       <>
@@ -329,12 +355,56 @@ function WorkJob({ id }: { id: string }) {
     );
   }
 
+  // The keys are only there when HandySG has offers on: then the customer chooses, so nobody accepts directly.
+  const offers = offersOn(job);
+  const offered = offers && job.offered === true;
+  const enough = offers && !offered && job.enoughOffers === true;
+  // My offer on this job is already closed (withdrawn, declined, not chosen): no way to offer again.
+  const closedOffer = offers && job.offer && job.offer.status !== "ACTIVE" ? job.offer.status : undefined;
+  const closedNote = closedOffer ? CLOSED_OFFER_NOTE[closedOffer] : undefined;
+  const canOffer = offers && !offered && !enough && !closedOffer;
+  const urgent = job.urgency === "URGENT";
+  const needsEta = urgent && !offerEta;
+  const inBar = offers ? canOffer || (enough && !closedOffer) : job.actions.includes("ACCEPT");
+  const myEta = job.offer?.etaMinutes;
+
   return frame(
     <>
       {stale}
-      {job.actions.includes("ACCEPT") ? null : failure}
+      {inBar ? null : failure}
       <PreviewJob job={job} />
-      {job.actions.includes("PASS") ? <Button label="Not for me" variant="secondary" onPress={() => setConfirming("pass")} disabled={!!busy} loading={busy === "pass"} /> : null}
+      {closedNote ? <Notice tone="info">{closedNote}</Notice> : null}
+      {offered ? (
+        <>
+          <Notice tone="info" title="You offered. Waiting for the customer.">
+            {`${myEta ? `You said you can be there in about ${etaText(myEta)}. ` : ""}The customer chooses from the offers they get. You can send or change your quote under My offers.`}
+          </Notice>
+          <Button label="Withdraw offer" variant="warning" onPress={() => setConfirming("withdraw")} disabled={!!busy} loading={busy === "withdraw"} />
+        </>
+      ) : null}
+      {!offered && job.actions.includes("PASS") ? <Button label="Not for me" variant="secondary" onPress={() => setConfirming("pass")} disabled={!!busy} loading={busy === "pass"} /> : null}
+      <DangerDialog
+        visible={confirming === "offer"}
+        tone="primary"
+        armDelayMs={CONFIRM_ARM_MS}
+        title="Offer to do this job?"
+        message={`${urgent && offerEta ? `You’ll say you can be there in about ${etaText(offerEta)}. ` : ""}The customer sees your username, licence type, rating and jobs done, then chooses. Nothing is locked to you until they choose you. You can withdraw until then, but you can’t offer on this job again.`}
+        confirmLabel="Yes, offer"
+        cancelLabel="Not yet"
+        onConfirm={() => void offer()}
+        onCancel={() => setConfirming(undefined)}
+      />
+      <DangerDialog
+        visible={confirming === "withdraw"}
+        tone="warning"
+        armDelayMs={CONFIRM_ARM_MS}
+        title={WITHDRAW_TITLE}
+        message={WITHDRAW_MESSAGE}
+        confirmLabel="Yes, withdraw"
+        cancelLabel="Keep offer"
+        onConfirm={() => void withdraw()}
+        onCancel={() => setConfirming(undefined)}
+      />
       <DangerDialog
         visible={confirming === "accept"}
         tone="primary"
@@ -358,7 +428,31 @@ function WorkJob({ id }: { id: string }) {
         onCancel={() => setConfirming(undefined)}
       />
     </>,
-    job.actions.includes("ACCEPT") ? (
+    offers ? (
+      canOffer || (enough && !closedOffer) ? (
+        <BottomBar>
+          {failure}
+          {canOffer && urgent ? (
+            <View style={{ gap: space[2] }}>
+              <AppText variant="xs" tone="textMuted">
+                When can you get there?
+              </AppText>
+              <FilterChips label="Arrival estimate" options={OFFER_ETA_OPTIONS} value={offerEta} onChange={setOfferEta} disabled={!!busy} />
+            </View>
+          ) : null}
+          <Button label="Offer to do this job" onPress={() => setConfirming("offer")} disabled={enough || !!busy || needsEta} loading={busy === "offer"} />
+          {enough ? (
+            <AppText variant="sm" tone="textMuted">
+              {ENOUGH_OFFERS_TEXT}
+            </AppText>
+          ) : needsEta ? (
+            <AppText variant="sm" tone="textMuted">
+              Choose when you can get there first.
+            </AppText>
+          ) : null}
+        </BottomBar>
+      ) : undefined
+    ) : job.actions.includes("ACCEPT") ? (
       <BottomBar>
         {failure}
         <Button label="Accept job" onPress={() => setConfirming("accept")} disabled={!!busy} loading={busy === "accept"} />

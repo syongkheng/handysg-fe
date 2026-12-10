@@ -48,6 +48,12 @@ export function notificationTitle(n: Pick<JobNotification, "type" | "side" | "by
       return n.by === n.side ? "You declined the new time" : `${them} declined the new time`;
     case "TIME_WITHDRAWN":
       return n.by === n.side ? "You withdrew your new time" : `${them} withdrew the proposed time`;
+    case "OFFER_CHOSEN":
+      return "You were chosen";
+    case "OFFER_NOT_CHOSEN":
+      return "The customer chose another handyman";
+    case "OFFER_DECLINED":
+      return "The customer declined your offer";
     case "MESSAGE":
       return mine ? "New message from the customer" : `New message from your ${trade}`;
     default:
@@ -59,6 +65,11 @@ export function notificationIcon(type: JobNotification["type"]): IconName {
   switch (type) {
     case "MESSAGE":
       return "message";
+    case "OFFER_CHOSEN":
+      return "checkCircle";
+    case "OFFER_NOT_CHOSEN":
+    case "OFFER_DECLINED":
+      return "close";
     case "TIME_PROPOSED":
     case "TIME_ACCEPTED":
     case "TIME_DECLINED":
@@ -85,10 +96,17 @@ export function notificationIcon(type: JobNotification["type"]): IconName {
 }
 
 /** The page a notice (and the live banner) opens: the chat for a message, otherwise the job, for the reader's side. */
-export function notificationPath(type: string, side: "CUSTOMER" | "HANDYMAN"): "/work/[id]/messages" | "/job/[id]/messages" | "/work/[id]" | "/job/[id]" {
+export function notificationPath(type: string, side: "CUSTOMER" | "HANDYMAN"): "/work/[id]/messages" | "/job/[id]/messages" | "/work/[id]" | "/job/[id]" | "/work" {
   const work = side === "HANDYMAN";
+  // The job isn't mine (another was chosen, or I was declined): the page is My offers, not the job. Being chosen opens the job as usual.
+  if (work && isOfferClosed(type)) return "/work";
   return type === "MESSAGE" ? (work ? "/work/[id]/messages" : "/job/[id]/messages") : work ? "/work/[id]" : "/job/[id]";
 }
+
+const isOfferClosed = (type: string) => type === "OFFER_NOT_CHOSEN" || type === "OFFER_DECLINED";
+
+/** The Work tab's "My offers" (`at` makes a later tap count too). */
+export const offersParams = () => ({ view: "offers", at: String(Date.now()) });
 
 /** The page a licence notice (and its live banner) opens: the handyman applications. */
 export const LICENCE_PATH = "/handyman" as const;

@@ -6,21 +6,34 @@ import { handymanAccess } from "@/features/handyman/access";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
 import { AvailableList } from "@/features/work/AvailableList";
 import { HeldJobs } from "@/features/work/HeldJobs";
+import { MyOffers } from "@/features/work/MyOffers";
+import { useMyOffers, waitingOffers } from "@/features/work/useMyOffers";
 import { MyWorkList } from "@/features/work/MyWorkList";
 import { PreferencesRow } from "@/features/work/PreferencesRow";
 import { WorkGate } from "@/features/work/WorkGate";
 
-type WorkView = "available" | "mine";
-const VIEWS: readonly { value: WorkView; label: string }[] = [
-  { value: "available", label: "Available" },
-  { value: "mine", label: "My work" },
-];
+type WorkView = "available" | "offers" | "mine";
+
+/** "My offers" is there only when the server has offers on; its number counts offers still waiting, nothing else. */
+function views(offersOn: boolean, waiting: number): readonly { value: WorkView; label: string }[] {
+  return [
+    { value: "available", label: "Available" },
+    ...(offersOn ? [{ value: "offers" as const, label: waiting > 0 ? `My offers (${waiting})` : "My offers" }] : []),
+    { value: "mine", label: "My work" },
+  ];
+}
 
 /** With only expired approvals there's nothing to take: just the jobs already held, and the way to apply again. */
 function Jobs({ view, onView }: { view: WorkView; onView: (view: WorkView) => void }) {
   const router = useRouter();
   const state = useHandymanApplications();
-  if (state.status === "done" && handymanAccess(state.applications) === "lapsed") {
+  const lapsed = state.status === "done" && handymanAccess(state.applications) === "lapsed";
+  // Null data: the server has offers off, so there is no "My offers" at all.
+  const offers = useMyOffers(!lapsed);
+  // Kept while selected, so the panel never shows without its chip.
+  const offersOn = (offers.state.status === "done" && offers.state.data !== null) || view === "offers";
+  const waiting = waitingOffers(offers.state.status === "done" ? offers.state.data : null).length;
+  if (lapsed) {
     return (
       <>
         <Notice tone="warning" title="Your licence approval has expired">
@@ -33,12 +46,14 @@ function Jobs({ view, onView }: { view: WorkView; onView: (view: WorkView) => vo
   }
   return (
     <>
-      <FilterChips label="Which jobs" options={VIEWS} value={view} onChange={onView} />
+      <FilterChips label="Which jobs" options={views(offersOn, waiting)} value={view} onChange={onView} />
       {view === "available" ? (
         <>
           <PreferencesRow />
           <AvailableList />
         </>
+      ) : view === "offers" ? (
+        <MyOffers offers={offers} />
       ) : (
         <MyWorkList />
       )}
@@ -50,11 +65,11 @@ function Jobs({ view, onView }: { view: WorkView; onView: (view: WorkView) => vo
 export default function WorkScreen() {
   // The Active job panel's "+N more" lands on My work; `at` makes a later tap count too.
   const { view: asked, at } = useLocalSearchParams<{ view?: string; at?: string }>();
-  const [view, setView] = useState<WorkView>(asked === "mine" ? "mine" : "available");
+  const [view, setView] = useState<WorkView>(asked === "mine" || asked === "offers" ? asked : "available");
   const [seen, setSeen] = useState(at);
   if (at !== seen) {
     setSeen(at);
-    if (asked === "mine") setView("mine");
+    if (asked === "mine" || asked === "offers") setView(asked);
   }
   const frame = (content: ReactNode) => (
     <Screen edges={["top", "left", "right"]}>

@@ -40,3 +40,30 @@ describe("handymanJobsApi", () => {
     expect(call()).toMatchObject({ url: `${BASE}/J1/${path}`, method: "POST", body });
   });
 });
+
+describe("handymanJobsApi offers", () => {
+  it("offer: POST with the estimate, or an empty body", async () => {
+    await handymanJobsApi.offer("J1", 90, "tok");
+    expect(call()).toMatchObject({ url: `${BASE}/J1/offer`, method: "POST", body: { etaMinutes: 90 } });
+    fetchMock.mockClear();
+    await handymanJobsApi.offer("J1", undefined, "tok");
+    expect(call()).toMatchObject({ url: `${BASE}/J1/offer`, method: "POST", body: {} });
+  });
+
+  it("withdrawOffer: DELETE", async () => {
+    await handymanJobsApi.withdrawOffer("J1", "tok");
+    expect(call()).toMatchObject({ url: `${BASE}/J1/offer`, method: "DELETE" });
+  });
+
+  it("offerQuote: POST to the offer's quote route", async () => {
+    await handymanJobsApi.offerQuote("J1", { labourCents: 100, partsCents: 0 }, "tok");
+    expect(call()).toMatchObject({ url: `${BASE}/J1/offer/quote`, method: "POST", body: { labourCents: 100, partsCents: 0 } });
+  });
+
+  it("offers: GET, and null when the server has offers off", async () => {
+    await handymanJobsApi.offers("tok");
+    expect(call()).toMatchObject({ url: "http://api.test/handyman/offers", method: "GET" });
+    fetchMock.mockResolvedValue({ ok: false, status: 404, json: async () => ({ code: 404, status: "offers_disabled", message: "off" }) });
+    await expect(handymanJobsApi.offers("tok")).resolves.toBeNull();
+  });
+});

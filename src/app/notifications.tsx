@@ -8,7 +8,7 @@ import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { formatWhen, tradeName } from "@/features/jobs/jobFormat";
 import { StaleNote } from "@/features/jobs/StaleNote";
-import { LICENCE_PATH, licenceNoticeIcon, licenceNoticeTitle, notificationIcon, notificationPath, notificationTitle } from "@/features/notify/wording";
+import { LICENCE_PATH, licenceNoticeIcon, licenceNoticeTitle, notificationIcon, notificationPath, notificationTitle, offersParams } from "@/features/notify/wording";
 import { useNotifications } from "@/features/notify/useNotifications";
 import { FROM_NOTIFICATIONS } from "@/features/notify/useOpenedFrom";
 import { RowGroup } from "@/features/settings/RowGroup";
@@ -69,7 +69,11 @@ function List() {
       notificationsApi.markRead([n.id], getAccessToken()).catch(() => {});
     }
     if (n.kind === "LICENCE") open(LICENCE_PATH);
-    else open({ pathname: notificationPath(n.type, n.side), params: { id: n.jobId, from: FROM_NOTIFICATIONS } });
+    else {
+      const pathname = notificationPath(n.type, n.side);
+      if (pathname === "/work") open({ pathname, params: offersParams() });
+      else open({ pathname, params: { id: n.jobId, from: FROM_NOTIFICATIONS } });
+    }
   }
 
   if (data.items.length === 0) {

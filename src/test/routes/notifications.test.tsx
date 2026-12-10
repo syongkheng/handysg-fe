@@ -60,6 +60,18 @@ describe("notifications", () => {
     expect(await screen.findByRole("button", { name: "Back to Notifications" })).toBeOnTheScreen();
   });
 
+  it("opens the job for 'You were chosen' and My offers for the other two", async () => {
+    api.list.mockResolvedValue({
+      unread: 0,
+      items: [notice({ side: "HANDYMAN", type: "OFFER_CHOSEN", read: true }), notice({ id: "Nt000002", side: "HANDYMAN", type: "OFFER_NOT_CHOSEN", read: true })],
+    });
+    await renderRouter(appRoutes, { initialUrl: "/notifications" });
+    expect(await screen.findByRole("link", { name: /^You were chosen/ })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("link", { name: /^The customer chose another handyman/ }));
+    expect(screen).toHavePathname("/work");
+    expect(screen).toHaveSearchParams(expect.objectContaining({ view: "offers" }));
+  });
+
   it("opens a handyman's notice on their side", async () => {
     api.list.mockResolvedValue({ unread: 0, items: [notice({ side: "HANDYMAN", type: "QUOTE_APPROVED", read: true })] });
     await renderRouter(appRoutes, { initialUrl: "/notifications" });

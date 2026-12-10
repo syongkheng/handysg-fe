@@ -26,7 +26,7 @@ function quoteErrorMessage(e: unknown): string {
  * Writing or revising a quote: labour and parts on top of the call-out fee, a live total, then a
  * confirmation that reads the figures back. What's typed stays while the job refreshes behind it.
  */
-export function QuoteForm({ job, onSend, onClose }: { job: HandymanJob; onSend: (input: QuoteInput) => Promise<void>; onClose: () => void }) {
+export function QuoteForm({ job, onSend, onClose }: { job: Pick<HandymanJob, "callOutFeeCents" | "quote" | "approvedQuote">; onSend: (input: QuoteInput) => Promise<void>; onClose: () => void }) {
   const earlier = job.quote ?? job.approvedQuote;
   const [labour, setLabour] = useState(() => (earlier ? amountText(earlier.labourCents) : ""));
   const [parts, setParts] = useState(() => (earlier ? amountText(earlier.partsCents) : ""));
