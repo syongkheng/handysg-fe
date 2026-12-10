@@ -14,7 +14,7 @@ import { appRoutes } from "./routes";
 
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
 jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMockFactory());
-jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn(() => Promise.resolve([])), apply: jest.fn() } }));
+jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn(() => Promise.resolve([])), apply: jest.fn(), earnings: jest.fn(() => new Promise(() => {})), summary: jest.fn(() => new Promise(() => {})) } }));
 jest.mock("@/api/jobs", () => ({
   ...jest.requireActual("@/api/jobs"),
   jobsApi: Object.fromEntries(["options", "post", "list", "get", "update", "cancel", "approveQuote", "declineQuote", "confirmDone", "notDone"].map((k) => [k, jest.fn()])),

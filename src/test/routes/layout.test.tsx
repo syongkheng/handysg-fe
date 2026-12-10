@@ -5,7 +5,7 @@ import { getConnectivity } from "@/api/connectivity";
 import { appRoutes } from "./routes";
 
 // Profile loads the handyman applications.
-jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn(() => Promise.resolve([])), apply: jest.fn() } }));
+jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn(() => Promise.resolve([])), apply: jest.fn(), earnings: jest.fn(() => new Promise(() => {})), summary: jest.fn(() => new Promise(() => {})) } }));
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
 const getConnectivityMock = getConnectivity as jest.MockedFunction<typeof getConnectivity>;
 
