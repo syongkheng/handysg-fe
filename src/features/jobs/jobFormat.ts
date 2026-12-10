@@ -150,6 +150,24 @@ export function postedAgo(iso: string, now: Date = new Date()): string {
   return `Posted ${days} ${days === 1 ? "day" : "days"} ago`;
 }
 
+/** How long a job has been open: "Just posted", "Open for 5 minutes", "Open for 2 hours", "Open for 1 day". */
+export function openForText(iso: string, now: Date = new Date()): string {
+  const minutes = Math.floor((now.getTime() - Date.parse(iso)) / 60_000);
+  if (!Number.isFinite(minutes) || minutes < 1) return "Just posted";
+  const unit = (n: number, word: string) => `Open for ${n} ${word}${n === 1 ? "" : "s"}`;
+  if (minutes < 60) return unit(minutes, "minute");
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return unit(hours, "hour");
+  return unit(Math.floor(hours / 24), "day");
+}
+
+/** "12 plumbers can see your job" or "20 or more plumbers can see your job". Nothing when the count is hidden or zero. */
+export function eligibleLine(trade: TradeId, count: number | null | undefined, orMore = false): string | undefined {
+  if (count == null || count < 1) return undefined;
+  const word = `${tradeName(trade).toLowerCase()}${count === 1 && !orMore ? "" : "s"}`;
+  return `${orMore ? `${count} or more` : count} ${word} can see your job`;
+}
+
 /** "Arriving in about 15 min" while the handyman is on the way and gave an estimate; otherwise nothing. */
 export function etaText(job: Pick<JobProgress, "visitStatus"> & { etaMinutes?: number | null }): string | undefined {
   return job.visitStatus === "ON_THE_WAY" && job.etaMinutes ? `Arriving in about ${job.etaMinutes} min` : undefined;

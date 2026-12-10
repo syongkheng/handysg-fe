@@ -188,6 +188,12 @@ export interface CustomerJob {
   previousQuoteTotalCents: number | null;
   /** When the job is cancelled automatically if nobody accepts it (ISO 8601, Singapore time). Null unless OPEN. */
   expiresDt: string | null;
+  /** While OPEN: when it was posted or last reopened (ISO 8601, Singapore time). Absent from older servers. */
+  openSince?: string | null;
+  /** While OPEN, on one job only: how many handymen can see it. Null below the server's privacy floor, in lists, and from older servers. */
+  eligibleHandymen?: number | null;
+  /** True when `eligibleHandymen` is capped: "that many or more". */
+  eligibleHandymenOrMore?: boolean;
   cancellation: Cancellation | null;
   /** Filled on one job (and action answers); empty in lists. */
   events: JobEvent[];
