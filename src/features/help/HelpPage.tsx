@@ -5,7 +5,8 @@ import { AppBar, AppText, Card, Icon, Screen } from "@/components";
 import { support } from "@/config/support";
 import { CollapsibleSection } from "@/features/jobs/CollapsibleSection";
 import { size, space, useTheme } from "@/theme";
-import { BEFORE_ARRIVES, FAQ, IF_WRONG, NO_CHANNEL } from "./content";
+import { useT } from "@/i18n";
+import { BEFORE_ARRIVES, FAQ, IF_WRONG } from "./content";
 import { supportChannels, type SupportChannel } from "./supportChannels";
 
 function Group({ title, items }: { title: string; items: readonly { title: string; body: string }[] }) {
@@ -30,6 +31,7 @@ function Group({ title, items }: { title: string; items: readonly { title: strin
 
 function ChannelRow({ channel }: { channel: SupportChannel }) {
   const { color } = useTheme();
+  const { t } = useT();
   const [failed, setFailed] = useState(false);
   return (
     <View>
@@ -52,7 +54,7 @@ function ChannelRow({ channel }: { channel: SupportChannel }) {
       </Pressable>
       {failed ? (
         <AppText tone="danger" accessibilityLiveRegion="polite">
-          Couldn’t open that on this device. Please try another way.
+          {t("help.cantOpen")}
         </AppText>
       ) : null}
     </View>
@@ -61,15 +63,16 @@ function ChannelRow({ channel }: { channel: SupportChannel }) {
 
 /** Help and safety: what to check, what to do if something goes wrong, how to reach HandySG, and common questions. */
 export function HelpPage({ parent, fallbackHref }: { parent: string; fallbackHref: Href }) {
+  const { t } = useT();
   const [open, setOpen] = useState<string>();
   const channels = supportChannels(support);
   return (
-    <Screen header={<AppBar title="Help and safety" parent={parent} fallbackHref={fallbackHref} />} gap={space[6]}>
-      <Group title="Before the handyman arrives" items={BEFORE_ARRIVES} />
-      <Group title="If something goes wrong" items={IF_WRONG} />
+    <Screen header={<AppBar title={t("help.title")} parent={parent} fallbackHref={fallbackHref} />} gap={space[6]}>
+      <Group title={t("help.before")} items={BEFORE_ARRIVES} />
+      <Group title={t("help.ifWrong")} items={IF_WRONG} />
       <View style={{ gap: space[3] }}>
         <AppText variant="lg" weight={600} accessibilityRole="header">
-          Contact HandySG
+          {t("help.contact")}
         </AppText>
         <Card>
           {channels.length > 0 ? (
@@ -80,13 +83,13 @@ export function HelpPage({ parent, fallbackHref }: { parent: string; fallbackHre
               {support.hours ? <AppText tone="textMuted">{support.hours}</AppText> : null}
             </>
           ) : (
-            <AppText variant="md">{NO_CHANNEL}</AppText>
+            <AppText variant="md">{t("help.noChannel")}</AppText>
           )}
         </Card>
       </View>
       <View style={{ gap: space[3] }}>
         <AppText variant="lg" weight={600} accessibilityRole="header">
-          Frequently asked questions
+          {t("help.faq")}
         </AppText>
         <Card style={{ gap: space[2] }}>
           {FAQ.map((q) => (
