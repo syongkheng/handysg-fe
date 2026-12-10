@@ -104,3 +104,35 @@ describe("NextStepCard", () => {
     expect(text).not.toMatch(/address|deposit|wallet|held/i);
   });
 });
+
+describe("NextStepCard with offers on", () => {
+  it("OPEN with offers: counts them and the button goes to the offers", async () => {
+    const onGo = await show({ status: "OPEN", offerCount: 3 });
+    expect(screen.getByText("3 offers to review")).toBeOnTheScreen();
+    expect(screen.getByText("Needs you")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Review offers" }));
+    expect(onGo).toHaveBeenCalledWith("offers");
+  });
+
+  it("OPEN with one offer: singular", async () => {
+    await show({ status: "OPEN", offerCount: 1 });
+    expect(screen.getByText("1 offer to review")).toBeOnTheScreen();
+  });
+
+  it("OPEN with none: waiting for offers, no button, nothing needs the customer", async () => {
+    await show({ status: "OPEN", offerCount: 0 });
+    expect(screen.getByText("Waiting for offers")).toBeOnTheScreen();
+    expect(screen.getByText("What’s next")).toBeOnTheScreen();
+    noButton();
+  });
+
+  it("offerCount absent (flag off or an older server): exactly as before", async () => {
+    await show({ status: "OPEN" });
+    expect(screen.getByText("Waiting for a plumber")).toBeOnTheScreen();
+    noButton();
+  });
+
+  it("a count on a job that is no longer open is ignored", () => {
+    expect(nextStep(customerJob({ status: "ACCEPTED", offerCount: 2 })).title).toBe("Your plumber accepted");
+  });
+});

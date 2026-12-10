@@ -113,12 +113,13 @@ export function jobStepIndex(job: Pick<JobProgress, "status" | "approvedQuote" |
 }
 
 /** What the job's next step is waiting on ("Waiting for a plumber to accept"); none once it's finished. */
-export function jobWaitingFor(job: Pick<JobProgress, "status" | "trade" | "visitStatus">, side: JobSide = "CUSTOMER"): string | undefined {
+export function jobWaitingFor(job: Pick<JobProgress, "status" | "trade" | "visitStatus"> & { offerCount?: number | null }, side: JobSide = "CUSTOMER"): string | undefined {
   const trade = tradeName(job.trade).toLowerCase();
   const mine = side === "HANDYMAN";
   const { visitStatus } = job;
   switch (job.status) {
     case "OPEN":
+      if (!mine && typeof job.offerCount === "number") return job.offerCount > 0 ? `Waiting for you to choose from ${job.offerCount} ${job.offerCount === 1 ? "offer" : "offers"}` : "Waiting for handymen to offer";
       return mine ? undefined : `Waiting for ${TRADES.find((t) => t.id === job.trade)?.withArticle ?? "a handyman"} to accept`;
     case "ACCEPTED":
       if (visitStatus === "ON_THE_WAY") return mine ? "You’re on your way. Send the quote once you’ve seen the job" : `The ${trade} is on the way. You’ll approve a quote before any work`;
@@ -218,7 +219,7 @@ export interface JobPill {
 }
 
 /** The status pill's words, tone and icon. Words always, so colour is never the only signal. */
-export function jobStatusPill(job: Pick<JobProgress, "status" | "trade" | "visitStatus" | "cancellation">, side: JobSide = "CUSTOMER"): JobPill {
+export function jobStatusPill(job: Pick<JobProgress, "status" | "trade" | "visitStatus" | "cancellation"> & { offerCount?: number | null }, side: JobSide = "CUSTOMER"): JobPill {
   const mine = side === "HANDYMAN";
   // While travelling (or there) that's the news, unless something is waiting on a person.
   if (job.status === "ACCEPTED" || job.status === "CONFIRMED") {
@@ -227,6 +228,8 @@ export function jobStatusPill(job: Pick<JobProgress, "status" | "trade" | "visit
   }
   switch (job.status) {
     case "OPEN":
+      // Offers on and some waiting: that is the news for the customer (the handyman's side never sees a count).
+      if (!mine && typeof job.offerCount === "number" && job.offerCount > 0) return { label: `${job.offerCount} ${job.offerCount === 1 ? "offer" : "offers"}`, tone: "warning", icon: "alert" };
       return { label: mine ? "Open" : `Finding ${TRADES.find((t) => t.id === job.trade)?.withArticle ?? "a handyman"}`, tone: "info", icon: "activity" };
     case "ACCEPTED":
       return { label: "Accepted", tone: "info", icon: "check" };

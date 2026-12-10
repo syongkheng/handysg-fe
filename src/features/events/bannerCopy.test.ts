@@ -88,3 +88,24 @@ describe("licence banner copy", () => {
     expect(bannerFor({ kind: "SOMETHING_NEW", trade: "PLUMBER" })).toBeUndefined();
   });
 });
+
+describe("offer banners", () => {
+  it("a new offer says a plumber offered, needs you, and opens the job at its offers", () => {
+    expect(as("OFFER_MADE", "CUSTOMER")).toMatchObject({ title: "A plumber offered to do your job", needsYou: true, path: "/job/[id]", params: { to: "offers" } });
+    expect(as("OFFER_MADE", "CUSTOMER", "ELECTRICIAN")?.title).toBe("An electrician offered to do your job");
+    expect(as("OFFER_MADE", "CUSTOMER", "")?.title).toBe("A handyman offered to do your job");
+  });
+
+  it("a quote on an offer", () => {
+    expect(as("OFFER_QUOTED", "CUSTOMER")).toMatchObject({ title: "A plumber sent a quote", needsYou: true, path: "/job/[id]", params: { to: "offers" } });
+  });
+
+  it("carries no names, amounts or text", () => {
+    expect(JSON.stringify(as("OFFER_MADE", "CUSTOMER"))).not.toMatch(/S\$|sam/i);
+  });
+
+  it("a message with an offer id opens that offer's chat; without, the job chat as before", () => {
+    expect(bannerFor({ kind: "MESSAGE", side: "CUSTOMER", by: "HANDYMAN", trade: "PLUMBER", offerId: "Of000001" })).toMatchObject({ path: "/job/[id]/offers/[offerId]", params: { offerId: "Of000001" } });
+    expect(as("MESSAGE", "CUSTOMER")?.path).toBe("/job/[id]/messages");
+  });
+});

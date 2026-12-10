@@ -16,6 +16,8 @@ export interface JobSignal {
   /** Who did it. Never me. */
   by: "CUSTOMER" | "HANDYMAN" | "SYSTEM";
   trade: string;
+  /** A message before anyone was chosen: which offer's chat it is in (a public id; no content). */
+  offerId?: string;
 }
 
 /** About one of my licences (approved, not approved…): no job, side or who did it. */

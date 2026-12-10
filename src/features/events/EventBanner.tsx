@@ -13,7 +13,7 @@ import { useSession } from "@/auth/SessionProvider";
 import { AppText, Icon } from "@/components";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { radius, size, space, useTheme } from "@/theme";
-import { bannerFor } from "./bannerCopy";
+import { bannerFor, OFFER_CHAT_PATH } from "./bannerCopy";
 import {
   BANNER_MIN_SHOW_MS,
   BANNER_SHOW_MS,
@@ -223,7 +223,8 @@ function SignedInBanner() {
             dispatch({ type: "dismiss", now: Date.now() });
             if (view.content.path === LICENCE_PATH) router.push(LICENCE_PATH);
             else if (view.content.path === "/work") router.push({ pathname: "/work", params: offersParams() });
-            else router.push({ pathname: view.content.path, params: { id: view.jobId } });
+            else if (view.content.path === OFFER_CHAT_PATH) router.push({ pathname: OFFER_CHAT_PATH, params: { id: view.jobId, offerId: view.content.params?.offerId ?? "" } });
+            else router.push({ pathname: view.content.path, params: { id: view.jobId, ...view.content.params } });
           }}
           style={({ pressed }) => ({
             flex: 1,

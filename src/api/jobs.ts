@@ -194,6 +194,8 @@ export interface CustomerJob {
   eligibleHandymen?: number | null;
   /** True when `eligibleHandymen` is capped: "that many or more". */
   eligibleHandymenOrMore?: boolean;
+  /** Offers on (the server has `job.offers_enabled`): handymen waiting for the customer's answer on an open job (0 when none, null once not open). The key is absent when offers are off or the server is older: then everything works as before. */
+  offerCount?: number | null;
   cancellation: Cancellation | null;
   /** Filled on one job (and action answers); empty in lists. */
   events: JobEvent[];

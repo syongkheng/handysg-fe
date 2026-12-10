@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { messagesApi, MESSAGE_MAX, type Message } from "@/api/messages";
+import { offersApi } from "@/api/offers";
 import { useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, BottomBar, Button, Screen, TextField } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
@@ -55,8 +56,8 @@ export function ChatFrame({
   );
 }
 
-/** One job's messages between the customer and the handyman. Mount it keyed by job. */
-export function Chat({ side, jobId }: { side: JobSide; jobId: string }) {
+/** One job's messages between the customer and the handyman. Mount it keyed by job (and offer). */
+export function Chat({ side, jobId, offerId }: { side: JobSide; jobId: string; /** The customer's chat with one offeror, before anyone is chosen. */ offerId?: string }) {
   const { getAccessToken } = useSessionActions();
   const other = side === "HANDYMAN" ? "customer" : "handyman";
   const held = useRef<Thread | undefined>(undefined);
@@ -68,7 +69,7 @@ export function Chat({ side, jobId }: { side: JobSide; jobId: string }) {
   const load = useCallback(
     async (signal: AbortSignal) => {
       const after = held.current?.messages.at(-1)?.id;
-      const page = await messagesApi.list(side, jobId, after, getAccessToken(), signal);
+      const page = offerId ? await offersApi.messages(jobId, offerId, after, getAccessToken(), signal) : await messagesApi.list(side, jobId, after, getAccessToken(), signal);
       // A different thread (the job reopened or changed hands): what was sent belongs to the old one.
       if (page.replace && (after || !page.canSend)) setSent([]);
       const next = mergePage(held.current, page);
@@ -76,7 +77,7 @@ export function Chat({ side, jobId }: { side: JobSide; jobId: string }) {
       held.current = next;
       return next;
     },
-    [side, jobId, getAccessToken],
+    [side, jobId, offerId, getAccessToken],
   );
   const { state, refresh, reload } = useLiveData(load, (t) => (t.canSend ? CHAT_POLL_MS : CHAT_CLOSED_POLL_MS), { signals: jobId });
 
@@ -92,7 +93,7 @@ export function Chat({ side, jobId }: { side: JobSide; jobId: string }) {
     setSending(true);
     setError(undefined);
     try {
-      const message = await messagesApi.send(side, jobId, body, getAccessToken());
+      const message = offerId ? await offersApi.send(jobId, offerId, body, getAccessToken()) : await messagesApi.send(side, jobId, body, getAccessToken());
       follow.current = true;
       setSent((was) => [...was, message]);
       setDraft("");
@@ -154,7 +155,7 @@ export function Chat({ side, jobId }: { side: JobSide; jobId: string }) {
 
   return frame(
     <>
-      <AppText variant="xs" tone="textMuted">{`About this job, between you and the ${other}.`}</AppText>
+      <AppText variant="xs" tone="textMuted">{offerId ? "About your job, between you and a handyman who offered. You haven’t chosen anyone yet." : `About this job, between you and the ${other}.`}</AppText>
       {state.stale ? <StaleNote onRetry={refresh} /> : null}
       {messages.length === 0 ? (
         <AppText tone="textMuted">{canSend ? "No messages yet. Say hello, or sort out the details of the visit." : "There are no messages for this job."}</AppText>

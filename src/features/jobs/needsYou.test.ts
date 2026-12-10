@@ -41,3 +41,20 @@ describe("badge wording", () => {
     expect(badgeText(100)).toBe("99+");
   });
 });
+
+describe("offers to review", () => {
+  const open = (offerCount?: number | null) => ({ actions: ["EDIT", "CANCEL"] as CustomerAction[], unreadMessages: 0, status: "OPEN" as const, offerCount });
+
+  it("an open job with offers needs the customer; with none, or no count, it doesn't", () => {
+    expect(waitsOnCustomer(open(2))).toBe(true);
+    expect(needsCustomer(open(1))).toBe(true);
+    expect(needsCustomer(open(0))).toBe(false);
+    expect(needsCustomer(open())).toBe(false);
+    expect(needsCustomer(open(null))).toBe(false);
+  });
+
+  it("only while open, and the badge counts the job once", () => {
+    expect(waitsOnCustomer({ actions: [], status: "CANCELLED", offerCount: 2 })).toBe(false);
+    expect(jobsNeedingYou([{ ...open(3), unreadMessages: 4 }, open(0)])).toBe(1);
+  });
+});

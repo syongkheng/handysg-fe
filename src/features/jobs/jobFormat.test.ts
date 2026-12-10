@@ -416,3 +416,23 @@ describe("formatExpiry", () => {
     expect(expiryLine("2026-12-09T18:00:00.000+08:00", now)).toBe("No one has accepted yet. We’ll cancel it automatically today at 6pm if no one does.");
   });
 });
+
+describe("open job with offers", () => {
+  const open = (offerCount?: number | null) => jobStatusPill({ status: "OPEN", trade: "PLUMBER", visitStatus: "NONE", cancellation: null, offerCount });
+  it("the customer's pill says how many offers wait, instead of the waiting text", () => {
+    expect(open(3)).toMatchObject({ label: "3 offers", tone: "warning" });
+    expect(open(1).label).toBe("1 offer");
+  });
+  it("no offers, no count (flag off) or the handyman's side: as before", () => {
+    expect(open(0).label).toBe("Finding a plumber");
+    expect(open().label).toBe("Finding a plumber");
+    expect(open(null).label).toBe("Finding a plumber");
+    expect(jobStatusPill({ status: "OPEN", trade: "PLUMBER", visitStatus: "NONE", cancellation: null, offerCount: 3 }, "HANDYMAN").label).toBe("Open");
+  });
+  it("the waiting line follows", () => {
+    const w = (offerCount?: number) => jobWaitingFor({ status: "OPEN", trade: "PLUMBER", visitStatus: "NONE", offerCount });
+    expect(w(2)).toBe("Waiting for you to choose from 2 offers");
+    expect(w(0)).toBe("Waiting for handymen to offer");
+    expect(w()).toBe("Waiting for a plumber to accept");
+  });
+});

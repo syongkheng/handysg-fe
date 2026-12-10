@@ -3,10 +3,13 @@ import type { CustomerJob } from "@/api/jobs";
 import { AppText, Button, Icon } from "@/components";
 import { radius, size, space, useTheme } from "@/theme";
 import { formatFee, jobWaitingFor, tradeName } from "./jobFormat";
+import { offerCountText, offersOn } from "@/features/offers/offerText";
 import { waitsOnCustomer } from "./needsYou";
 
+type StepJob = Pick<CustomerJob, "status" | "trade" | "visitStatus" | "actions" | "quote"> & Partial<Pick<CustomerJob, "offerCount">>;
+
 /** The part of the page the card's button brings into view. */
-export type NextStepTarget = "quote" | "done" | "time";
+export type NextStepTarget = "quote" | "done" | "time" | "offers";
 
 export interface NextStep {
   title: string;
@@ -20,7 +23,7 @@ export interface NextStep {
  * `actions` (the server decides them, `needsYou` reads them) and its status; it decides nothing.
  * Wording follows `jobWaitingFor`, with the timeline keeping the progress and this the action.
  */
-export function nextStep(job: Pick<CustomerJob, "status" | "trade" | "visitStatus" | "actions" | "quote">): NextStep {
+export function nextStep(job: StepJob): NextStep {
   const trade = tradeName(job.trade).toLowerCase();
   const { visitStatus, actions } = job;
   const pending = job.quote?.status === "PENDING" ? job.quote : null;
@@ -38,8 +41,16 @@ export function nextStep(job: Pick<CustomerJob, "status" | "trade" | "visitStatu
   // Where no answer is due, the Timeline's own line, so the two never disagree.
   const waiting = jobWaitingFor(job) ?? "";
   switch (job.status) {
-    case "OPEN":
+    case "OPEN": {
+      // Offers on: handymen offer and the customer chooses (no one accepts by themselves).
+      if (offersOn(job)) {
+        const n = job.offerCount as number;
+        return n > 0
+          ? { title: `${offerCountText(n)} to review`, body: "Look them over, message anyone you like, then choose one. The job is only locked to a handyman once you choose.", action: { label: "Review offers", target: "offers" } }
+          : { title: "Waiting for offers", body: `${tradeName(job.trade)}s who can see your job can offer to do it. There’s nothing to do yet. You choose who does it.` };
+      }
       return { title: `Waiting for a ${trade}`, body: "There’s nothing to do yet. Once one accepts, the job is locked to them and they send you a quote." };
+    }
     case "ACCEPTED":
       if (visitStatus === "ON_THE_WAY") return { title: `Your ${trade} is on the way`, body: "They’ll send a quote when they’ve seen the job. You approve it before any work starts." };
       if (visitStatus === "ARRIVED") return { title: `Your ${trade} has arrived`, body: "They’re looking at the job. Next, they send you a quote to approve." };
@@ -62,7 +73,7 @@ export function nextStep(job: Pick<CustomerJob, "status" | "trade" | "visitStatu
 }
 
 /** The card at the top of the customer's job page: one thing to do (one button at most), else a plain line on what happens next. */
-export function NextStepCard({ job, onGo }: { job: Pick<CustomerJob, "status" | "trade" | "visitStatus" | "actions" | "quote">; onGo: (target: NextStepTarget) => void }) {
+export function NextStepCard({ job, onGo }: { job: StepJob; onGo: (target: NextStepTarget) => void }) {
   const { color } = useTheme();
   const step = nextStep(job);
   const mustAct = waitsOnCustomer(job) && !!step.action;
