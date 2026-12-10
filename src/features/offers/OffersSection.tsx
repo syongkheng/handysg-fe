@@ -90,6 +90,7 @@ export function OffersSection({
             offer={o}
             trade={job.trade}
             busy={busy === o.id}
+            disabled={!!busy}
             onMessage={() => open({ pathname: "/job/[id]/offers/[offerId]", params: { id: job.id, offerId: o.id } })}
             onChoose={() => setChoosing(o)}
             onDecline={() => setDeclining(o)}

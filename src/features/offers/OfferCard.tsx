@@ -14,13 +14,17 @@ export function OfferCard({
   offer,
   trade,
   busy,
+  disabled = busy,
   onMessage,
   onChoose,
   onDecline,
 }: {
   offer: CustomerOffer;
   trade: TradeId;
+  /** This offer's answer is being sent: a spinner here. */
   busy: boolean;
+  /** Any offer's answer is being sent: nothing can be pressed. */
+  disabled?: boolean;
   onMessage: () => void;
   onChoose: () => void;
   onDecline: () => void;
@@ -64,7 +68,7 @@ export function OfferCard({
       <AppText weight={600} tone={offer.quote ? "text" : "textMuted"}>
         {offerQuoteLine(offer.quote)}
       </AppText>
-      <Button label={`Choose ${h.username}`} onPress={onChoose} disabled={busy} loading={busy} />
+      <Button label={`Choose ${h.username}`} onPress={onChoose} disabled={disabled} loading={busy} />
       <View style={{ flexDirection: "row", gap: space[3], alignItems: "center" }}>
         <View style={{ flex: 1 }}>
           <Button
@@ -73,11 +77,11 @@ export function OfferCard({
             variant="secondary"
             height="compact"
             onPress={onMessage}
-            disabled={busy}
+            disabled={disabled}
           />
         </View>
         <View style={{ flex: 1 }}>
-          <Button label="Decline" accessibilityLabel={`Decline ${h.username}`} variant="warning" height="compact" onPress={onDecline} disabled={busy} />
+          <Button label="Decline" accessibilityLabel={`Decline ${h.username}`} variant="warning" height="compact" onPress={onDecline} disabled={disabled} />
         </View>
       </View>
       {unread > 0 ? <StatusPill label={`${unread} new ${unread === 1 ? "message" : "messages"}`} tone="warning" icon="message" /> : null}

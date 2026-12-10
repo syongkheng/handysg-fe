@@ -101,12 +101,13 @@ describe("choosing", () => {
     ["quote_changed", /changed their quote.*nothing was chosen/],
     ["handyman_too_busy", /can’t take the job right now\. Choose another/],
     ["offer_unavailable", /can’t take the job right now\. Choose another/],
-  ])("409 %s: says so, refreshes, chooses nothing", async (code, text) => {
+  ])("409 %s: says so, titles it 'Nothing was chosen', refreshes, chooses nothing", async (code, text) => {
     api.choose.mockRejectedValue(new ApiError(409, code, "raw"));
     await show([offer()]);
     await fireEvent.press(screen.getByRole("button", { name: "Choose sam_the_plumber" }));
     await confirm("Yes, choose");
     expect(await screen.findByText(text)).toBeOnTheScreen();
+    expect(screen.getByText("Nothing was chosen")).toBeOnTheScreen();
     await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
     expect(onChosen).not.toHaveBeenCalled();
     expect(onChanged).toHaveBeenCalled();
@@ -137,5 +138,30 @@ describe("declining", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Decline sam_the_plumber" }));
     await fireEvent.press(screen.getByRole("button", { name: "Keep offer" }));
     expect(api.decline).not.toHaveBeenCalled();
+  });
+});
+
+describe("while an answer is in flight", () => {
+  it("disables every card's buttons, with the spinner only on the one answered", async () => {
+    let finish: (j: ReturnType<typeof customerJob>) => void = () => {};
+    api.choose.mockReturnValue(new Promise((r) => (finish = r)));
+    await show([offer(), offer({ id: "Of000002" }, { username: "ali_electric" })]);
+    await fireEvent.press(screen.getByRole("button", { name: "Choose sam_the_plumber" }));
+    await confirm("Yes, choose");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Choose ali_electric" })).toBeDisabled());
+    expect(screen.getByRole("button", { name: "Decline ali_electric" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Message ali_electric" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Choose sam_the_plumber" })).toHaveProp("accessibilityState", expect.objectContaining({ busy: true }));
+    expect(screen.getByRole("button", { name: "Choose ali_electric" })).not.toHaveProp("accessibilityState", expect.objectContaining({ busy: true }));
+    finish(customerJob({ status: "ACCEPTED" }));
+  });
+
+  it("a decline that finds the offer gone (404) says so and reloads", async () => {
+    api.decline.mockRejectedValue(new ApiError(404, "entity_not_found", "That offer is gone."));
+    await show([offer()]);
+    await fireEvent.press(screen.getByRole("button", { name: "Decline sam_the_plumber" }));
+    await confirm("Yes, decline");
+    expect(await screen.findByText("That offer is gone.")).toBeOnTheScreen();
+    expect(mockRefresh).toHaveBeenCalled();
   });
 });

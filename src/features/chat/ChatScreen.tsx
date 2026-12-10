@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { ApiError } from "@/api/ApiError";
@@ -59,6 +60,7 @@ export function ChatFrame({
 /** One job's messages between the customer and the handyman. Mount it keyed by job (and offer). */
 export function Chat({ side, jobId, offerId }: { side: JobSide; jobId: string; /** The customer's chat with one offeror, before anyone is chosen. */ offerId?: string }) {
   const { getAccessToken } = useSessionActions();
+  const router = useRouter();
   const other = side === "HANDYMAN" ? "customer" : "handyman";
   const held = useRef<Thread | undefined>(undefined);
   /** Something new to show: go to the end once it has been laid out. */
@@ -125,11 +127,24 @@ export function Chat({ side, jobId, offerId }: { side: JobSide; jobId: string; /
     </ChatFrame>
   );
 
+  // A message notice from before anyone was chosen points at the job chat, which has nothing: the offers are on the job page.
+  const seeOffers = side === "CUSTOMER" && !offerId;
+  const offersNote = (
+    <>
+      <Notice tone="info" title="No messages here">
+        If a handyman offered on your job, their messages are with their offer on the job page.
+      </Notice>
+      <Button label="See your offers" onPress={() => router.replace({ pathname: "/job/[id]", params: { id: jobId, to: "offers" } })} />
+    </>
+  );
+
   if (state.status === "loading") return frame(<AppText tone="textMuted">Loading your messages…</AppText>);
   if (state.status === "error") {
     const status = state.error instanceof ApiError ? state.error.httpStatus : 0;
     return frame(
-      status === 404 || status === 400 || status === 403 ? (
+      seeOffers && status === 404 ? (
+        offersNote
+      ) : status === 404 || status === 400 || status === 403 ? (
         <Notice tone="info" title="Messages not available">
           {status === 403 ? authErrorMessage(state.error) : "You can no longer see the messages for this job."}
         </Notice>
@@ -151,6 +166,7 @@ export function Chat({ side, jobId, offerId }: { side: JobSide; jobId: string; /
 
   const { canSend } = state.data;
   const messages = withSent(state.data, sent);
+  if (seeOffers && !canSend && state.data.messages.length === 0 && sent.length === 0) return frame(offersNote);
   const closed = error ? <Notice title="Message not sent">{error}</Notice> : null;
 
   return frame(

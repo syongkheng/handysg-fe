@@ -121,8 +121,8 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
     }, [getAccessToken]),
   );
 
-  // Adjusted while rendering, so an editor for a job that can't be edited is never shown.
-  if (editing && state.status === "done" && !state.data.actions.includes("EDIT")) {
+  // Adjusted while rendering, so an editor for a job that can't be edited (or that offers now block) is never shown.
+  if (editing && state.status === "done" && (!state.data.actions.includes("EDIT") || (state.data.status === "OPEN" && (state.data.offerCount ?? 0) > 0))) {
     setEditing(undefined);
     setEditClosed(true);
   }

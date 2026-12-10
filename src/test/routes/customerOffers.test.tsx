@@ -5,6 +5,7 @@ import { renderRouter } from "expo-router/testing-library";
 import { ApiError } from "@/api/ApiError";
 import { authApi } from "@/api/auth";
 import { jobsApi } from "@/api/jobs";
+import { notificationsApi } from "@/api/notifications";
 import { messagesApi } from "@/api/messages";
 import { offersApi, type CustomerOffer } from "@/api/offers";
 import { tokenStore } from "@/auth/tokenStore";
@@ -170,5 +171,51 @@ describe("opened from an offer notice", () => {
     jobs.get.mockResolvedValue(customerJob({ offerCount: 1 }));
     await renderRouter(appRoutes, { initialUrl: "/job/Jb12abCD?to=offers" });
     expect(await screen.findByText("sam_the_plumber")).toBeOnTheScreen();
+  });
+});
+
+describe("a message notice from before anyone was chosen", () => {
+  const messageNotice = { kind: "JOB" as const, id: "Nt000001", type: "MESSAGE" as const, jobId: "Jb12abCD", trade: "PLUMBER" as const, side: "CUSTOMER" as const, by: "HANDYMAN" as const, reasonCode: null, at: "2026-12-10T10:00:00+08:00", read: false };
+
+  it("opens the empty job chat, which points to the offers and goes there", async () => {
+    (notificationsApi.list as jest.Mock).mockResolvedValue({ unread: 1, items: [messageNotice] });
+    chat.list.mockResolvedValue({ canSend: false, replace: true, messages: [] });
+    jobs.get.mockResolvedValue(customerJob({ offerCount: 1 }));
+    await renderRouter(appRoutes, { initialUrl: "/notifications" });
+    await fireEvent.press(await screen.findByText("New message from your plumber"));
+    await fireEvent.press(await screen.findByRole("button", { name: "See your offers" }));
+    expect(await screen.findByText("sam_the_plumber")).toBeOnTheScreen();
+    expect(offers.list).toHaveBeenCalled();
+  });
+
+  it("an assigned job's chat with messages is untouched", async () => {
+    chat.list.mockResolvedValue({ canSend: false, replace: true, messages: [{ id: "Ms000001", mine: false, body: "Done", at: "2026-12-10T10:00:00+08:00" }] });
+    await renderRouter(appRoutes, { initialUrl: "/job/Jb12abCD/messages" });
+    expect(await screen.findByText("Done")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "See your offers" })).toBeNull();
+  });
+
+  it("a 404 from the job chat gets the same way out", async () => {
+    chat.list.mockRejectedValue(new ApiError(404, "entity_not_found", "gone"));
+    jobs.get.mockResolvedValue(customerJob({ offerCount: 1 }));
+    await renderRouter(appRoutes, { initialUrl: "/job/Jb12abCD/messages" });
+    expect(await screen.findByRole("button", { name: "See your offers" })).toBeOnTheScreen();
+  });
+});
+
+describe("editing closes when offers arrive", () => {
+  it("closes an open editor and says the job changed", async () => {
+    jobs.get.mockResolvedValueOnce(customerJob({ offerCount: 0 })).mockResolvedValue(customerJob({ offerCount: 1 }));
+    jobs.options.mockResolvedValue({ callOutFeeCents: 100, currency: "SGD", timeSlots: [], dates: [], descriptionMin: 1, descriptionMax: 1000, maxPhotos: 3, photoMaxBytes: 1, urgentExpiryHours: 24, sameDayLeadMinutes: 60 });
+    await renderRouter(appRoutes, { initialUrl: "/job/Jb12abCD" });
+    await fireEvent.press(await screen.findByLabelText("Edit the problem"));
+    await screen.findByLabelText("Describe the problem");
+    // The live signal / poll brings the new count.
+    const { act } = jest.requireActual("@testing-library/react-native");
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10_000);
+    });
+    expect(await screen.findByText("The job changed")).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Describe the problem")).toBeNull();
   });
 });
