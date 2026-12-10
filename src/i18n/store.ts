@@ -55,8 +55,14 @@ export async function initLanguage(): Promise<void> {
   apply(isLanguagePreference(saved) ? saved : "system");
 }
 
+/** When the app returns to the foreground: a phone that changed language is followed again, if the user follows the phone. */
+export function refreshSystemLanguage(): void {
+  if (preference === "system") apply("system");
+}
+
 /** Test helper: back to English with nothing saved. */
 export function resetLanguage(): void {
+  languageStorage.set("system").catch(() => {});
   preference = "system";
   current = DEFAULT_LOCALE;
   listeners.forEach((l) => l());
@@ -81,6 +87,11 @@ export interface I18n {
 }
 
 /** Re-renders the component when the language changes; returns t, tn and formatters for it. */
+/** Just the language in use, for components that only need the code. */
+export function useLocale(): LocaleCode {
+  return useSyncExternalStore(subscribe, getLocale, getLocale);
+}
+
 export function useT(): I18n {
   const locale = useSyncExternalStore(subscribe, getLocale, getLocale);
   const pref = useSyncExternalStore(subscribe, getPreference, getPreference);

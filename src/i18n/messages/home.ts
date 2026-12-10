@@ -75,7 +75,7 @@ export const home = defineMessages({
     "home.addressChangeHint": "Tukar alamat perkhidmatan anda",
     "home.addressAddText": "Tambah alamat anda",
     "home.tileHint": "Tempah {trade}",
-    "home.tripsTitle": "Tempahan",
+    "home.tripsTitle": "Kerja",
     "home.active": "Aktif",
     "home.past": "Lepas",
     "home.noJobsTitle": "Belum ada kerja",

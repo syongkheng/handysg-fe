@@ -56,7 +56,7 @@ export const jobs = defineMessages({
     "jobs.cantUpdate": "无法更新工单",
     "jobs.cantCarryOn": "您的{trade}目前无法继续",
     "jobs.stuckHelp": "如果工单卡住了，请使用下方的“报告问题”，让HandySG工作人员协助。",
-    "jobs.yourHandyman": "您的维修师傅",
+    "jobs.yourHandyman": "您的师傅",
     "jobs.messageTrade": "给您的{trade}发消息",
     "jobs.readMessages": "查看您的消息",
     "jobs.details": "工单详情",

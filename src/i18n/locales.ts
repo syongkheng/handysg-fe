@@ -29,7 +29,8 @@ export const isLanguagePreference = (v: unknown): v is LanguagePreference => v =
 export interface DeviceLocale {
   languageCode: string | null;
   languageTag?: string;
-  scriptCode?: string | null;
+  /** expo-localization 58 names the script `languageScriptCode` ("Hans", "Hant"). */
+  languageScriptCode?: string | null;
 }
 
 /**
@@ -40,7 +41,7 @@ export function detectLocale(device: readonly DeviceLocale[]): LocaleCode {
   for (const d of device) {
     const code = d.languageCode?.toLowerCase();
     if (!code || !isLocaleCode(code)) continue;
-    const hant = d.scriptCode === "Hant" || /-Hant\b|-(TW|HK|MO)\b/i.test(d.languageTag ?? "");
+    const hant = d.languageScriptCode === "Hant" || /-Hant\b|-(TW|HK|MO)\b/i.test(d.languageTag ?? "");
     if (code === "zh" && hant) continue;
     return code;
   }

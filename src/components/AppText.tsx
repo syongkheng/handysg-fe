@@ -1,5 +1,5 @@
 import { Text, type TextProps } from "react-native";
-import { useT } from "@/i18n";
+import { localeInfo, useLocale } from "@/i18n";
 import { fontFamily, text, useTheme, type FontWeight, type ThemeColors } from "@/theme";
 
 export type TextVariant = keyof typeof text;
@@ -19,7 +19,7 @@ export interface AppTextProps extends TextProps {
 export function AppText({ variant = "base", weight, tone = "text", overline = false, style, ...rest }: AppTextProps) {
   const { color } = useTheme();
   // Redraws on a language change, and gives tall scripts (Tamil) extra line height so lines are not clipped.
-  const { lineHeightScale } = useT();
+  const { lineHeightScale } = localeInfo(useLocale());
   const step = text[overline ? "xs" : variant];
   const w = weight ?? (overline ? 600 : (step.fontWeight as FontWeight));
 

@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, View } from "react-native";
 import type { JobOptions, JobUrgency, TimeSlot } from "@/api/jobs";
 import { AppText, Card } from "@/components";
-import { HOLIDAY_NOTE, publicHoliday } from "@/features/booking/holidays";
+import { holidayNote, publicHoliday } from "@/features/booking/holidays";
 import { OptionCard } from "@/features/account/OptionCard";
 import { useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
@@ -108,7 +108,7 @@ export function WhenPicker({
 
           <View style={{ gap: space[2] }}>
             <AppText variant="xs" overline tone="textMuted">
-              Time
+              {t("book.timeOverline")}
             </AppText>
             <View accessibilityRole="radiogroup" accessibilityLabel={t("book.time")} style={{ flexDirection: "row", gap: space[2] }}>
               {options.timeSlots.map((s) => {
@@ -138,7 +138,7 @@ export function WhenPicker({
             ) : null}
             {dayHoliday ? (
               <AppText variant="xs" tone="textMuted">
-                {HOLIDAY_NOTE}
+                {holidayNote()}
               </AppText>
             ) : null}
           </View>
@@ -151,7 +151,7 @@ export function WhenPicker({
           <AppText variant="xs" tone="textMuted">{t("book.anyApproved", { trade: tradeName })}</AppText>
           {publicHoliday(sgDate(0)) ? (
             <AppText variant="xs" tone="textMuted">
-              {HOLIDAY_NOTE}
+              {holidayNote()}
             </AppText>
           ) : null}
         </View>

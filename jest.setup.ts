@@ -30,7 +30,7 @@ jest.mock("@/i18n/languageStorage", () => {
   };
 });
 jest.mock("expo-localization", () => ({
-  getLocales: jest.fn(() => [{ languageCode: "en", languageTag: "en-SG", scriptCode: null }]),
+  getLocales: jest.fn(() => [{ languageCode: "en", languageTag: "en-SG", languageScriptCode: null }]),
 }));
 
 // The Work tab shows the handyman's standby setting: off with no districts, unless a test says otherwise.

@@ -19,7 +19,7 @@ export function defineMessages<const E extends Record<string, Msg>>(m: {
 
 /** The names inside `{...}` in a message (the `one` form for a plural, without `count`). */
 export type Placeholders<S> = S extends string
-  ? S extends `${infer _A}{${infer P}}${infer R}`
+  ? S extends `${string}{${infer P}}${infer R}`
     ? P | Placeholders<R>
     : never
   : S extends { readonly one: infer O }

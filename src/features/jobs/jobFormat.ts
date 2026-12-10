@@ -21,7 +21,12 @@ const SG_OFFSET_MS = 8 * 60 * 60 * 1000;
 const month = (i: number) => t(`job.date.month.${i + 1}` as "job.date.month.1");
 const weekday = (i: number) => t(`job.date.weekday.${i}` as "job.date.weekday.0");
 /** The clock in the language's own pattern: "1:05pm", "下午1:05". Hours are 12-hour, as the app has always shown them. */
-const clock = (hour: number, mi: string) => t(hour < 12 ? "job.date.timeAm" : "job.date.timePm", { h: hour % 12 === 0 ? 12 : hour % 12, mm: mi });
+const clock = (hour: number, mi: string) => t(clockKey(hour), { h: hour % 12 === 0 ? 12 : hour % 12, mm: mi });
+/** Which pattern: 12 noon and 12 midnight have their own words in Chinese and Malay. */
+const clockKey = (hour: number) =>
+  hour === 12 ? "job.date.timeNoon" : hour === 0 ? "job.date.timeMidnight" : hour < 12 ? "job.date.timeAm" : "job.date.timePm";
+const clockKeyShort = (hour: number) =>
+  hour === 12 ? "job.date.timeNoonShort" : hour === 0 ? "job.date.timeMidnightShort" : hour < 12 ? "job.date.timeAmShort" : "job.date.timePmShort";
 
 /** Singapore's calendar date as "YYYY-MM-DD", `days` from today. Singapore has no daylight saving. */
 export function sgDate(days = 0, now: Date = new Date()): string {
@@ -294,7 +299,7 @@ export function formatExpiry(iso: string, now: Date = new Date()): string {
   const [, , , , h, mi] = m;
   const hour = Number(h);
   const h12 = hour % 12 === 0 ? 12 : hour % 12;
-  const time = mi === "00" ? t(hour < 12 ? "job.date.timeAmShort" : "job.date.timePmShort", { h: h12 }) : t(hour < 12 ? "job.date.timeAm" : "job.date.timePm", { h: h12, mm: mi });
+  const time = mi === "00" ? t(clockKeyShort(hour), { h: h12 }) : t(clockKey(hour), { h: h12, mm: mi });
   const date = iso.slice(0, 10);
   const day = date === sgDate(0, now) ? t("job.date.todayLower") : date === sgDate(1, now) ? t("job.date.tomorrowLower") : dayLabel(date, now);
   return t("job.date.dayAt", { day, time });

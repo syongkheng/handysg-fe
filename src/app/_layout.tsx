@@ -1,3 +1,4 @@
+import { AppState } from "react-native";
 import { useFonts } from "expo-font";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -9,7 +10,7 @@ import { SessionProvider, useSession } from "@/auth/SessionProvider";
 import { EventBanner } from "@/features/events/EventBanner";
 import { EventsProvider } from "@/features/events/EventsProvider";
 import { LaunchPage } from "@/hooks/useGoBack";
-import { initLanguage } from "@/i18n";
+import { initLanguage, refreshSystemLanguage } from "@/i18n";
 import { fontAssets, ThemeProvider, useTheme, WebKeyboard } from "@/theme";
 
 // Whatever URL the app opens at, the tabs sit underneath, so modals like log-in always have something to close back to.
@@ -24,6 +25,11 @@ export default function RootLayout() {
   const [languageReady, setLanguageReady] = useState(false);
   useEffect(() => {
     initLanguage().finally(() => setLanguageReady(true));
+    // Following the phone: pick up a changed phone language when the app comes back.
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") refreshSystemLanguage();
+    });
+    return () => sub.remove();
   }, []);
 
   useEffect(() => {

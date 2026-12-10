@@ -66,6 +66,10 @@ export const book = defineMessages({
     "book.anyApproved": "Any approved {trade} can accept it right away.",
     "book.addressLabel": "Address",
     "book.addAnother": "Add another address",
+    "book.serviceAddress": "Service address",
+    "book.timeOverline": "Time",
+    "book.callOutFee": "Call-out fee",
+    "book.repairNote": "Repair cost is quoted by the {trade}. You approve it before any work starts. You pay them directly, not in the app.",
     "book.urgentLine": "Urgent: sent to nearby handymen now. {rest}",
   },
   zh: {
@@ -132,6 +136,10 @@ export const book = defineMessages({
     "book.anyApproved": "任何已获批准的{trade}都可立即接单。",
     "book.addressLabel": "地址",
     "book.addAnother": "添加其他地址",
+    "book.serviceAddress": "服务地址",
+    "book.timeOverline": "时间",
+    "book.callOutFee": "上门费",
+    "book.repairNote": "维修费用由{trade}报价，开工前由您确认。请直接付给对方，而不是在应用内付款。",
     "book.urgentLine": "紧急：立即发送给附近的师傅。{rest}",
   },
   ms: {
@@ -198,6 +206,10 @@ export const book = defineMessages({
     "book.anyApproved": "Mana-mana {trade} yang diluluskan boleh menerimanya dengan segera.",
     "book.addressLabel": "Alamat",
     "book.addAnother": "Tambah alamat lain",
+    "book.serviceAddress": "Alamat perkhidmatan",
+    "book.timeOverline": "Masa",
+    "book.callOutFee": "Yuran panggilan",
+    "book.repairNote": "Kos pembaikan disebut harga oleh {trade}. Anda meluluskannya sebelum kerja bermula. Anda membayar mereka terus, bukan dalam aplikasi.",
     "book.urgentLine": "Segera: dihantar kepada tukang berdekatan sekarang. {rest}",
   },
   ta: {
@@ -264,6 +276,10 @@ export const book = defineMessages({
     "book.anyApproved": "அங்கீகரிக்கப்பட்ட எந்த {trade} உம் உடனே இதை ஏற்கலாம்.",
     "book.addressLabel": "முகவரி",
     "book.addAnother": "மற்றொரு முகவரியைச் சேர்க்கவும்",
+    "book.serviceAddress": "சேவை முகவரி",
+    "book.timeOverline": "நேரம்",
+    "book.callOutFee": "வருகைக் கட்டணம்",
+    "book.repairNote": "பழுதுபார்ப்புச் செலவை {trade} விலைப்புள்ளியாகக் கூறுவார். வேலை தொடங்கும் முன் நீங்கள் அதை அங்கீகரிப்பீர்கள். செயலியில் அல்ல, அவருக்கு நேரடியாகச் செலுத்துங்கள்.",
     "book.urgentLine": "அவசரம்: அருகிலுள்ள பணியாளர்களுக்கு இப்போதே அனுப்பப்படும். {rest}",
   },
 });

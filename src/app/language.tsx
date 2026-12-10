@@ -3,22 +3,22 @@ import { AppBar, AppText, Screen } from "@/components";
 import { Icon } from "@/components/Icon";
 import { LANGUAGES } from "@/features/settings/languages";
 import { SettingsGroup } from "@/features/settings/SettingsGroup";
-import { localeInfo, setLanguage, useT } from "@/i18n";
+import { localeInfo, setLanguage, useT, type LanguagePreference } from "@/i18n";
 import { size, space, useTheme } from "@/theme";
 
 /** Language picker, opened from Profile: each language in its own script, applied at once. Non-English ones are drafts and say so. */
 export default function LanguageScreen() {
   const { color } = useTheme();
-  const { t, locale } = useT();
-  // The tick follows the language in use, so a phone-following start shows the language it resolved to.
-  const options = LANGUAGES.map((l) => ({ value: l.code, label: l.label }));
+  const { t, locale, preference } = useT();
+  // The tick follows the choice made: "Same as my phone" while following the phone, else the language picked.
+  const options: { value: LanguagePreference; label: string }[] = [{ value: "system", label: t("settings.sameAsPhone") }, ...LANGUAGES.map((l) => ({ value: l.code, label: l.label }))];
   const draft = !localeInfo(locale).reviewed;
   return (
     <Screen header={<AppBar title={t("settings.language")} parent={t("nav.profile")} fallbackHref="/profile" />}>
       <View accessibilityRole="radiogroup" accessibilityLabel={t("settings.language")}>
         <SettingsGroup title={t("settings.appLanguage")}>
           {options.map((o) => {
-            const selected = o.value === locale;
+            const selected = o.value === preference;
             return (
               <Pressable
                 key={o.value}

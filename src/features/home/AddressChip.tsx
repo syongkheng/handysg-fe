@@ -34,7 +34,7 @@ export function AddressChip({ address, onPress }: { address?: string; onPress: (
       <Icon name="pin" size={size.iconSm} color={color.textMuted} />
       <View style={{ flex: 1 }}>
         <AppText variant="xs" tone="textMuted">
-          Service address
+          {t("book.serviceAddress")}
         </AppText>
         <AppText variant="sm" weight={500} numberOfLines={1}>
           {address ?? t("home.addressAddText")}

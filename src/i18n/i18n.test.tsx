@@ -5,7 +5,7 @@ import { translate, translatePlural, pluralCategory } from "./core";
 import { formatMoney, formatNumber } from "./format";
 import { detectLocale, LOCALES } from "./locales";
 import { catalogs } from "./messages";
-import { getLocale, getPreference, initLanguage, resetLanguage, setLanguage, t, tn, useT } from "./store";
+import { getLocale, getPreference, initLanguage, refreshSystemLanguage, resetLanguage, setLanguage, t, tn, useT } from "./store";
 import { languageStorage } from "./languageStorage";
 
 afterEach(() => resetLanguage());
@@ -25,14 +25,14 @@ describe("plural categories", () => {
 describe("detectLocale", () => {
   it("takes the first supported language the phone prefers", () => {
     expect(detectLocale([{ languageCode: "fr" }, { languageCode: "ms", languageTag: "ms-SG" }, { languageCode: "ta" }])).toBe("ms");
-    expect(detectLocale([{ languageCode: "zh", languageTag: "zh-Hans-SG", scriptCode: "Hans" }])).toBe("zh");
+    expect(detectLocale([{ languageCode: "zh", languageTag: "zh-Hans-SG", languageScriptCode: "Hans" }])).toBe("zh");
     expect(detectLocale([{ languageCode: "ta", languageTag: "ta-SG" }])).toBe("ta");
   });
   it("falls back to English for anything else, and skips Traditional Chinese", () => {
     expect(detectLocale([])).toBe("en");
     expect(detectLocale([{ languageCode: "de" }])).toBe("en");
     expect(detectLocale([{ languageCode: null }])).toBe("en");
-    expect(detectLocale([{ languageCode: "zh", languageTag: "zh-Hant-TW", scriptCode: "Hant" }])).toBe("en");
+    expect(detectLocale([{ languageCode: "zh", languageTag: "zh-Hant-TW", languageScriptCode: "Hant" }])).toBe("en");
     expect(detectLocale([{ languageCode: "zh", languageTag: "zh-HK" }, { languageCode: "ms" }])).toBe("ms");
   });
 });
@@ -143,5 +143,28 @@ describe("number and money formats", () => {
   it("is read through t helpers", () => {
     setLanguage("ta");
     expect(t("common.done")).toBe("முடிந்தது");
+  });
+});
+
+describe("following the phone", () => {
+  it("picks up a changed phone language on return, only while following the phone", async () => {
+    await initLanguage();
+    expect(getLocale()).toBe("en");
+    (getLocales as jest.Mock).mockReturnValueOnce([{ languageCode: "ms", languageTag: "ms-SG" }]);
+    refreshSystemLanguage();
+    expect(getLocale()).toBe("ms");
+    setLanguage("ta");
+    (getLocales as jest.Mock).mockReturnValueOnce([{ languageCode: "zh", languageTag: "zh-Hans-SG" }]);
+    refreshSystemLanguage();
+    expect(getLocale()).toBe("ta");
+  });
+  it("forgets a saved choice on reset", async () => {
+    setLanguage("zh");
+    resetLanguage();
+    expect(await languageStorage.get()).toBe("system");
+  });
+  it("reads the script from languageScriptCode", () => {
+    expect(detectLocale([{ languageCode: "zh", languageScriptCode: "Hant" }])).toBe("en");
+    expect(detectLocale([{ languageCode: "zh", languageScriptCode: "Hans" }])).toBe("zh");
   });
 });
