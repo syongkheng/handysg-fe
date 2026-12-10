@@ -3,6 +3,7 @@ import type { JobOptions, JobUrgency, TimeSlot } from "@/api/jobs";
 import { AppText, Card } from "@/components";
 import { HOLIDAY_NOTE, publicHoliday } from "@/features/booking/holidays";
 import { OptionCard } from "@/features/account/OptionCard";
+import { useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
 import { dayChip, dayLabel, sgDate } from "./jobFormat";
 
@@ -42,23 +43,24 @@ export function WhenPicker({
   /** Just the day and time rows: there's no "Urgent" to choose (proposing a new time). */
   scheduledOnly?: boolean;
 }) {
+  const { t } = useT();
   const day = options.dates.find((d) => d.date === value.date);
   const lastDay = options.dates.at(-1);
   const { urgentExpiryHours: hours, sameDayLeadMinutes: lead } = options;
-  const tooSoon = lead ? `Starts at least ${lead} minutes from now` : "Too soon to book today";
+  const tooSoon = lead ? t("book.tooSoonLead", { lead }) : t("book.tooSoon");
   const dayHoliday = day ? publicHoliday(day.date) : undefined;
 
   return (
     <View style={{ gap: space[3] }}>
       {scheduledOnly ? null : (
-        <View accessibilityRole="radiogroup" accessibilityLabel="When" style={{ flexDirection: "row", gap: space[3] }}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={t("book.reviewWhen")} style={{ flexDirection: "row", gap: space[3] }}>
           <View style={{ flex: 1 }}>
-            <OptionCard title="Urgent · now" hint="Sent to nearby handymen now" selected={value.urgency === "URGENT"} onPress={() => onChange({ urgency: "URGENT" })} fill />
+            <OptionCard title={t("book.urgentNow")} hint={t("book.urgentHint")} selected={value.urgency === "URGENT"} onPress={() => onChange({ urgency: "URGENT" })} fill />
           </View>
           <View style={{ flex: 1 }}>
             <OptionCard
-              title="Schedule"
-              hint={lastDay ? `Up to ${dayLabel(lastDay.date)}` : "Pick a day"}
+              title={t("book.schedule")}
+              hint={lastDay ? t("book.upTo", { day: dayLabel(lastDay.date) }) : t("book.pickADay")}
               selected={value.urgency === "SCHEDULED"}
               fill
               onPress={() => onChange({ urgency: "SCHEDULED", date: value.date ?? options.dates[0]?.date, timeSlot: value.timeSlot })}
@@ -78,7 +80,7 @@ export function WhenPicker({
               horizontal
               showsHorizontalScrollIndicator={false}
               accessibilityRole="radiogroup"
-              accessibilityLabel="Day"
+              accessibilityLabel={t("book.day")}
               style={framed ? { marginHorizontal: -space[4] } : undefined}
               contentContainerStyle={framed ? { paddingHorizontal: space[4] } : undefined}
             >
@@ -91,9 +93,9 @@ export function WhenPicker({
                       key={d.date}
                       label={chip.weekday}
                       sublabel={chip.day}
-                      note={publicHoliday(d.date) ? "Holiday" : undefined}
+                      note={publicHoliday(d.date) ? t("book.holiday") : undefined}
                       selected={selected}
-                      accessibilityLabel={`${dayLabel(d.date)}${chip.weekday === "Today" || chip.weekday === "Tomorrow" ? `, ${chip.day}` : ""}${publicHoliday(d.date) ? ", public holiday" : ""}`}
+                      accessibilityLabel={`${dayLabel(d.date)}${chip.weekday === t("job.date.today") || chip.weekday === t("job.date.tomorrow") ? `, ${chip.day}` : ""}${publicHoliday(d.date) ? `, ${t("book.publicHoliday")}` : ""}`}
                       // Keep the window if it's open on the new day too.
                       onPress={() => onChange({ urgency: "SCHEDULED", date: d.date, timeSlot: value.timeSlot && d.timeSlots.includes(value.timeSlot) ? value.timeSlot : undefined })}
                       minWidth={size.tapTarget * 2}
@@ -108,7 +110,7 @@ export function WhenPicker({
             <AppText variant="xs" overline tone="textMuted">
               Time
             </AppText>
-            <View accessibilityRole="radiogroup" accessibilityLabel="Time" style={{ flexDirection: "row", gap: space[2] }}>
+            <View accessibilityRole="radiogroup" accessibilityLabel={t("book.time")} style={{ flexDirection: "row", gap: space[2] }}>
               {options.timeSlots.map((s) => {
                 const open = !!day?.timeSlots.includes(s.id);
                 return (
@@ -131,7 +133,7 @@ export function WhenPicker({
               </AppText>
             ) : day && day.timeSlots.length < options.timeSlots.length ? (
               <AppText variant="xs" tone="textMuted">
-                {`${lead ? `Greyed-out times can’t be picked: each starts at least ${lead} minutes from now.` : "Times starting soon can’t be booked for today."}${scheduledOnly ? "" : " Need someone now? Choose Urgent."}`}
+                {`${lead ? t("book.greyedLead", { lead }) : t("book.soonNoBook")}${scheduledOnly ? "" : ` ${t("book.needNow")}`}`}
               </AppText>
             ) : null}
             {dayHoliday ? (
@@ -144,11 +146,9 @@ export function WhenPicker({
       ) : (
         <View style={{ gap: space[1] }}>
           <AppText variant="xs" tone="textMuted">
-            {`Urgent: sent to nearby handymen now. ${
-              hours ? `Cancelled automatically if no one accepts within ${hours === 1 ? "1 hour" : `${hours} hours`}.` : "Cancelled automatically if no one accepts in time."
-            }`}
+            {t("book.urgentLine", { rest: hours ? (hours === 1 ? t("book.autoCancel.one") : t("book.autoCancel.n", { hours })) : t("book.autoCancelNoHours") })}
           </AppText>
-          <AppText variant="xs" tone="textMuted">{`Any approved ${tradeName} can accept it right away.`}</AppText>
+          <AppText variant="xs" tone="textMuted">{t("book.anyApproved", { trade: tradeName })}</AppText>
           {publicHoliday(sgDate(0)) ? (
             <AppText variant="xs" tone="textMuted">
               {HOLIDAY_NOTE}

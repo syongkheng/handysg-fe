@@ -1,3 +1,4 @@
+import { useT } from "@/i18n";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BackHandler, Pressable, View } from "react-native";
@@ -36,6 +37,7 @@ type Step = (typeof STEPS)[number];
  * /book/locksmith. Photos are optional, chosen on the review step and sent once the job is posted.
  */
 export default function BookScreen() {
+  const { t } = useT();
   const { trade: tradeParam, again } = useLocalSearchParams<{ trade: string; again?: string }>();
   const trade = TRADES.find((t) => t.id.toLowerCase() === tradeParam?.toLowerCase());
   const session = useSession();
@@ -45,9 +47,9 @@ export default function BookScreen() {
       {trade && session.status === "signedIn" ? (
         <BookFlow trade={trade} userId={session.user.publicId} againId={again} />
       ) : (
-        <Screen keyboardInsets header={<AppBar title={trade ? `Request ${trade.withArticle}` : "Book a job"} action="close" fallbackHref="/" />} gap={space[6]}>
-          <SignedInOnly reason={trade ? `book ${trade.withArticle}` : "book a job"}>
-            <Notice title="We don’t offer that service">Go back and pick a plumber, electrician or locksmith.</Notice>
+        <Screen keyboardInsets header={<AppBar title={trade ? t("book.requestTitle", { trade: trade.withArticle }) : t("book.bookJob")} action="close" fallbackHref="/" />} gap={space[6]}>
+          <SignedInOnly reason={trade ? `book ${ENGLISH_ARTICLE[trade.id]}` : "book a job"}>
+            <Notice title={t("book.noServiceTitle")}>{t("book.noServiceBody")}</Notice>
           </SignedInOnly>
         </Screen>
       )}
@@ -61,6 +63,7 @@ function sameAddress(a: SgAddress, b: SgAddress) {
 }
 
 function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; againId?: string }) {
+  const { t } = useT();
   const router = useRouter();
   const { getAccessToken } = useSessionActions();
   const [options, setOptions] = useState<JobOptions>();
@@ -189,7 +192,7 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
       key={withStep ? step : "flow"}
       header={
         <AppBar
-          title={`Request ${trade.withArticle}`}
+          title={t("book.requestTitle", { trade: trade.withArticle })}
           action={sending ? "none" : withStep && index > 0 ? "back" : "close"}
           onBack={withStep && index > 0 ? () => goTo(STEPS[index - 1]) : close}
           step={withStep ? { current: index + 1, total: STEPS.length } : undefined}
@@ -219,8 +222,8 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
       false,
     );
   }
-  if (loadError) return frame(<Notice title="Couldn’t load the booking form">{loadError}</Notice>, undefined, false);
-  if (!options || !addresses || !draftReady) return frame(<AppText tone="textMuted">Loading…</AppText>, undefined, false);
+  if (loadError) return frame(<Notice title={t("book.cantLoadForm")}>{loadError}</Notice>, undefined, false);
+  if (!options || !addresses || !draftReady) return frame(<AppText tone="textMuted">{t("common.loading")}</AppText>, undefined, false);
 
   const tradeLower = trade.name.toLowerCase();
   const min = options.descriptionMin;
@@ -231,10 +234,10 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
   const addressId = addresses.some((a) => a.id === pickedAddressId) ? pickedAddressId : (addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id);
   const address = addresses.find((a) => a.id === addressId);
 
-  const problemError = posting.length < min ? `Pick what’s wrong, or describe it (at least ${min} characters).` : undefined;
+  const problemError = posting.length < min ? t("book.problemError", { min }) : undefined;
   const whenError =
-    whenValue.urgency === "SCHEDULED" && !whenValue.date ? "Pick a day." : whenValue.urgency === "SCHEDULED" && !whenValue.timeSlot ? "Pick a time." : undefined;
-  const whereError = !addressId ? "Add the address where you need help." : undefined;
+    whenValue.urgency === "SCHEDULED" && !whenValue.date ? t("jobs.pickDay") : whenValue.urgency === "SCHEDULED" && !whenValue.timeSlot ? t("jobs.pickTime") : undefined;
+  const whereError = !addressId ? t("book.whereError") : undefined;
   const stepError = step === "problem" ? problemError : step === "when" ? whenError : step === "where" ? whereError : undefined;
 
   function next() {
@@ -280,22 +283,22 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
     }
   }
 
-  const continueBar = <ContinueBar label="Continue" onPress={next} />;
+  const continueBar = <ContinueBar label={t("book.continue")} onPress={next} />;
   const error = tried ? stepError : undefined;
 
   switch (step) {
     case "problem":
       return frame(
         <StepTransition key="problem" direction={direction}>
-          <TradeHeader trade={trade} title="What’s wrong?">
-            {`${LICENCE_LINE[trade.id]}. Tap what fits, then add details.`}
+          <TradeHeader trade={trade} title={t("book.whatsWrong")}>
+            {t("book.tapWhatFits", { line: t(LICENCE_KEY[trade.id]) })}
           </TradeHeader>
           {prefilled ? (
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] }}>
               <AppText variant="xs" tone="textMuted" style={{ flex: 1 }}>
-                {prefilled === "draft" ? "Draft restored" : "Copied from your earlier job. You can change it."}
+                {prefilled === "draft" ? t("book.draftRestored") : t("book.copied")}
               </AppText>
-              <TextLink label="Start over" variant="sm" onPress={startOver} />
+              <TextLink label={t("book.startOver")} variant="sm" onPress={startOver} />
             </View>
           ) : null}
           <IssueTiles
@@ -306,7 +309,7 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
             }
           />
           <TextField
-            label="Describe the problem"
+            label={t("book.describe")}
             placeholder={PLACEHOLDERS[trade.id]}
             value={description}
             onChangeText={(t) => {
@@ -317,7 +320,7 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
             rows={2}
             maxLength={max}
             error={error}
-            helper={`No address or phone number, please. ${description.length}/${max}`}
+            helper={t("book.describeHelper", { length: String(description.length), max: String(max) })}
           />
         </StepTransition>,
         continueBar,
@@ -326,8 +329,8 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
     case "when":
       return frame(
         <StepTransition key="when" direction={direction}>
-          <StepHeader icon="calendar" title={`When do you need ${trade.withArticle}?`}>
-            Urgent jobs go out now. Or pick a day and time, up to a week ahead.
+          <StepHeader icon="calendar" title={t("book.whenTitle", { trade: trade.withArticle })}>
+            {t("book.whenBody")}
           </StepHeader>
           <WhenPicker options={options} value={whenValue} tradeName={tradeLower} error={error} onChange={setWhen} />
         </StepTransition>,
@@ -337,8 +340,8 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
     case "where":
       return frame(
         <StepTransition key="where" direction={direction}>
-          <StepHeader icon="pin" title="Where?">
-            {`The address where you need the ${tradeLower}.`}
+          <StepHeader icon="pin" title={t("book.whereTitle")}>
+            {t("book.whereBody", { trade: tradeLower })}
           </StepHeader>
           <AddressPicker addresses={addresses} selectedId={addressId} onSelect={(id) => {
               edited.current = true;
@@ -349,7 +352,7 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
               {error}
             </AppText>
           ) : null}
-          <PrivacyNote>Only shared with the handyman after they accept, and hidden again once the job is done.</PrivacyNote>
+          <PrivacyNote>{t("book.privacyShare")}</PrivacyNote>
         </StepTransition>,
         continueBar,
       );
@@ -357,24 +360,24 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
     case "review":
       return frame(
         <StepTransition key="review" direction={direction}>
-          <StepHeader icon="checkCircle" title="Check and confirm">
-            {`Make sure everything’s right before we find you ${trade.withArticle}.`}
+          <StepHeader icon="checkCircle" title={t("book.checkTitle")}>
+            {t("book.checkBody", { trade: trade.withArticle })}
           </StepHeader>
           <Card style={{ gap: 0, paddingVertical: space[1] }}>
-            <ReviewRow icon={trade.icon} label="Problem" value={posting} onChange={() => goTo("problem")} />
+            <ReviewRow icon={trade.icon} label={t("book.reviewProblem")} value={posting} onChange={() => goTo("problem")} />
             <ReviewRow
               icon="calendar"
-              label="When"
+              label={t("book.reviewWhen")}
               value={whenLabel({ urgency: whenValue.urgency, scheduledDate: whenValue.date ?? null, timeSlot: whenValue.timeSlot ?? null })}
               onChange={() => goTo("when")}
             />
-            <ReviewRow icon="pin" label="Where" value={address ? formatAddress(address) : ""} onChange={() => goTo("where")} last />
+            <ReviewRow icon="pin" label={t("book.reviewWhere")} value={address ? formatAddress(address) : ""} onChange={() => goTo("where")} last />
           </Card>
           {options.maxPhotos ? <BookingPhotos photos={photos} onChange={setPhotos} max={options.maxPhotos} maxBytes={options.photoMaxBytes} disabled={busy} /> : null}
-          <PrivacyNote>Your address is only shared with the handyman after they accept.</PrivacyNote>
-          {serverError ? <Notice title="Couldn’t post your job">{serverError}</Notice> : null}
+          <PrivacyNote>{t("book.privacyAddress")}</PrivacyNote>
+          {serverError ? <Notice title={t("book.cantPost")}>{serverError}</Notice> : null}
         </StepTransition>,
-        <BookingBar feeCents={options.callOutFeeCents} tradeName={tradeLower} label={`Find ${trade.withArticle}`} onPress={submit} loading={busy} />,
+        <BookingBar feeCents={options.callOutFeeCents} tradeName={tradeLower} label={t("book.find", { trade: trade.withArticle })} onPress={submit} loading={busy} />,
       );
   }
 }
@@ -412,14 +415,14 @@ function TradeHeader({ trade, title, children }: { trade: Trade; title: string; 
   );
 }
 
-const LICENCE_LINE: Record<Trade["id"], string> = {
-  PLUMBER: "PUB-licensed plumbers, checked by HandySG",
-  ELECTRICIAN: "EMA-licensed electricians, checked by HandySG",
-  LOCKSMITH: "Locksmiths, checked by HandySG",
-};
+const PL_KEY = { PLUMBER: "trade.pl.PLUMBER", ELECTRICIAN: "trade.pl.ELECTRICIAN", LOCKSMITH: "trade.pl.LOCKSMITH" } as const;
+const LICENCE_KEY = { PLUMBER: "book.licenceLine.PLUMBER", ELECTRICIAN: "book.licenceLine.ELECTRICIAN", LOCKSMITH: "book.licenceLine.LOCKSMITH" } as const;
+/** The login reason is an English allowlist string, so it can't follow the language. */
+const ENGLISH_ARTICLE: Record<Trade["id"], string> = { PLUMBER: "a plumber", ELECTRICIAN: "an electrician", LOCKSMITH: "a locksmith" };
 
 /** A review line: icon, label over value, and "Change" (jumps back to that step). */
 function ReviewRow({ icon, label, value, onChange, last = false }: { icon: IconName; label: string; value: string; onChange: () => void; last?: boolean }) {
+  const { t } = useT();
   const { color } = useTheme();
   return (
     <View
@@ -441,9 +444,9 @@ function ReviewRow({ icon, label, value, onChange, last = false }: { icon: IconN
         </AppText>
         <AppText weight={600}>{value}</AppText>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Change ${label.toLowerCase()}`} onPress={onChange} hitSlop={space[3]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("book.changeField", { field: label.toLowerCase() })} onPress={onChange} hitSlop={space[3]}>
         <AppText variant="sm" weight={600} tone="link">
-          Change
+          {t("common.change")}
         </AppText>
       </Pressable>
     </View>
@@ -485,29 +488,30 @@ function PrivacyNote({ children }: { children: string }) {
 
 /** After posting: what happens next, and the job's summary. */
 function Posted({ job, trade, upload, onRetryPhotos, onView, onHome }: { job: CustomerJob; trade: Trade; upload: UploadState; onRetryPhotos: () => void; onView: () => void; onHome: () => void }) {
+  const { t } = useT();
   // Leaving now could lose the photos still to be sent.
   const sending = upload.status === "sending";
   return (
     <>
-      <StepHeader icon="checkCircle" title="Job posted">
+      <StepHeader icon="checkCircle" title={t("book.postedTitle")}>
         {job.urgency === "URGENT"
-          ? `Licensed ${trade.name.toLowerCase()}s can now accept it.`
-          : `Licensed ${trade.name.toLowerCase()}s can now accept it for ${whenLabel(job).replace(/^(Today|Tomorrow)/, (w) => w.toLowerCase())}.`}
+          ? t("book.postedUrgent", { trade: t(PL_KEY[trade.id]).toLowerCase() })
+          : t("book.postedScheduled", { trade: t(PL_KEY[trade.id]).toLowerCase(), when: whenLabel(job).replace(/^(Today|Tomorrow)/, (w) => w.toLowerCase()) })}
       </StepHeader>
       {job.expiresDt ? <AppText tone="textMuted">{expiryLine(job.expiresDt)}</AppText> : null}
       <Card>
-        <SummaryRow label="When" value={whenLabel(job)} />
-        <SummaryRow label="Where" value={formatAddress(job.address)} />
-        <SummaryRow label="Call-out fee" value={formatFee(job.callOutFeeCents)} />
+        <SummaryRow label={t("book.summaryWhen")} value={whenLabel(job)} />
+        <SummaryRow label={t("book.reviewWhere")} value={formatAddress(job.address)} />
+        <SummaryRow label={t("book.summaryFee")} value={formatFee(job.callOutFeeCents)} />
       </Card>
       <UploadNotice state={upload} onRetry={onRetryPhotos} />
-      {upload.status === "done" ? <Notice tone="success">{`${photoCountText(upload.added)} added.`}</Notice> : null}
-      <Notice tone="info" title="What happens next">
-        {`Once a ${trade.name.toLowerCase()} accepts, the job is theirs and they send you a quote. You approve the quote before any work starts. HandySG doesn’t take payment in the app yet: pay the ${trade.name.toLowerCase()} directly after the job is done.`}
+      {upload.status === "done" ? <Notice tone="success">{t("book.photosAdded", { photos: photoCountText(upload.added) })}</Notice> : null}
+      <Notice tone="info" title={t("book.nextTitle")}>
+        {t("book.nextBody", { trade: trade.name.toLowerCase() })}
       </Notice>
       <View style={{ gap: space[3] }}>
-        <Button label="View job" onPress={onView} disabled={sending} />
-        <Button label="Back to Home" variant="secondary" onPress={onHome} disabled={sending} />
+        <Button label={t("book.viewJob")} onPress={onView} disabled={sending} />
+        <Button label={t("book.backHome")} variant="secondary" onPress={onHome} disabled={sending} />
       </View>
     </>
   );

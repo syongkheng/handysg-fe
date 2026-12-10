@@ -361,7 +361,7 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
                 multiline
                 maxLength={max}
                 autoFocus
-                helper={t("jobs.describeHelper", { length: description.length, max })}
+                helper={t("jobs.describeHelper", { length: String(description.length), max: String(max) })}
               />
               {error ? <Notice title={t("jobs.cantSave")}>{error}</Notice> : null}
               {editActions}
