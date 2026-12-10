@@ -14,6 +14,7 @@ export function AvailableCard({ job, onPress }: { job: AvailableJob; onPress: ()
   const meta = `${tradeName(job.trade)} · ${job.area}`;
   const when = job.photoCount ? `${whenLabel(job)} · ${photoCountText(job.photoCount)}` : whenLabel(job);
   const posted = postedAgo(job.openSince);
+  const footnote = job.photoCount ? `${posted} · ${photoCountText(job.photoCount)}` : posted;
   const fee = `Call-out fee ${formatFee(job.callOutFeeCents)}`;
   const urgent = job.urgency === "URGENT";
   const preferred = job.preferred ? "In your preferred area" : "";
@@ -27,21 +28,16 @@ export function AvailableCard({ job, onPress }: { job: AvailableJob; onPress: ()
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
         {trade ? <TradeIconChip trade={trade} /> : null}
-        <View style={{ flex: 1, gap: space[1] }}>
+        <View style={{ flex: 1 }}>
           <AppText weight={600} numberOfLines={2}>
             {title}
           </AppText>
-          <AppText variant="xs" tone="textMuted">
-            {meta}
-          </AppText>
-          <AppText variant="xs" tone="textMuted">
-            {when}
-          </AppText>
-          <AppText variant="xs" tone="textMuted">
-            {posted}
-          </AppText>
         </View>
         <Icon name="chevronRight" size={size.iconSm} color={color.textMuted} />
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[3] }}>
+        <Fact label="When" value={whenLabel(job)} />
+        <Fact label="Area" value={job.area} />
       </View>
       <View style={{ height: 1, backgroundColor: color.border }} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
@@ -49,10 +45,30 @@ export function AvailableCard({ job, onPress }: { job: AvailableJob; onPress: ()
           {urgent ? <StatusPill label="Urgent" tone="warning" icon="bolt" /> : <StatusPill label="Scheduled" tone="neutral" icon="calendar" />}
           {job.preferred ? <StatusPill label="Your area" tone="info" icon="pin" /> : null}
         </View>
-        <AppText variant="sm" weight={600}>
-          {fee}
-        </AppText>
+        <View style={{ alignItems: "flex-end" }}>
+          <AppText variant="xs" tone="textMuted">
+            Call-out fee
+          </AppText>
+          <AppText weight={700}>{formatFee(job.callOutFeeCents)}</AppText>
+        </View>
       </View>
+      <AppText variant="xs" tone="textMuted">
+        {footnote}
+      </AppText>
     </PressableCard>
+  );
+}
+
+/** A small label over the value a handyman decides on; wraps rather than clips. */
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: "40%", gap: space[1] }}>
+      <AppText variant="xs" tone="textMuted">
+        {label}
+      </AppText>
+      <AppText variant="sm" weight={600}>
+        {value}
+      </AppText>
+    </View>
   );
 }
