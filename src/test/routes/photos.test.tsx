@@ -1,6 +1,7 @@
 // Route tests live outside src/app/: Expo Router would treat any file there as a screen.
 // Photos on a job: chosen while booking, managed while it's open, and seen by the handyman who holds it.
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { Linking } from "react-native";
 import { renderRouter } from "expo-router/testing-library";
 import * as ImagePicker from "expo-image-picker";
 import { ApiError, CLIENT_ERROR } from "@/api/ApiError";
@@ -17,7 +18,7 @@ jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMo
 jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn(), apply: jest.fn(), earnings: jest.fn(() => new Promise(() => {})), summary: jest.fn(() => new Promise(() => {})) } }));
 jest.mock("@/api/jobs", () => ({ ...jest.requireActual("@/api/jobs"), jobsApi: { list: jest.fn(), get: jest.fn(), options: jest.fn(), post: jest.fn(), addPhoto: jest.fn(), removePhoto: jest.fn() } }));
 jest.mock("@/api/handymanJobs", () => jest.requireActual("@/test/handymanJobsMock").handymanJobsMockFactory());
-jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn(), UIImagePickerPreferredAssetRepresentationMode: { Compatible: "compatible" } }));
+jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn(), launchCameraAsync: jest.fn(), requestCameraPermissionsAsync: jest.fn(), UIImagePickerPreferredAssetRepresentationMode: { Compatible: "compatible" } }));
 jest.mock("expo-file-system", () => ({
   File: class {
     size = 1000;
@@ -31,6 +32,8 @@ const auth = authApi as jest.Mocked<typeof authApi>;
 const jobs = jobsApi as jest.Mocked<typeof jobsApi>;
 const work = handymanJobsApi as jest.Mocked<typeof handymanJobsApi>;
 const library = ImagePicker.launchImageLibraryAsync as jest.Mock;
+const camera = ImagePicker.launchCameraAsync as jest.Mock;
+const cameraPermission = ImagePicker.requestCameraPermissionsAsync as jest.Mock;
 
 const OPTIONS: JobOptions = {
   callOutFeeCents: 100,
@@ -52,6 +55,11 @@ const photo = (id: string): JobPhoto => ({ id, url: `/files/${id}.sig`, mime: "i
 const withPhotos = (...ids: string[]) => customerJob({ photos: ids.map(photo), photoCount: ids.length });
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole("button", { name }));
+/** "Add photo" asks where from; the library is the unchanged path. */
+const addPhoto = async () => {
+  await press("Add photo");
+  await press("Choose from library");
+};
 const confirm = async (name: string) => {
   await waitFor(() => expect(screen.getByRole("button", { name })).toBeEnabled(), { timeout: CONFIRM_ARM_MS * 4 });
   await press(name);
@@ -63,6 +71,8 @@ beforeEach(async () => {
   await signInHandyman();
   Object.values(jobs).forEach((f) => f.mockReset());
   library.mockReset();
+  camera.mockReset();
+  cameraPermission.mockReset();
   auth.listAddresses.mockResolvedValue([HOME]);
   jobs.options.mockResolvedValue(OPTIONS);
   jobs.list.mockResolvedValue([]);
@@ -83,7 +93,7 @@ describe("booking with photos", () => {
   it("posts the job first, then sends the photos one by one", async () => {
     await toReview();
     picked(asset(1), asset(2));
-    await press("Add photo");
+    await addPhoto();
     expect(library).toHaveBeenCalledWith(expect.objectContaining({ allowsMultipleSelection: true, selectionLimit: 3 }));
     expect(screen.getByRole("button", { name: "Open photo 2 of 2" })).toBeOnTheScreen();
     expect(jobs.addPhoto).not.toHaveBeenCalled();
@@ -97,7 +107,7 @@ describe("booking with photos", () => {
   it("can take a chosen photo out again, and leaves out one that's too large", async () => {
     await toReview();
     picked(asset(1), asset(2, { fileSize: 11_000_000 }));
-    await press("Add photo");
+    await addPhoto();
     expect(screen.getByText("That photo is too large. Please choose one of 10 MB or smaller.")).toBeOnTheScreen();
     await press("Open photo 1 of 1");
     await press("Remove photo");
@@ -107,7 +117,7 @@ describe("booking with photos", () => {
   it("can't be closed while photos are being sent", async () => {
     await toReview();
     picked(asset(1));
-    await press("Add photo");
+    await addPhoto();
     jobs.post.mockResolvedValue(customerJob());
     let arrive: (job: ReturnType<typeof withPhotos>) => void = () => {};
     jobs.addPhoto.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
@@ -121,7 +131,7 @@ describe("booking with photos", () => {
   it("doesn't send a photo twice after a lost reply", async () => {
     await toReview();
     picked(asset(1), asset(2));
-    await press("Add photo");
+    await addPhoto();
     jobs.post.mockResolvedValue(customerJob());
     // The first arrived although its reply was lost; the second didn't, and there's no signal to ask.
     jobs.addPhoto.mockRejectedValueOnce(LOST).mockRejectedValueOnce(LOST);
@@ -149,8 +159,98 @@ describe("photos on the customer's job", () => {
     picked(asset(2));
     jobs.addPhoto.mockResolvedValue(withPhotos("a", "b"));
     await fireEvent.press(await screen.findByRole("button", { name: "Add photo" }));
+    await press("Choose from library");
     expect(await screen.findByRole("button", { name: "Open photo 2 of 2" })).toBeOnTheScreen();
     expect(jobs.addPhoto).toHaveBeenCalledWith("Jb12abCD", expect.anything(), "access-1");
+  });
+
+  describe("camera", () => {
+    const takePhoto = async () => {
+      await fireEvent.press(await screen.findByRole("button", { name: "Add photo" }));
+      await press("Take a photo");
+    };
+
+    it("is only asked for once Take a photo is pressed", async () => {
+      await open();
+      await fireEvent.press(await screen.findByRole("button", { name: "Add photo" }));
+      expect(screen.getByRole("button", { name: "Take a photo" })).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Choose from library" })).toBeOnTheScreen();
+      expect(cameraPermission).not.toHaveBeenCalled();
+    });
+
+    it("granted: sends the photo like a library one", async () => {
+      await open();
+      cameraPermission.mockResolvedValue({ granted: true, canAskAgain: true });
+      camera.mockResolvedValue({ canceled: false, assets: [asset(2, { fileName: undefined })] });
+      jobs.addPhoto.mockResolvedValue(withPhotos("a", "b"));
+      await takePhoto();
+      expect(await screen.findByRole("button", { name: "Open photo 2 of 2" })).toBeOnTheScreen();
+      expect(camera).toHaveBeenCalledWith(expect.objectContaining({ mediaTypes: ["images"] }));
+      expect(camera.mock.calls[0][0]).not.toHaveProperty("exif");
+      expect(library).not.toHaveBeenCalled();
+      expect(jobs.addPhoto).toHaveBeenCalledTimes(1);
+    });
+
+    it("too large: left out with the same message", async () => {
+      await open();
+      cameraPermission.mockResolvedValue({ granted: true, canAskAgain: true });
+      camera.mockResolvedValue({ canceled: false, assets: [asset(2, { fileSize: 11_000_000 })] });
+      await takePhoto();
+      expect(await screen.findByText("That photo is too large. Please choose one of 10 MB or smaller.")).toBeOnTheScreen();
+      expect(jobs.addPhoto).not.toHaveBeenCalled();
+    });
+
+    it("denied: explains, offers to try again and the library, and opens nothing", async () => {
+      await open();
+      cameraPermission.mockResolvedValue({ granted: false, canAskAgain: true });
+      await takePhoto();
+      expect(await screen.findByText(/can’t use your camera without your OK/)).toBeOnTheScreen();
+      expect(camera).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Take a photo" })).toBeOnTheScreen();
+      picked(asset(3));
+      jobs.addPhoto.mockResolvedValue(withPhotos("a", "b"));
+      await press("Choose from library");
+      expect(await screen.findByRole("button", { name: "Open photo 2 of 2" })).toBeOnTheScreen();
+    });
+
+    it("denied for good: points to Settings", async () => {
+      const openSettings = jest.spyOn(Linking, "openSettings").mockResolvedValue();
+      await open();
+      cameraPermission.mockResolvedValue({ granted: false, canAskAgain: false });
+      await takePhoto();
+      expect(await screen.findByText(/won’t ask again/)).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "Take a photo" })).toBeNull();
+      await press("Open Settings");
+      expect(openSettings).toHaveBeenCalled();
+      openSettings.mockRestore();
+    });
+
+    it("cancelled: nothing is sent", async () => {
+      await open();
+      cameraPermission.mockResolvedValue({ granted: true, canAskAgain: true });
+      camera.mockResolvedValue({ canceled: true, assets: null });
+      await takePhoto();
+      await waitFor(() => expect(camera).toHaveBeenCalled());
+      expect(jobs.addPhoto).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Add photo" })).toBeOnTheScreen();
+    });
+
+    it("a camera that won't open: says so and the library still works", async () => {
+      await open();
+      cameraPermission.mockResolvedValue({ granted: true, canAskAgain: true });
+      camera.mockRejectedValue(new Error("no camera"));
+      await takePhoto();
+      expect(await screen.findByText(/Couldn’t open the camera/)).toBeOnTheScreen();
+      expect(jobs.addPhoto).not.toHaveBeenCalled();
+    });
+
+    it("Cancel closes the choice without asking for anything", async () => {
+      await open();
+      await fireEvent.press(await screen.findByRole("button", { name: "Add photo" }));
+      await press("Cancel");
+      expect(cameraPermission).not.toHaveBeenCalled();
+      expect(library).not.toHaveBeenCalled();
+    });
   });
 
   it("removes one only after a confirmation", async () => {

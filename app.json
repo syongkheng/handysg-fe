@@ -33,7 +33,7 @@
         "expo-image-picker",
         {
           "photosPermission": "HandySG opens your photos so you can attach a photo of your licence or of a job.",
-          "cameraPermission": false,
+          "cameraPermission": "HandySG uses your camera so you can take a photo of the problem to add to a job.",
           "microphonePermission": false
         }
       ],
