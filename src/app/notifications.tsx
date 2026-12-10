@@ -8,7 +8,7 @@ import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { formatWhen, tradeName } from "@/features/jobs/jobFormat";
 import { StaleNote } from "@/features/jobs/StaleNote";
-import { notificationIcon, notificationPath, notificationTitle } from "@/features/notify/wording";
+import { LICENCE_PATH, licenceNoticeIcon, licenceNoticeTitle, notificationIcon, notificationPath, notificationTitle } from "@/features/notify/wording";
 import { useNotifications } from "@/features/notify/useNotifications";
 import { FROM_NOTIFICATIONS } from "@/features/notify/useOpenedFrom";
 import { RowGroup } from "@/features/settings/RowGroup";
@@ -68,7 +68,8 @@ function List() {
       // Opening the job matters more than the mark: if this fails it simply shows as new again.
       notificationsApi.markRead([n.id], getAccessToken()).catch(() => {});
     }
-    open({ pathname: notificationPath(n.type, n.side), params: { id: n.jobId, from: FROM_NOTIFICATIONS } });
+    if (n.kind === "LICENCE") open(LICENCE_PATH);
+    else open({ pathname: notificationPath(n.type, n.side), params: { id: n.jobId, from: FROM_NOTIFICATIONS } });
   }
 
   if (data.items.length === 0) {
@@ -76,7 +77,7 @@ function List() {
       <>
         {state.stale ? <StaleNote onRetry={refresh} /> : null}
         <EmptyState icon="bell" title="Nothing new yet">
-          Updates about your jobs, like a quote or a message, show up here.
+          Updates about your jobs and licences, like a quote or an approval, show up here.
         </EmptyState>
       </>
     );
@@ -104,8 +105,9 @@ function List() {
 /** A notice: its icon, what happened over the trade and time, and a dot while it's new. */
 function Row({ notification: n, onPress }: { notification: Notification; onPress: () => void }) {
   const { color } = useTheme();
-  const title = notificationTitle(n);
-  const meta = `${tradeName(n.trade)} job · ${formatWhen(n.at)}`;
+  const licence = n.kind === "LICENCE";
+  const title = licence ? licenceNoticeTitle(n.type, n.trade) : notificationTitle(n);
+  const meta = `${tradeName(n.trade)} ${licence ? "licence" : "job"} · ${formatWhen(n.at)}`;
   return (
     <Pressable
       accessibilityRole="link"
@@ -121,7 +123,7 @@ function Row({ notification: n, onPress }: { notification: Notification; onPress
         backgroundColor: pressed ? color.surfaceMuted : color.surface,
       })}
     >
-      <Icon name={notificationIcon(n.type)} size={size.iconMd} color={n.read ? color.textMuted : color.link} />
+      <Icon name={n.kind === "LICENCE" ? licenceNoticeIcon(n.type) : notificationIcon(n.type)} size={size.iconMd} color={n.read ? color.textMuted : color.link} />
       <View style={{ flex: 1, gap: space[1] }}>
         <AppText weight={n.read ? 400 : 600}>{title}</AppText>
         <AppText variant="xs" tone="textMuted">

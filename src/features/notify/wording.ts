@@ -1,9 +1,9 @@
-import type { Notification } from "@/api/notifications";
+import type { JobNotification, LicenceNoticeType } from "@/api/notifications";
 import type { IconName } from "@/components";
 import { tradeName } from "@/features/jobs/jobFormat";
 
 /** What a notice says, to whoever it was sent to. */
-export function notificationTitle(n: Pick<Notification, "type" | "side" | "by" | "reasonCode" | "trade">): string {
+export function notificationTitle(n: Pick<JobNotification, "type" | "side" | "by" | "reasonCode" | "trade">): string {
   const trade = tradeName(n.trade).toLowerCase();
   const mine = n.side === "HANDYMAN";
   const staff = n.reasonCode === "ADMIN_CLOSED";
@@ -55,7 +55,7 @@ export function notificationTitle(n: Pick<Notification, "type" | "side" | "by" |
   }
 }
 
-export function notificationIcon(type: Notification["type"]): IconName {
+export function notificationIcon(type: JobNotification["type"]): IconName {
   switch (type) {
     case "MESSAGE":
       return "message";
@@ -88,4 +88,48 @@ export function notificationIcon(type: Notification["type"]): IconName {
 export function notificationPath(type: string, side: "CUSTOMER" | "HANDYMAN"): "/work/[id]/messages" | "/job/[id]/messages" | "/work/[id]" | "/job/[id]" {
   const work = side === "HANDYMAN";
   return type === "MESSAGE" ? (work ? "/work/[id]/messages" : "/job/[id]/messages") : work ? "/work/[id]" : "/job/[id]";
+}
+
+/** The page a licence notice (and its live banner) opens: the handyman applications. */
+export const LICENCE_PATH = "/handyman" as const;
+
+/** What a licence notice says: the type and the trade only, never a reason, number or date. */
+export function licenceNoticeTitle(type: string, trade: string): string {
+  const t = tradeName(trade as Parameters<typeof tradeName>[0]).toLowerCase();
+  switch (type as LicenceNoticeType) {
+    case "APPROVED":
+      return `Your ${t} licence was approved`;
+    case "REJECTED":
+      return `Your ${t} licence was not approved. Open the application to see why.`;
+    case "RENEWAL_APPROVED":
+      return `Your ${t} licence renewal was approved`;
+    case "RENEWAL_REJECTED":
+      return `Your ${t} licence renewal was not approved. Open the application to see why.`;
+    case "REMINDER_60":
+    case "REMINDER_30":
+    case "REMINDER_7":
+      return `Your ${t} licence expires soon`;
+    case "LAPSED":
+      return `Your ${t} licence has expired`;
+    default:
+      return `Your ${t} licence was updated`;
+  }
+}
+
+export function licenceNoticeIcon(type: string): IconName {
+  switch (type) {
+    case "APPROVED":
+    case "RENEWAL_APPROVED":
+      return "checkCircle";
+    case "REJECTED":
+    case "RENEWAL_REJECTED":
+    case "LAPSED":
+      return "close";
+    case "REMINDER_60":
+    case "REMINDER_30":
+    case "REMINDER_7":
+      return "alert";
+    default:
+      return "bell";
+  }
 }

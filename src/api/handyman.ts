@@ -30,6 +30,8 @@ export interface HandymanApplication {
   suspended: boolean;
   /** The reason staff gave, which the handyman sees. */
   suspendReason: string | null;
+  /** Working days HandySG aims to review within (`licence.review_working_days`). Absent on an older server. */
+  expectedReviewDays?: number;
 }
 
 /** One finished job (the customer confirmed it) in the handyman's earnings: quoted amounts only, nothing about the customer. */

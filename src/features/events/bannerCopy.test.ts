@@ -65,3 +65,23 @@ describe("banner copy", () => {
     expect(JSON.stringify(b)).not.toMatch(/9123|Main St|Samuel/);
   });
 });
+
+describe("licence banner copy", () => {
+  it.each([
+    ["APPROVED", "Licence approved", false],
+    ["REJECTED", "Licence not approved", true],
+    ["RENEWAL_APPROVED", "Licence renewal approved", false],
+    ["RENEWAL_REJECTED", "Licence renewal not approved", true],
+    ["REMINDER_60", "Licence expires soon", true],
+    ["REMINDER_30", "Licence expires soon", true],
+    ["REMINDER_7", "Licence expires soon", true],
+    ["LAPSED", "Licence expired", true],
+  ])("%s", (kind, title, needsYou) => {
+    expect(bannerFor({ kind, trade: "PLUMBER" })).toMatchObject({ title, needsYou, subtitle: "Plumber", path: "/handyman" });
+  });
+
+  it("carries only the trade, and shows nothing for a kind it doesn't know", () => {
+    expect(bannerFor({ kind: "APPROVED", trade: "NOPE" })?.subtitle).toBeUndefined();
+    expect(bannerFor({ kind: "SOMETHING_NEW", trade: "PLUMBER" })).toBeUndefined();
+  });
+});

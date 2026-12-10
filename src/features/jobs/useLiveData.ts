@@ -86,7 +86,7 @@ export function useLiveData<T>(
   const state: LiveState<T> = held?.source === load ? held.state : { status: "loading" };
   usePolling(refresh, state.status === "done" ? pollEvery?.(state.data) : undefined, { steady });
   // A burst of signals is one refresh; the first load of a screen that is still fresh isn't repeated when the stream connects.
-  const wanted = useCallback((s: EventSignal) => !!signals && (signals === "any" || signals === s.jobId), [signals]);
+  const wanted = useCallback((s: EventSignal) => !!signals && (signals === "any" || ("jobId" in s && signals === s.jobId)), [signals]);
   useSignalRefresh(wanted, () => void refresh());
   useOnEventsConnected(() => {
     if (signals && !loadedJustNow(loadedAt.current)) void refresh();

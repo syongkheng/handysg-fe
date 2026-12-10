@@ -9,6 +9,7 @@ import { notificationsApi } from "@/api/notifications";
 import RootLayout from "@/app/_layout";
 import { runEventStream, type EventSignal, type StreamHandlers } from "@/features/events/eventStream";
 import { MyJobsProvider } from "@/features/jobs/MyJobsProvider";
+import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
 import { useNotifications } from "@/features/notify/useNotifications";
 import { HandymanJobsProvider } from "@/features/work/HandymanJobsProvider";
 import { useAvailableCount } from "@/features/work/useAvailableCount";
@@ -25,6 +26,7 @@ const signal = (over: Partial<EventSignal> = {}): EventSignal => ({ type: "messa
 
 function Probe() {
   useNotifications();
+  useHandymanApplications();
   useAvailableCount("approved", async () => {});
   return <Text>probe</Text>;
 }
@@ -59,7 +61,7 @@ afterEach(() => jest.useRealTimers());
 const settle = (ms = 400) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
 
 async function open() {
-  await renderRouter({ _layout: RootLayout, index: Screen, "job/[id]/messages": () => <Text>chat page</Text> }, { initialUrl: "/" });
+  await renderRouter({ _layout: RootLayout, index: Screen, "job/[id]/messages": () => <Text>chat page</Text>, handyman: () => <Text>applications page</Text> }, { initialUrl: "/" });
   await screen.findByText("probe");
   await act(async () => {});
 }
@@ -124,5 +126,31 @@ describe("the live stream in the app", () => {
     await act(async () => handlers().onOpen());
     await act(async () => handlers().onSignal(signal({ by: "CUSTOMER" })));
     expect(screen.queryByText("New message")).toBeNull();
+  });
+
+  it("a licence signal refreshes the notices and the applications, and shows a content-free banner", async () => {
+    await open();
+    await act(async () => handlers().onOpen());
+    const apps = (jest.requireMock("@/api/handyman").handymanApi.applications as jest.Mock);
+    const before = { ...counts(), apps: apps.mock.calls.length };
+    await act(async () => handlers().onSignal({ type: "LICENCE", kind: "APPROVED", trade: "PLUMBER" }));
+    expect(await screen.findByText("Licence approved")).toBeOnTheScreen();
+    expect(screen.getByText("Plumber")).toBeOnTheScreen();
+    await settle();
+    expect(counts().notices).toBe(before.notices + 1);
+    expect(apps.mock.calls.length).toBe(before.apps + 1);
+    await fireEvent.press(screen.getByRole("button", { name: "Licence approved. Plumber. Opens it." }));
+    expect(await screen.findByText("applications page")).toBeOnTheScreen();
+    expect(screen).toHavePathname("/handyman");
+  });
+
+  it("a job signal doesn't refetch the applications", async () => {
+    await open();
+    await act(async () => handlers().onOpen());
+    const apps = (jest.requireMock("@/api/handyman").handymanApi.applications as jest.Mock);
+    const before = apps.mock.calls.length;
+    await act(async () => handlers().onSignal(signal()));
+    await settle();
+    expect(apps.mock.calls.length).toBe(before);
   });
 });
