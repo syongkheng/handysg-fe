@@ -28,6 +28,8 @@ export function ApplicationView({
   const status = a.suspended ? SUSPENDED_STATUS : APPLICATION_STATUS[a.status];
   const withArticle = TRADES.find((t) => t.id === a.trade)?.withArticle;
   const trade = tradeName(a.trade).toLowerCase();
+  // An expired licence is applied for again, never renewed: its rejected renewal is only read.
+  const renewAgain = renewal?.status === "REJECTED" && renewal.canReapply === true && a.status !== "EXPIRED";
   return (
     <Card>
       <StatusPill label={status.label} tone={status.tone} icon={status.icon} />
@@ -39,10 +41,10 @@ export function ApplicationView({
       <Detail label="Date applied" value={formatPostedAt(a.createdAt)} />
       <ExpiryDetail application={a} />
       {a.status === "REJECTED" && a.rejectReason ? <Detail label="Reason" value={a.rejectReason} /> : null}
-      {renewal ? <RenewalSection renewal={renewal} licence={a} onRenew={onRenew} /> : a.renewalPending ? <AppText weight={600}>Renewal under review</AppText> : null}
+      {renewal ? <RenewalSection renewal={renewal} licence={a} onRenew={renewAgain ? onRenew : undefined} /> : a.renewalPending && a.status !== "EXPIRED" ? <AppText weight={600}>Renewal under review</AppText> : null}
       {/* Secondary: the page may hold several. */}
       {a.canReapply && onReapply ? <Button label="Apply again" accessibilityLabel={`Apply again as ${withArticle}`} variant="secondary" height="compact" onPress={onReapply} /> : null}
-      {a.canRenew && !a.renewalPending && onRenew ? <Button label="Renew licence" accessibilityLabel={`Renew your ${trade} licence`} height="compact" onPress={onRenew} /> : null}
+      {a.canRenew && !a.renewalPending && !renewAgain && onRenew ? <Button label="Renew licence" accessibilityLabel={`Renew your ${trade} licence`} height="compact" onPress={onRenew} /> : null}
     </Card>
   );
 }
@@ -57,16 +59,17 @@ function RenewalSection({ renewal: r, licence, onRenew }: { renewal: HandymanApp
         Renewal
       </AppText>
       <StatusPill label={status.label} tone={status.tone} icon={status.icon} />
-      {r.status === "PENDING" ? (
+      {/* An expired licence says it once already, in its expiry note. */}
+      {r.status === "PENDING" && licence.status !== "EXPIRED" ? (
         <AppText>
-          {licence.status === "APPROVED" && licence.expiresOn
+          {licence.expiresOn
             ? `Renewal under review. Your current licence keeps working until ${formatDate(licence.expiresOn)}.`
             : "Renewal under review."}
         </AppText>
       ) : null}
       <Detail label="Date sent" value={formatPostedAt(r.createdAt)} />
       {r.status === "REJECTED" && r.rejectReason ? <Detail label="Reason" value={r.rejectReason} /> : null}
-      {r.status === "REJECTED" && r.canReapply && onRenew ? <Button label="Renew again" accessibilityLabel={`Renew your ${trade} licence again`} variant="secondary" height="compact" onPress={onRenew} /> : null}
+      {r.status === "REJECTED" && onRenew ? <Button label="Renew again" accessibilityLabel={`Renew your ${trade} licence again`} variant="secondary" height="compact" onPress={onRenew} /> : null}
     </View>
   );
 }

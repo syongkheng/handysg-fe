@@ -11,6 +11,7 @@ import { openTrades } from "@/features/handyman/applyRules";
 import { groupByTrade } from "@/features/handyman/tradeLicences";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
 import { TRADES, type TradeId } from "@/features/home/trades";
+import { tradeName } from "@/features/jobs/jobFormat";
 import { HeldJobs } from "@/features/work/HeldJobs";
 import { space } from "@/theme";
 
@@ -64,13 +65,15 @@ function CustomerApplications() {
   // Not for a renewal, whose 409 has its own words (outside the window, or nothing to renew).
   const held = !conflict?.renew && applications?.some((a) => a.trade === conflict?.trade && (a.status === "PENDING" || a.status === "APPROVED"));
 
+  const barTitle = applications && form ? (form.renew && form.trade ? `Renew your ${tradeName(form.trade).toLowerCase()} licence` : "Apply to be a handyman") : "Handyman applications";
+
   function openForm(trade?: TradeId, renewing = false) {
     setConflict(undefined);
     setForm({ trade, renew: renewing });
   }
 
   return (
-    <Screen keyboardInsets header={<HandymanBar title={applications && form ? "Apply to be a handyman" : "Handyman applications"} />} gap={space[6]}>
+    <Screen keyboardInsets header={<HandymanBar title={barTitle} />} gap={space[6]}>
       {/* Worded once the reloaded answer says whether that trade is in fact held. */}
       {conflict && applications ? (
         held ? (

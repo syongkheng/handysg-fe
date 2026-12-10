@@ -110,28 +110,30 @@ export function ApplyForm({
         </StepHeader>
       )}
 
-      {renewing ? null : <View style={{ gap: space[2] }}>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Trade" style={{ gap: space[3] }}>
-          {TRADES.map((t) => {
-            const closed = closedReason(applications, t.id);
-            return (
-              <OptionCard
-                key={t.id}
-                title={t.name}
-                hint={closed ?? (LICENCE_BY_TRADE[t.id] === "NONE" ? "No licence needed" : `${LICENCE_BY_TRADE[t.id]} licence needed`)}
-                selected={trade === t.id}
-                onPress={() => chooseTrade(t.id)}
-                disabled={busy || !!closed}
-              />
-            );
-          })}
+      {renewing ? null : (
+        <View style={{ gap: space[2] }}>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Trade" style={{ gap: space[3] }}>
+            {TRADES.map((t) => {
+              const closed = closedReason(applications, t.id);
+              return (
+                <OptionCard
+                  key={t.id}
+                  title={t.name}
+                  hint={closed ?? (LICENCE_BY_TRADE[t.id] === "NONE" ? "No licence needed" : `${LICENCE_BY_TRADE[t.id]} licence needed`)}
+                  selected={trade === t.id}
+                  onPress={() => chooseTrade(t.id)}
+                  disabled={busy || !!closed}
+                />
+              );
+            })}
+          </View>
+          {errors.trade ? (
+            <AppText variant="xs" tone="danger" accessibilityLiveRegion="polite">
+              {errors.trade}
+            </AppText>
+          ) : null}
         </View>
-        {errors.trade ? (
-          <AppText variant="xs" tone="danger" accessibilityLiveRegion="polite">
-            {errors.trade}
-          </AppText>
-        ) : null}
-      </View>}
+      )}
 
       {trade ? (
         <TextField

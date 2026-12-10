@@ -66,8 +66,8 @@ function Approval({ trade }: { trade: Trade }) {
   const a = licence && (licence.status === "APPROVED" || licence.status === "EXPIRED") ? licence : undefined;
   if (!a) return <NotFound />;
   const renewal = renewalOf(state.applications, trade.id);
-  const rejectedRenewal = renewal?.status === "REJECTED" && renewal.canReapply ? renewal : undefined;
-  const renewing = a.renewalPending || renewal?.status === "PENDING";
+  const rejectedRenewal = renewal?.status === "REJECTED" && renewal.canReapply && a.status === "APPROVED" ? renewal : undefined;
+  const renewing = a.status === "APPROVED" && (a.renewalPending || renewal?.status === "PENDING");
   const renewHref = { pathname: "/handyman", params: { renew: trade.id.toLowerCase() } } as const;
   const status = a.suspended ? SUSPENDED_STATUS : APPLICATION_STATUS[a.status];
   return (
@@ -91,7 +91,7 @@ function Approval({ trade }: { trade: Trade }) {
         <ExpiryDetail application={a} />
         {renewing ? (
           <AppText weight={600}>
-            {a.status === "APPROVED" && a.expiresOn ? `Renewal under review. Your current licence keeps working until ${formatDate(a.expiresOn)}.` : "Renewal under review"}
+            {a.expiresOn ? `Renewal under review. Your current licence keeps working until ${formatDate(a.expiresOn)}.` : "Renewal under review"}
           </AppText>
         ) : null}
       </Card>
