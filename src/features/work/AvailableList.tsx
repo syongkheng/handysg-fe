@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { handymanJobsApi } from "@/api/handymanJobs";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { Button, EmptyState, FilterChips, SkeletonList, useRegisterRefresh } from "@/components";
+import { AppText, Button, EmptyState, FilterChips, SkeletonList, useRegisterRefresh } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { StaleNote } from "@/features/jobs/StaleNote";
@@ -58,6 +58,11 @@ export function AvailableList() {
         <EmptyState icon="briefcase" title={EMPTY_FILTER_TEXT[filter].title}>
           {EMPTY_FILTER_TEXT[filter].body}
         </EmptyState>
+      ) : null}
+      {jobs.length > 0 ? (
+        <AppText variant="xs" tone="textMuted">
+          Urgent first, then your areas, then soonest.
+        </AppText>
       ) : null}
       {jobs.map((job) => (
         <AvailableCard key={job.id} job={job} onPress={() => open({ pathname: "/work/[id]", params: { id: job.id } })} />
