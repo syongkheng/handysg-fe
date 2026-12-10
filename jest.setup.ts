@@ -17,6 +17,22 @@ jest.mock("@/auth/tokenStore", () => {
   };
 });
 
+// The language choice is kept in memory here, and the phone speaks English, unless a test says otherwise.
+jest.mock("@/i18n/languageStorage", () => {
+  let saved: string | null = null;
+  return {
+    languageStorage: {
+      get: jest.fn(async () => saved),
+      set: jest.fn(async (v: string) => {
+        saved = v;
+      }),
+    },
+  };
+});
+jest.mock("expo-localization", () => ({
+  getLocales: jest.fn(() => [{ languageCode: "en", languageTag: "en-SG", scriptCode: null }]),
+}));
+
 // The Work tab shows the handyman's standby setting: off with no districts, unless a test says otherwise.
 jest.mock("@/api/preferences", () => ({
   preferencesApi: {

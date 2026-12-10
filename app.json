@@ -50,7 +50,8 @@
         }
       ],
       "@maplibre/maplibre-react-native",
-      "./plugins/withExpoModulesJSIConcurrencyFix.js"
+      "./plugins/withExpoModulesJSIConcurrencyFix.js",
+      "expo-localization"
     ],
     "scheme": "handysg",
     "experiments": {
