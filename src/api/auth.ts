@@ -84,8 +84,11 @@ export const authApi = {
    * says where it went. Calling it again sends a new code and cancels the earlier ones.
    */
   forgotPassword: (username: string) => api.post<{ challengeId: string; expiresInSeconds: number }>("/auth/password/forgot", { username }),
-  /** Sets the new password and signs out every device. It doesn't log in. */
-  resetPassword: (challengeId: string, code: string, newPassword: string) => api.post<{ reset: true }>("/auth/password/reset", { challengeId, code, newPassword }),
+  /** Checks the emailed code. A right one is used up and swapped for a reset token (one use, 10 minutes). */
+  verifyResetCode: (challengeId: string, code: string) =>
+    api.post<{ resetToken: string; expiresInSeconds: number }>("/auth/password/verify", { challengeId, code }),
+  /** Sets the new password with the reset token and signs out every device. It doesn't log in. */
+  resetPassword: (resetToken: string, newPassword: string) => api.post<{ reset: true }>("/auth/password/reset", { resetToken, newPassword }),
   /** `label` names the address ("Home", "Office"); the server defaults it to "Home". */
   addAddress: (address: SgAddress, token: string | null, label?: string) =>
     api.post<SavedAddress>("/address", label ? { address, label } : { address }, { token }),

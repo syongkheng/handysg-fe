@@ -23,7 +23,9 @@ import TermsScreen from "@/app/terms";
 import RegisterEmailStep from "@/app/(auth)/register/email";
 import RegisterAddressStep from "@/app/(auth)/register/address";
 import VerifyScreen from "@/app/(auth)/verify";
-import ForgotPasswordScreen from "@/app/(auth)/forgot-password";
+import ForgotPasswordScreen from "@/app/(auth)/forgot-password/index";
+import ForgotPasswordCodeScreen from "@/app/(auth)/forgot-password/code";
+import ForgotPasswordNewScreen from "@/app/(auth)/forgot-password/new";
 import ChangePasswordScreen from "@/app/account/password";
 import ExportScreen from "@/app/account/export";
 import DeleteAccountScreen from "@/app/account/delete";
@@ -62,7 +64,9 @@ export const appRoutes = {
   "(auth)/register/email": RegisterEmailStep,
   "(auth)/register/address": RegisterAddressStep,
   "(auth)/verify": VerifyScreen,
-  "(auth)/forgot-password": ForgotPasswordScreen,
+  "(auth)/forgot-password/index": ForgotPasswordScreen,
+  "(auth)/forgot-password/code": ForgotPasswordCodeScreen,
+  "(auth)/forgot-password/new": ForgotPasswordNewScreen,
   "account/password": ChangePasswordScreen,
   "account/export": ExportScreen,
   "account/delete": DeleteAccountScreen,
