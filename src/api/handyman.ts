@@ -32,6 +32,12 @@ export interface HandymanApplication {
   suspendReason: string | null;
   /** Working days HandySG aims to review within (`licence.review_working_days`). Absent on an older server. */
   expectedReviewDays?: number;
+  /** True on the second row a renewal makes for a trade (PENDING or REJECTED). Absent on an older server: false. */
+  renewal?: boolean;
+  /** On the APPROVED row only inside the renewal window (60 days before expiry) and with no renewal pending. Absent: false. */
+  canRenew?: boolean;
+  /** A renewal of this licence is under review (on the APPROVED row, or the EXPIRED one). Absent: false. */
+  renewalPending?: boolean;
 }
 
 /** One finished job (the customer confirmed it) in the handyman's earnings: quoted amounts only, nothing about the customer. */
@@ -86,12 +92,12 @@ function applyBody(input: ApplyInput): FormData | { trade: "LOCKSMITH"; realName
 
 /** Applying to be a handyman. Every call needs the access token. */
 export const handymanApi = {
-  /** One per trade applied for; empty if the user has never applied. */
+  /** One per trade applied for, plus a second `renewal` row while a licence is being renewed (or the renewal was rejected); empty if the user has never applied. */
   applications: (token: string | null, signal?: AbortSignal) => api.get<HandymanApplication[]>("/handyman/applications", { token, signal }),
   /** What finished jobs earned, by their quoted amounts. Handymen only. */
   earnings: (token: string | null, signal?: AbortSignal) => api.get<Earnings>("/handyman/earnings", { token, signal }),
   /** Jobs finished, own rating and licences. Handymen only. */
   summary: (token: string | null, signal?: AbortSignal) => api.get<HandymanSummary>("/handyman/summary", { token, signal }),
-  /** One trade. Customer accounts only. 409 while that trade is pending or approved, or if suspended. */
+  /** One trade, or a renewal of an approved licence (same form and endpoint). Customer accounts only. 409 while that trade is pending or approved (outside the renewal window), or if suspended. */
   apply: (input: ApplyInput, token: string | null) => api.post<HandymanApplication>("/handyman/application", applyBody(input), { token }),
 };

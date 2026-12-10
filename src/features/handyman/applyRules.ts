@@ -3,6 +3,7 @@ import type { HandymanApplication, LicenceType } from "@/api/handyman";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { TRADES, type Trade, type TradeId } from "@/features/home/trades";
 import { countLetters } from "./letters";
+import { licenceOf, renewalOf } from "./tradeLicences";
 import { FILE_MESSAGES } from "./licenceFile";
 
 /** Which licence each trade needs (the backend's LICENCE_TYPE_BY_TRADE). Locksmiths have none. */
@@ -14,12 +15,25 @@ export const LICENCE_BY_TRADE: Record<TradeId, LicenceType> = { PLUMBER: "PUB", 
  */
 export function closedReason(applications: readonly HandymanApplication[], trade: TradeId): string | undefined {
   if (applications.some((a) => a.suspended)) return "Not available while your handyman access is suspended";
-  const a = applications.find((x) => x.trade === trade);
+  const a = licenceOf(applications, trade);
   if (!a || a.canReapply) return undefined;
+  if (a.renewalPending) return "Renewal already in progress";
   if (a.status === "PENDING") return "Application already in progress";
   if (a.status === "APPROVED") return "Already approved";
   // Rejected or expired, yet not allowed to try again (a suspended profile).
   return "You can’t apply for this trade at the moment";
+}
+
+/**
+ * Why a licence can't be renewed now; undefined if it can: the server says `canRenew` on the approved
+ * licence, or a rejected renewal may be sent again. The server enforces the window; this only decides what is offered.
+ */
+export function renewClosedReason(applications: readonly HandymanApplication[], trade: TradeId): string | undefined {
+  if (applications.some((a) => a.suspended)) return "Not available while your handyman access is suspended";
+  const main = licenceOf(applications, trade);
+  if (main?.renewalPending) return "Renewal already in progress";
+  if (main?.canRenew || renewalOf(applications, trade)?.canReapply) return undefined;
+  return "You can’t renew this licence yet";
 }
 
 /** The trades that can be applied for now. */

@@ -7,6 +7,7 @@ import { Notice } from "@/features/auth/Notice";
 import { APPLICATION_STATUS, SUSPENDED_STATUS } from "@/features/handyman/applicationStatus";
 import { Detail } from "@/features/handyman/Detail";
 import { ExpiryDetail } from "@/features/handyman/ExpiryDetail";
+import { licenceOf, renewalOf } from "@/features/handyman/tradeLicences";
 import { TradeIconChip } from "@/features/handyman/TradeIconChip";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
 import { TRADES, type Trade } from "@/features/home/trades";
@@ -60,8 +61,14 @@ function Approval({ trade }: { trade: Trade }) {
   }
 
   // An approval whose licence has run out is still shown, saying so.
-  const a = state.applications.find((x) => x.trade === trade.id && (x.status === "APPROVED" || x.status === "EXPIRED"));
+  // The licence itself, never its renewal row: a renewal is PENDING or REJECTED and never an approval.
+  const licence = licenceOf(state.applications, trade.id);
+  const a = licence && (licence.status === "APPROVED" || licence.status === "EXPIRED") ? licence : undefined;
   if (!a) return <NotFound />;
+  const renewal = renewalOf(state.applications, trade.id);
+  const rejectedRenewal = renewal?.status === "REJECTED" && renewal.canReapply && a.status === "APPROVED" ? renewal : undefined;
+  const renewing = a.status === "APPROVED" && (a.renewalPending || renewal?.status === "PENDING");
+  const renewHref = { pathname: "/handyman", params: { renew: trade.id.toLowerCase() } } as const;
   const status = a.suspended ? SUSPENDED_STATUS : APPLICATION_STATUS[a.status];
   return (
     <>
@@ -82,7 +89,20 @@ function Approval({ trade }: { trade: Trade }) {
           <Detail label={`${a.licenceType} licence number`} value={a.licenceNo} />
         ) : null}
         <ExpiryDetail application={a} />
+        {renewing ? (
+          <AppText weight={600}>
+            {a.expiresOn ? `Renewal under review. Your current licence keeps working until ${formatDate(a.expiresOn)}.` : "Renewal under review"}
+          </AppText>
+        ) : null}
       </Card>
+      {a.canRenew && !renewing && !rejectedRenewal ? <Button label="Renew licence" accessibilityLabel={`Renew your ${trade.name.toLowerCase()} licence`} onPress={() => router.push(renewHref)} /> : null}
+      {rejectedRenewal ? (
+        <Card>
+          <AppText weight={600}>Renewal not approved</AppText>
+          {rejectedRenewal.rejectReason ? <Detail label="Reason" value={rejectedRenewal.rejectReason} /> : null}
+          <Button label="Renew again" variant="secondary" height="compact" onPress={() => router.push(renewHref)} />
+        </Card>
+      ) : null}
       {a.status === "EXPIRED" && a.canReapply ? <Button label="Apply again" onPress={() => router.push("/handyman")} /> : null}
     </>
   );

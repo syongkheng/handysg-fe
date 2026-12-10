@@ -99,6 +99,17 @@ describe("useHandymanApplications", () => {
     expect(result.current).toMatchObject({ status: "done", applications: [LOCKSMITH, PENDING] });
   });
 
+  it("saves a renewal beside its licence, replacing only the trade's earlier renewal", async () => {
+    const approved: HandymanApplication = { ...PENDING, status: "APPROVED", canRenew: true };
+    const rejected: HandymanApplication = { ...PENDING, id: "rZ3kP9qL", renewal: true, status: "REJECTED", canReapply: true };
+    const again: HandymanApplication = { ...PENDING, id: "sZ3kP9qL", renewal: true };
+    load.mockResolvedValue([approved, rejected]);
+    const { result } = await renderFor(session("user0010"));
+    await waitFor(() => expect(result.current.status).toBe("done"));
+    await act(() => result.current.save(again));
+    expect(result.current).toMatchObject({ applications: [approved, again] });
+  });
+
   it("loads the whole list again when there's nothing to add a saved application to", async () => {
     load.mockReturnValueOnce(new Promise(() => {})).mockResolvedValue([PENDING, LOCKSMITH]);
     const { result } = await renderFor(session("user0001"));

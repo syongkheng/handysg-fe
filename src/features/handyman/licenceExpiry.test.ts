@@ -34,4 +34,15 @@ describe("expiryWords", () => {
       expect(w?.note).toMatch("Apply again");
     }
   });
+
+  it("words the renewal window: date and days left, and what is under review", () => {
+    const renewable = expiryWords({ status: "APPROVED", expiresOn: "2027-01-24", canRenew: true }, NOW);
+    expect(renewable).toMatchObject({ label: "Licence expires on", value: "24 Jan 2027 (in 49 days)", urgent: false });
+    expect(renewable?.note).toMatch("keeps working until it expires");
+    expect(expiryWords({ status: "APPROVED", expiresOn: "2026-12-06", canRenew: true }, NOW)?.value).toBe("6 Dec 2026 (today is its last day)");
+    expect(expiryWords({ status: "APPROVED", expiresOn: "2026-12-18", renewalPending: true }, NOW)).toEqual({ label: "Licence valid until", value: "18 Dec 2026", urgent: false });
+    const expired = expiryWords({ status: "EXPIRED", expiresOn: "2026-12-01", renewalPending: true }, NOW);
+    expect(expired?.note).toMatch("Renewal under review");
+    expect(expired?.note).not.toMatch("Apply again");
+  });
 });
