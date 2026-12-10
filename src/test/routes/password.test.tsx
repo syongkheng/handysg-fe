@@ -126,8 +126,6 @@ describe("forgotten password", () => {
     await press("Start again");
     await screen.findByRole("header", { name: "Forgot your password?" });
     expect(screen).toHavePathname("/forgot-password");
-    // The token is gone: the password page can't be reached again.
-    api.forgotPassword.mockResolvedValue({ challengeId: "ch_reset2", expiresInSeconds: 600 });
   });
 
   it("goes back to the first page from the password page", async () => {
