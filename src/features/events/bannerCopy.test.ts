@@ -23,6 +23,9 @@ describe("banner copy", () => {
     ["CANCELLED", "CUSTOMER", "Job cancelled", false, "/job/[id]"],
     ["CANCELLED", "HANDYMAN", "Job cancelled", false, "/work/[id]"],
     ["QUOTE_APPROVED", "HANDYMAN", "Quote approved", false, "/work/[id]"],
+    ["OFFER_CHOSEN", "HANDYMAN", "You were chosen", false, "/work/[id]"],
+    ["OFFER_NOT_CHOSEN", "HANDYMAN", "Another handyman was chosen", false, "/work"],
+    ["OFFER_DECLINED", "HANDYMAN", "Your offer was declined", false, "/work"],
   ] as const)("%s for the %s", (kind, side, title, needsYou, path) => {
     expect(as(kind, side)).toMatchObject({ title, needsYou, path });
   });

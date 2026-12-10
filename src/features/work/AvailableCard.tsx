@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import type { AvailableJob } from "@/api/handymanJobs";
 import { AppText, Icon, PressableCard, StatusPill } from "@/components";
+import { ENOUGH_OFFERS_TEXT } from "./offerText";
 import { TradeIconChip } from "@/features/handyman/TradeIconChip";
 import { TRADES } from "@/features/home/trades";
 import { formatFee, jobTitle, photoCountText, postedAgo, tradeName, whenLabel } from "@/features/jobs/jobFormat";
@@ -17,11 +18,12 @@ export function AvailableCard({ job, onPress }: { job: AvailableJob; onPress: ()
   const footnote = job.photoCount ? `${posted} · ${photoCountText(job.photoCount)}` : posted;
   const fee = `Call-out fee ${formatFee(job.callOutFeeCents)}`;
   const urgent = job.urgency === "URGENT";
+  const enough = job.enoughOffers === true;
   const preferred = job.preferred ? "In your preferred area" : "";
   return (
     <PressableCard
       accessibilityRole="button"
-      accessibilityLabel={[title, meta, when, posted, fee, preferred].filter(Boolean).join(". ")}
+      accessibilityLabel={[title, meta, when, posted, fee, preferred, enough ? ENOUGH_OFFERS_TEXT : ""].filter(Boolean).join(". ")}
       accessibilityHint="Opens the job"
       onPress={onPress}
       style={{ gap: space[3] }}
@@ -46,6 +48,7 @@ export function AvailableCard({ job, onPress }: { job: AvailableJob; onPress: ()
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space[2] }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
           {urgent ? <StatusPill label="Urgent" tone="warning" icon="bolt" /> : <StatusPill label="Scheduled" tone="neutral" icon="calendar" />}
+          {enough ? <StatusPill label="Enough offers" tone="neutral" icon="alert" /> : null}
           {job.preferred ? <StatusPill label="Your area" tone="info" icon="pin" /> : null}
         </View>
         <View style={{ alignItems: "flex-end" }}>

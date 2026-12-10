@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import type { AvailableJob } from "@/api/handymanJobs";
+import { offersOn, type AvailableJob } from "@/api/handymanJobs";
 import { AppText, Card, Icon, Section, StatusPill } from "@/components";
 import { formatFee, formatWhen, photoCountText, tradeName, whenLabel } from "@/features/jobs/jobFormat";
 import { size, space, useTheme } from "@/theme";
@@ -8,6 +8,7 @@ import { FactRow } from "@/features/jobs/FactRow";
 /** An open job before accepting: the problem, roughly where, when and the fee. No address, no customer. */
 export function PreviewJob({ job }: { job: AvailableJob }) {
   const { color } = useTheme();
+  const after = offersOn(job) ? "the customer chooses you" : "you accept";
   return (
     <>
       <View style={{ gap: space[3] }}>
@@ -22,7 +23,7 @@ export function PreviewJob({ job }: { job: AvailableJob }) {
           <AppText>{job.description}</AppText>
           {job.photoCount ? (
             <AppText variant="xs" tone="textMuted">
-              {`${photoCountText(job.photoCount)} attached. You can see ${job.photoCount === 1 ? "it" : "them"} after you accept.`}
+              {`${photoCountText(job.photoCount)} attached. You can see ${job.photoCount === 1 ? "it" : "them"} after ${after}.`}
             </AppText>
           ) : null}
         </Card>
@@ -34,7 +35,7 @@ export function PreviewJob({ job }: { job: AvailableJob }) {
           <View style={{ flexDirection: "row", gap: space[2] }}>
             <Icon name="lock" size={size.iconSm} color={color.textMuted} />
             <AppText variant="xs" tone="textMuted" style={{ flex: 1 }}>
-              The address stays hidden until you accept.
+              {`The address stays hidden until ${after}.`}
             </AppText>
           </View>
         </Card>

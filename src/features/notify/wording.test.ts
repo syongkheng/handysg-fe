@@ -1,4 +1,4 @@
-import { LICENCE_PATH, licenceNoticeIcon, licenceNoticeTitle } from "./wording";
+import { LICENCE_PATH, licenceNoticeIcon, licenceNoticeTitle, notificationIcon, notificationPath, notificationTitle } from "./wording";
 
 describe("licence notice wording", () => {
   it.each([
@@ -22,5 +22,21 @@ describe("licence notice wording", () => {
     expect(licenceNoticeIcon("LAPSED")).toBe("close");
     expect(licenceNoticeIcon("SOMETHING_NEW")).toBe("bell");
     expect(LICENCE_PATH).toBe("/handyman");
+  });
+});
+
+describe("offer notice wording", () => {
+  const at = (type: "OFFER_CHOSEN" | "OFFER_NOT_CHOSEN" | "OFFER_DECLINED") => notificationTitle({ type, side: "HANDYMAN", by: "CUSTOMER", reasonCode: null, trade: "PLUMBER" });
+  it("says what happened, with no names, amounts or counts", () => {
+    expect(at("OFFER_CHOSEN")).toBe("You were chosen");
+    expect(at("OFFER_NOT_CHOSEN")).toBe("The customer chose another handyman");
+    expect(at("OFFER_DECLINED")).toBe("The customer declined your offer");
+  });
+  it("opens the job when chosen, My offers otherwise", () => {
+    expect(notificationPath("OFFER_CHOSEN", "HANDYMAN")).toBe("/work/[id]");
+    expect(notificationPath("OFFER_NOT_CHOSEN", "HANDYMAN")).toBe("/work");
+    expect(notificationPath("OFFER_DECLINED", "HANDYMAN")).toBe("/work");
+    expect(notificationIcon("OFFER_CHOSEN")).toBe("checkCircle");
+    expect(notificationIcon("OFFER_DECLINED")).toBe("close");
   });
 });

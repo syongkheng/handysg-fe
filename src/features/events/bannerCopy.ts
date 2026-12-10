@@ -57,6 +57,12 @@ export function bannerFor(
       return mine ? undefined : base("Done: please confirm", true);
     case "TIME_PROPOSED":
       return base("New time proposed", true);
+    case "OFFER_CHOSEN":
+      return mine ? base("You were chosen") : undefined;
+    case "OFFER_NOT_CHOSEN":
+      return mine ? base("Another handyman was chosen") : undefined;
+    case "OFFER_DECLINED":
+      return mine ? base("Your offer was declined") : undefined;
     case "CONFIRMED":
       return base("Job completed");
     case "CANCELLED":
