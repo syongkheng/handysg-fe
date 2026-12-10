@@ -1,7 +1,7 @@
 // Route tests live outside src/app/: Expo Router would treat any file there as a screen.
 // Signed in the real way: a saved refresh token is exchanged on launch (authApi.refresh is mocked),
 // so the screen's getAccessToken() returns "access-1".
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 import { StyleSheet } from "react-native";
 import { ApiError } from "@/api/ApiError";
@@ -12,7 +12,7 @@ import { tokenStore } from "@/auth/tokenStore";
 import { tokens } from "@/test/authApiMock";
 import { color } from "@/theme/tokens.generated";
 import { appRoutes } from "./routes";
-import { customerJob } from "@/test/jobFixtures";
+import { customerJob, quote } from "@/test/jobFixtures";
 
 jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
 jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMockFactory());
@@ -172,6 +172,48 @@ describe("Job details", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Book again" }));
     expect(screen).toHavePathname("/book/plumber");
     expect(screen).toHaveSearchParams({ trade: "plumber", again: "Jb12abCD" });
+  });
+
+  describe("next step and job details", () => {
+    it("an open job: the next-step card comes first and the details start open", async () => {
+      await open();
+      const card = screen.getByTestId("next-step-card");
+      expect(within(card).getByText("Waiting for a plumber")).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Job details" })).toBeExpanded();
+      expect(screen.getByText("Leaking pipe. Under the kitchen sink.")).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Edit the problem" })).toBeOnTheScreen();
+    });
+
+    it("a job with a handyman starts with the details folded, and opens and closes them", async () => {
+      jobs.get.mockResolvedValue(job({ status: "ACCEPTED" }));
+      await open();
+      const header = screen.getByRole("button", { name: "Job details" });
+      expect(header).toBeCollapsed();
+      expect(screen.queryByText("Leaking pipe. Under the kitchen sink.")).toBeNull();
+      expect(screen.queryByText("Address")).toBeNull();
+      await fireEvent.press(header);
+      expect(screen.getByRole("button", { name: "Job details" })).toBeExpanded();
+      expect(screen.getByText("Leaking pipe. Under the kitchen sink.")).toBeOnTheScreen();
+      expect(screen.getByText("Address")).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole("button", { name: "Job details" }));
+      expect(screen.queryByText("Leaking pipe. Under the kitchen sink.")).toBeNull();
+    });
+
+    it("cancel, propose a new time and report stay reachable with the details folded", async () => {
+      jobs.get.mockResolvedValue(job({ status: "ACCEPTED", actions: ["CANCEL", "PROPOSE_TIME"] }));
+      await open();
+      expect(screen.getByRole("button", { name: "Cancel job" })).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: /Propose a new time/ })).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: /Report a problem/ })).toBeOnTheScreen();
+    });
+
+    it("a quote to answer: the card names it and its button leaves the answer controls in place", async () => {
+      jobs.get.mockResolvedValue(job({ status: "QUOTED", quote: quote(), actions: ["APPROVE_QUOTE", "DECLINE_QUOTE"] }));
+      await open();
+      expect(within(screen.getByTestId("next-step-card")).getByText("Approve the quote")).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole("button", { name: "Review the quote" }));
+      expect(screen.getByRole("radio", { name: /^Approve\./ })).toBeOnTheScreen();
+    });
   });
 
   it("an urgent job shows no surcharge talk", async () => {

@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { useCallback, useRef, useState, type ReactNode, type RefObject } from "react";
+import { View, type LayoutChangeEvent, type ScrollViewInstance } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { authApi, type SavedAddress } from "@/api/auth";
 import { jobsApi, type CancelReason, type CustomerJob, type JobOptions, type UpdateJobInput } from "@/api/jobs";
@@ -12,12 +12,14 @@ import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { AddressPicker } from "@/features/jobs/AddressPicker";
 import { CancelJob } from "@/features/jobs/CancelJob";
+import { CollapsibleSection } from "@/features/jobs/CollapsibleSection";
 import { DoneDecision } from "@/features/jobs/DoneDecision";
 import { lastEvent } from "@/features/jobs/events";
 import { ReportEntry } from "@/features/report/ReportEntry";
 import { ReleasedNotice } from "@/features/jobs/ReleasedNotice";
 import { HandymanCard } from "@/features/jobs/HandymanCard";
 import { cancellationMessage, formatAddress, formatFee, formatPostedAt, handymanName, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, tradeName, whenLabel } from "@/features/jobs/jobFormat";
+import { NextStepCard, type NextStepTarget } from "@/features/jobs/NextStepCard";
 import { ProposeTime } from "@/features/jobs/ProposeTime";
 import { QuoteSection, type QuoteAnswer } from "@/features/jobs/QuoteSection";
 import { RatingSection } from "@/features/jobs/RatingSection";
@@ -32,6 +34,7 @@ import { WhenPicker, type WhenValue } from "@/features/jobs/WhenPicker";
 import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
 import { JobPhotos } from "@/features/photos/JobPhotos";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { space } from "@/theme";
 
 type EditField = "description" | "when" | "address";
@@ -44,16 +47,17 @@ type EditField = "description" | "when" | "address";
  */
 export default function JobDetailScreen() {
   const from = useOpenedFrom("Jobs", "/jobs");
+  const scrollRef = useRef<ScrollViewInstance>(null);
   return (
-    <Screen keyboardInsets header={<AppBar title="Job details" {...from} />} gap={space[6]}>
+    <Screen keyboardInsets scrollRef={scrollRef} header={<AppBar title="Job details" {...from} />} gap={space[6]}>
       <SignedInOnly reason="see your jobs">
-        <JobDetail />
+        <JobDetail scrollRef={scrollRef} />
       </SignedInOnly>
     </Screen>
   );
 }
 
-function JobDetail() {
+function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | null> }) {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { getAccessToken } = useSessionActions();
   const open = useOpenOnce();
@@ -75,6 +79,18 @@ function JobDetail() {
   const [error, setError] = useState<string>();
   const [cancelling, setCancelling] = useState(false);
   const [proposing, setProposing] = useState(false);
+  /** The job details are open by default only while the job is OPEN; the customer's own choice wins. */
+  const [detailsChoice, setDetailsChoice] = useState<boolean>();
+  /** Where the parts the next-step card points at start, so its button can bring them into view. */
+  const [anchors, setAnchors] = useState<Partial<Record<NextStepTarget, number>>>({});
+  const reduceMotion = useReducedMotion();
+  const anchor = (target: NextStepTarget) => ({
+    onLayout: (e: LayoutChangeEvent) => {
+      const y = e.nativeEvent.layout.y;
+      setAnchors((a) => (a[target] === y ? a : { ...a, [target]: y }));
+    },
+  });
+  const goTo = (target: NextStepTarget) => scrollRef.current?.scrollTo({ y: Math.max(0, (anchors[target] ?? 0) - space[4]), animated: !reduceMotion });
 
   /** The editor was open when the job stopped being editable. */
   const [editClosed, setEditClosed] = useState(false);
@@ -228,9 +244,14 @@ function JobDetail() {
     </View>
   );
 
+  const detailsOpen = !!editing || (detailsChoice ?? job.status === "OPEN");
+
   return (
     <>
-      <View style={{ gap: space[3] }}>
+      <NextStepCard job={job} onGo={goTo} />
+
+      {/* The proposal to answer sits just below this, so the card's button for it scrolls here. */}
+      <View {...anchor("time")} style={{ gap: space[3] }}>
         <StatusPill label={pill.label} tone={pill.tone} icon={pill.icon} />
         <AppText variant="2xl" accessibilityRole="header">
           {`${tradeName(job.trade)} job`}
@@ -277,21 +298,26 @@ function JobDetail() {
       <TimeProposal job={job} side="CUSTOMER" other={`your ${trade}`} onAnswer={(answer, proposalId) => act((token) => jobsApi.answerTime(job.id, answer, proposalId, token))} />
 
       {job.actions.includes("CONFIRM_DONE") || job.actions.includes("NOT_DONE") ? (
-        <DoneDecision
-          // A new "done" from the handyman is a new question.
-          key={job.statusChangedAt}
-          who={job.handyman ? handymanName(job.handyman) : `Your ${trade}`}
-          trade={trade}
-          canConfirm={job.actions.includes("CONFIRM_DONE")}
-          canSendBack={job.actions.includes("NOT_DONE")}
-          onConfirm={() => act((token) => jobsApi.confirmDone(job.id, token))}
-          onSendBack={(note) => act((token) => jobsApi.notDone(job.id, note, token))}
-        />
+        <View {...anchor("done")}>
+          <DoneDecision
+            // A new "done" from the handyman is a new question.
+            key={job.statusChangedAt}
+            who={job.handyman ? handymanName(job.handyman) : `Your ${trade}`}
+            trade={trade}
+            canConfirm={job.actions.includes("CONFIRM_DONE")}
+            canSendBack={job.actions.includes("NOT_DONE")}
+            onConfirm={() => act((token) => jobsApi.confirmDone(job.id, token))}
+            onSendBack={(note) => act((token) => jobsApi.notDone(job.id, note, token))}
+          />
+        </View>
       ) : null}
 
       <RatingSection who={`your ${trade}`} myRating={job.myRating} canRate={job.actions.includes("RATE")} onRate={(stars) => act((token) => jobsApi.rate(job.id, stars, token))} />
 
-      <QuoteSection job={job} onAnswer={answerQuote} />
+      {/* Always mounted (it keeps what the customer last saw); with no quote it is out of the layout, so it adds no gap. */}
+      <View {...anchor("quote")} style={{ display: job.quote || job.approvedQuote ? "flex" : "none" }}>
+        <QuoteSection job={job} onAnswer={answerQuote} />
+      </View>
 
       {job.handyman ? (
         <Section title="Your handyman">
@@ -301,91 +327,93 @@ function JobDetail() {
         </Section>
       ) : null}
 
-      <EditableSection title="The problem" canEdit={editable && !editing} onEdit={() => startEdit("description")}>
-        {editing === "description" ? (
-          <Card>
-            <TextField
-              label="Describe the problem"
-              value={description}
-              onChangeText={(t) => setDescription(t.slice(0, max))}
-              multiline
-              maxLength={max}
-              autoFocus
-              helper={`Don’t include your address or phone number. ${description.length}/${max}`}
-            />
-            {error ? <Notice title="Couldn’t save">{error}</Notice> : null}
-            {editActions}
-          </Card>
-        ) : (
-          <Card>
-            <AppText>{job.description}</AppText>
-          </Card>
-        )}
-      </EditableSection>
-
-      <JobPhotos job={job} onJob={apply} refresh={() => void refresh()} />
-
-      <EditableSection title="When" canEdit={editable && !editing} onEdit={() => startEdit("when")}>
-        {editing === "when" ? (
-          <Card>
-            {options ? (
-              <WhenPicker
-                options={options}
-                value={when}
-                tradeName={trade}
-                framed={false}
-                onChange={setWhen}
+      <CollapsibleSection title="Job details" expanded={detailsOpen} onToggle={() => setDetailsChoice(!detailsOpen)}>
+        <EditableSection title="The problem" canEdit={editable && !editing} onEdit={() => startEdit("description")}>
+          {editing === "description" ? (
+            <Card>
+              <TextField
+                label="Describe the problem"
+                value={description}
+                onChangeText={(t) => setDescription(t.slice(0, max))}
+                multiline
+                maxLength={max}
+                autoFocus
+                helper={`Don’t include your address or phone number. ${description.length}/${max}`}
               />
-            ) : (
-              <AppText tone="textMuted">Loading…</AppText>
-            )}
-            {error ? <Notice title="Couldn’t save">{error}</Notice> : null}
-            {editActions}
-          </Card>
-        ) : (
-          <Card>
-            <AppText weight={600}>{whenLabel(job)}</AppText>
-          </Card>
+              {error ? <Notice title="Couldn’t save">{error}</Notice> : null}
+              {editActions}
+            </Card>
+          ) : (
+            <Card>
+              <AppText>{job.description}</AppText>
+            </Card>
+          )}
+        </EditableSection>
+
+        <JobPhotos job={job} onJob={apply} refresh={() => void refresh()} />
+
+        <EditableSection title="When" canEdit={editable && !editing} onEdit={() => startEdit("when")}>
+          {editing === "when" ? (
+            <Card>
+              {options ? (
+                <WhenPicker
+                  options={options}
+                  value={when}
+                  tradeName={trade}
+                  framed={false}
+                  onChange={setWhen}
+                />
+              ) : (
+                <AppText tone="textMuted">Loading…</AppText>
+              )}
+              {error ? <Notice title="Couldn’t save">{error}</Notice> : null}
+              {editActions}
+            </Card>
+          ) : (
+            <Card>
+              <AppText weight={600}>{whenLabel(job)}</AppText>
+            </Card>
+          )}
+        </EditableSection>
+
+        <EditableSection title="Address" canEdit={editable && !editing} onEdit={() => startEdit("address")}>
+          {editing === "address" ? (
+            <Card>
+              {addresses ? <AddressPicker addresses={addresses} selectedId={addressId} onSelect={setAddressId} /> : <AppText tone="textMuted">Loading…</AppText>}
+              {error ? <Notice title="Couldn’t save">{error}</Notice> : null}
+              {editActions}
+            </Card>
+          ) : (
+            <Card>
+              <View style={{ gap: space[1] }}>
+                <AppText weight={600}>{formatAddress(job.address)}</AppText>
+                {job.address.line2 ? <AppText tone="textMuted">{job.address.line2}</AppText> : null}
+                <AppText tone="textMuted">{`Singapore ${job.address.postalCode}`}</AppText>
+              </View>
+              <AppText variant="xs" tone="textMuted">
+                {finished || job.status === "DONE" ? "Handymen can’t see this address now." : "Only the handyman who accepts this job sees the address, and only until the job is done."}
+              </AppText>
+            </Card>
+          )}
+        </EditableSection>
+
+        {job.quote || job.approvedQuote ? null : (
+          <EditableSection title="Cost" canEdit={false}>
+            <Card>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
+                <AppText>Call-out fee</AppText>
+                <AppText weight={600}>{formatFee(job.callOutFeeCents)}</AppText>
+              </View>
+              <AppText variant="xs" tone="textMuted">
+                The repair cost is quoted by the handyman. You approve it before any work starts. HandySG doesn’t take payment in the app yet: pay the handyman directly after the job is done.
+              </AppText>
+            </Card>
+          </EditableSection>
         )}
-      </EditableSection>
+      </CollapsibleSection>
 
       {finished ? null : (
         <ProposeTime job={job} other={`your ${trade}`} open={proposing} onOpenChange={setProposing} onPropose={(when) => act((token) => jobsApi.proposeTime(job.id, when, token))} />
-      )}
-
-      <EditableSection title="Address" canEdit={editable && !editing} onEdit={() => startEdit("address")}>
-        {editing === "address" ? (
-          <Card>
-            {addresses ? <AddressPicker addresses={addresses} selectedId={addressId} onSelect={setAddressId} /> : <AppText tone="textMuted">Loading…</AppText>}
-            {error ? <Notice title="Couldn’t save">{error}</Notice> : null}
-            {editActions}
-          </Card>
-        ) : (
-          <Card>
-            <View style={{ gap: space[1] }}>
-              <AppText weight={600}>{formatAddress(job.address)}</AppText>
-              {job.address.line2 ? <AppText tone="textMuted">{job.address.line2}</AppText> : null}
-              <AppText tone="textMuted">{`Singapore ${job.address.postalCode}`}</AppText>
-            </View>
-            <AppText variant="xs" tone="textMuted">
-              {finished || job.status === "DONE" ? "Handymen can’t see this address now." : "Only the handyman who accepts this job sees the address, and only until the job is done."}
-            </AppText>
-          </Card>
-        )}
-      </EditableSection>
-
-      {job.quote || job.approvedQuote ? null : (
-        <EditableSection title="Cost" canEdit={false}>
-          <Card>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space[3] }}>
-              <AppText>Call-out fee</AppText>
-              <AppText weight={600}>{formatFee(job.callOutFeeCents)}</AppText>
-            </View>
-            <AppText variant="xs" tone="textMuted">
-              The repair cost is quoted by the handyman. You approve it before any work starts. HandySG doesn’t take payment in the app yet: pay the handyman directly after the job is done.
-            </AppText>
-          </Card>
-        </EditableSection>
       )}
 
       {job.actions.includes("CANCEL") && !editing ? (

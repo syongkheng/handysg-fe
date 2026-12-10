@@ -166,6 +166,7 @@ describe("photos on the customer's job", () => {
 
   it("only shows them once the job is accepted", async () => {
     await open(customerJob({ status: "ACCEPTED", photos: [photo("a")], photoCount: 1 }));
+    await press("Job details");
     expect(screen.queryByRole("button", { name: "Add photo" })).toBeNull();
     await press("Open photo 1 of 1");
     expect(screen.queryByRole("button", { name: "Remove photo" })).toBeNull();
@@ -174,6 +175,7 @@ describe("photos on the customer's job", () => {
 
   it("asks for the job again when a link has run out", async () => {
     await open(customerJob({ status: "ACCEPTED", photos: [photo("a")], photoCount: 1 }));
+    await press("Job details");
     const image = screen.getByLabelText("Photo 1");
     expect(image.props.source).toEqual({ uri: "http://api.test/files/a.sig" });
     jobs.get.mockResolvedValue(customerJob({ status: "ACCEPTED", photos: [{ ...photo("a"), url: "/files/new.sig" }], photoCount: 1 }));

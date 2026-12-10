@@ -67,6 +67,8 @@ const glyphs = {
   close: <Path d="M18 6L6 18M6 6l12 12" />,
   chevronLeft: <Path d="M15 18l-6-6 6-6" />,
   chevronRight: <Path d="M9 18l6-6-6-6" />,
+  chevronDown: <Path d="M6 9l6 6 6-6" />,
+  chevronUp: <Path d="M18 15l-6-6-6 6" />,
   check: <Path d="M20 6L9 17l-5-5" />,
   circle: <Circle cx="12" cy="12" r="9" />,
   mail: (
