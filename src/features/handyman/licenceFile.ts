@@ -93,6 +93,15 @@ export type PhotoSource = "library" | "camera";
 /** Camera access for taking a job photo: asked only when the person chooses to take one. */
 export type CameraAccess = "granted" | "denied" | "blocked";
 
+/** True only while the phone has never been asked, so the sheet can say it is about to ask. Any doubt: false. */
+export async function cameraNotAskedYet(): Promise<boolean> {
+  try {
+    return (await ImagePicker.getCameraPermissionsAsync()).status === ImagePicker.PermissionStatus.UNDETERMINED;
+  } catch {
+    return false;
+  }
+}
+
 /** `blocked`: the phone won't ask again, so only Settings can allow it. */
 export async function requestCameraAccess(): Promise<CameraAccess> {
   const answer = await ImagePicker.requestCameraPermissionsAsync();

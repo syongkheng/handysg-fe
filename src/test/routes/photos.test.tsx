@@ -18,7 +18,7 @@ jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMo
 jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn(), apply: jest.fn(), earnings: jest.fn(() => new Promise(() => {})), summary: jest.fn(() => new Promise(() => {})) } }));
 jest.mock("@/api/jobs", () => ({ ...jest.requireActual("@/api/jobs"), jobsApi: { list: jest.fn(), get: jest.fn(), options: jest.fn(), post: jest.fn(), addPhoto: jest.fn(), removePhoto: jest.fn() } }));
 jest.mock("@/api/handymanJobs", () => jest.requireActual("@/test/handymanJobsMock").handymanJobsMockFactory());
-jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn(), launchCameraAsync: jest.fn(), requestCameraPermissionsAsync: jest.fn(), UIImagePickerPreferredAssetRepresentationMode: { Compatible: "compatible" } }));
+jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn(), launchCameraAsync: jest.fn(), requestCameraPermissionsAsync: jest.fn(), getCameraPermissionsAsync: jest.fn(), PermissionStatus: { UNDETERMINED: "undetermined", GRANTED: "granted" }, UIImagePickerPreferredAssetRepresentationMode: { Compatible: "compatible" } }));
 jest.mock("expo-file-system", () => ({
   File: class {
     size = 1000;
@@ -33,6 +33,7 @@ const jobs = jobsApi as jest.Mocked<typeof jobsApi>;
 const work = handymanJobsApi as jest.Mocked<typeof handymanJobsApi>;
 const library = ImagePicker.launchImageLibraryAsync as jest.Mock;
 const camera = ImagePicker.launchCameraAsync as jest.Mock;
+const cameraStatus = ImagePicker.getCameraPermissionsAsync as jest.Mock;
 const cameraPermission = ImagePicker.requestCameraPermissionsAsync as jest.Mock;
 
 const OPTIONS: JobOptions = {
@@ -73,6 +74,7 @@ beforeEach(async () => {
   library.mockReset();
   camera.mockReset();
   cameraPermission.mockReset();
+  cameraStatus.mockReset();
   auth.listAddresses.mockResolvedValue([HOME]);
   jobs.options.mockResolvedValue(OPTIONS);
   jobs.list.mockResolvedValue([]);
@@ -176,6 +178,18 @@ describe("photos on the customer's job", () => {
       expect(screen.getByRole("button", { name: "Take a photo" })).toBeOnTheScreen();
       expect(screen.getByRole("button", { name: "Choose from library" })).toBeOnTheScreen();
       expect(cameraPermission).not.toHaveBeenCalled();
+    });
+
+    it("only says the phone will ask when it never has", async () => {
+      cameraStatus.mockResolvedValue({ status: "undetermined" });
+      await open();
+      await fireEvent.press(await screen.findByRole("button", { name: "Add photo" }));
+      expect(await screen.findByText(/Your phone will ask to use the camera/)).toBeOnTheScreen();
+      await press("Cancel");
+      cameraStatus.mockResolvedValue({ status: "granted" });
+      await fireEvent.press(screen.getByRole("button", { name: "Add photo" }));
+      expect(await screen.findByText("Take a new photo, or choose one you already have.")).toBeOnTheScreen();
+      expect(screen.queryByText(/Your phone will ask/)).toBeNull();
     });
 
     it("granted: sends the photo like a library one", async () => {

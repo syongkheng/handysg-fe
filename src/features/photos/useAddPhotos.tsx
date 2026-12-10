@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Linking, Platform } from "react-native";
-import { JOB_PHOTO_MESSAGES, pickJobPhotos, requestCameraAccess, type CameraAccess, type PhotoSource, type PickedPhoto } from "@/features/handyman/licenceFile";
+import { cameraNotAskedYet, JOB_PHOTO_MESSAGES, pickJobPhotos, requestCameraAccess, type CameraAccess, type PhotoSource, type PickedPhoto } from "@/features/handyman/licenceFile";
 import { PhotoSourceSheet } from "./PhotoSourceSheet";
 
 export type AddResult = { photos: PickedPhoto[]; problem?: string };
@@ -14,6 +14,7 @@ export function useAddPhotos({ room, maxBytes, onResult, disabled = false }: { r
   const [open, setOpen] = useState(false);
   const [refused, setRefused] = useState<Exclude<CameraAccess, "granted">>();
   const [busy, setBusy] = useState(false);
+  const [firstTime, setFirstTime] = useState(false);
 
   async function pick(source: PhotoSource) {
     setOpen(false);
@@ -44,7 +45,11 @@ export function useAddPhotos({ room, maxBytes, onResult, disabled = false }: { r
   function start() {
     if (busy || disabled || room < 1) return;
     if (Platform.OS === "web") void pick("library");
-    else setOpen(true);
+    else {
+      setFirstTime(false);
+      setOpen(true);
+      void cameraNotAskedYet().then(setFirstTime);
+    }
   }
 
   const close = () => {
@@ -52,7 +57,7 @@ export function useAddPhotos({ room, maxBytes, onResult, disabled = false }: { r
     setRefused(undefined);
   };
   const sheet = (
-    <PhotoSourceSheet visible={open} refused={refused} onCamera={() => void pick("camera")} onLibrary={() => void pick("library")} onSettings={() => void Linking.openSettings().finally(close)} onCancel={close} />
+    <PhotoSourceSheet visible={open} refused={refused} firstTime={firstTime} onCamera={() => void pick("camera")} onLibrary={() => void pick("library")} onSettings={() => void Linking.openSettings().catch(() => {}).finally(close)} onCancel={close} />
   );
   return { start, busy, sheet };
 }

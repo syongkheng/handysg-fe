@@ -13,7 +13,7 @@ export interface SupportChannel {
 /** Only the channels that are set, in a fixed order. */
 export function supportChannels(contact: SupportContact): SupportChannel[] {
   const channels: SupportChannel[] = [];
-  if (contact.email) channels.push({ key: "email", label: "Email us", detail: contact.email, href: `mailto:${contact.email}`, icon: "mail" });
+  if (contact.email) channels.push({ key: "email", label: "Email us", detail: contact.email, href: `mailto:${encodeURIComponent(contact.email).replace(/%40/g, "@")}`, icon: "mail" });
   if (contact.phone) channels.push({ key: "phone", label: "Call us", detail: contact.phone, href: `tel:${contact.phone.replace(/[^\d+]/g, "")}`, icon: "phone" });
   if (contact.whatsapp) channels.push({ key: "whatsapp", label: "Message us on WhatsApp", detail: `+${contact.whatsapp}`, href: `https://wa.me/${contact.whatsapp}`, icon: "message" });
   return channels;

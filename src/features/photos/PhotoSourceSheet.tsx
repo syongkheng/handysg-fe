@@ -11,6 +11,7 @@ import type { CameraAccess } from "@/features/handyman/licenceFile";
 export function PhotoSourceSheet({
   visible,
   refused,
+  firstTime = false,
   onCamera,
   onLibrary,
   onSettings,
@@ -19,6 +20,8 @@ export function PhotoSourceSheet({
   visible: boolean;
   /** Set after the camera was refused: why, and what can be done. */
   refused?: Exclude<CameraAccess, "granted">;
+  /** The phone has never been asked for the camera, so it is about to. */
+  firstTime?: boolean;
   onCamera: () => void;
   onLibrary: () => void;
   onSettings: () => void;
@@ -40,7 +43,7 @@ export function PhotoSourceSheet({
                   : "HandySG can’t use your camera without your OK. You can try again, or choose a photo from your library."}
               </AppText>
             ) : (
-              <AppText tone="textMuted">Your phone will ask to use the camera the first time. Only the photo you take is used.</AppText>
+              <AppText tone="textMuted">{firstTime ? "Your phone will ask to use the camera. Only the photo you take is used." : "Take a new photo, or choose one you already have."}</AppText>
             )}
           </View>
           <View style={{ gap: space[2] }}>

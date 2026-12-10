@@ -95,9 +95,10 @@ function AppStack() {
               <Stack.Screen name="admin/report/[id]" />
               <Stack.Screen name="admin/job/[id]" />
             </Stack.Protected>
-            {/* Open to everyone, locked or not: the legal pages and the account's PDPA rights. */}
+            {/* Open to everyone, locked or not: the legal pages, Help and safety and the account's PDPA rights. */}
             <Stack.Screen name="terms" />
             <Stack.Screen name="privacy" />
+            <Stack.Screen name="help" />
             <Stack.Screen name="account/export" />
             <Stack.Screen name="account/delete" options={{ gestureEnabled: false }} />
           </Stack>

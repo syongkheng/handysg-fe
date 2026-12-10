@@ -83,12 +83,12 @@ describe("Help and safety page", () => {
     await renderRouter(appRoutes, { initialUrl: "/help" });
     const quotes = await screen.findByRole("button", { name: "How do quotes work?" });
     expect(quotes).toBeCollapsed();
-    expect(screen.queryByText(/Nothing starts until you approve it/)).toBeNull();
+    expect(screen.queryByText(/Nothing starts until you approve a quote/)).toBeNull();
     await fireEvent.press(quotes);
     expect(screen.getByRole("button", { name: "How do quotes work?" })).toBeExpanded();
-    expect(screen.getByText(/Nothing starts until you approve it/)).toBeOnTheScreen();
+    expect(screen.getByText(/Nothing starts until you approve a quote/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "How do ratings work?" }));
-    expect(screen.queryByText(/Nothing starts until you approve it/)).toBeNull();
+    expect(screen.queryByText(/Nothing starts until you approve a quote/)).toBeNull();
     expect(screen.getByText(/only the average/)).toBeOnTheScreen();
   });
 });
