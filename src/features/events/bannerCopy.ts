@@ -66,6 +66,11 @@ export function bannerFor(
       return mine ? undefined : base("Arrived");
     case "DONE":
       return mine ? undefined : base("Done: please confirm", true);
+    // Reminders from the system, for the customer only.
+    case "DONE_NUDGE":
+      return mine ? undefined : base("Please confirm the job is done", true);
+    case "RATE_NUDGE":
+      return mine ? undefined : base("Leave a rating", false, noticeParams(signal.kind) as Record<string, string>);
     case "TIME_PROPOSED":
       return base("New time proposed", true);
     case "OFFER_CHOSEN":

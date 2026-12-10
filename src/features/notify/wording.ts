@@ -59,6 +59,10 @@ export function notificationTitle(n: Pick<JobNotification, "type" | "side" | "by
       return "The customer chose another handyman";
     case "OFFER_DECLINED":
       return "The customer declined your offer";
+    case "DONE_NUDGE":
+      return `Your ${trade} says the job is done. Please confirm or tell us if it is not done.`;
+    case "RATE_NUDGE":
+      return `How did your ${trade} job go? Leave a rating.`;
     case "MESSAGE":
       return mine ? "New message from the customer" : `New message from your ${trade}`;
     default:
@@ -73,8 +77,8 @@ const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** An offer notice opens the job at its offers. */
 export const opensOffers = (type: string): boolean => type === "OFFER_MADE" || type === "OFFER_QUOTED";
 
-/** Extra page params for a notice: the offer ones scroll the job to its offers. */
-export const noticeParams = (type: string): { to?: "offers" } => (opensOffers(type) ? { to: "offers" } : {});
+/** Extra page params for a notice: offer ones scroll the job to its offers, the rating reminder to its rating. (A done reminder needs none: the next-step card is at the top.) */
+export const noticeParams = (type: string): { to?: "offers" | "rating" } => (opensOffers(type) ? { to: "offers" } : type === "RATE_NUDGE" ? { to: "rating" } : {});
 
 export function notificationIcon(type: JobNotification["type"]): IconName {
   switch (type) {
@@ -85,6 +89,10 @@ export function notificationIcon(type: JobNotification["type"]): IconName {
       return "message";
     case "OFFER_CHOSEN":
       return "checkCircle";
+    case "DONE_NUDGE":
+      return "alert";
+    case "RATE_NUDGE":
+      return "star";
     case "OFFER_NOT_CHOSEN":
     case "OFFER_DECLINED":
       return "close";

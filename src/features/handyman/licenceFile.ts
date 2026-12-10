@@ -61,7 +61,7 @@ function check(picked: Picked, allowed: string[], wrongType: string, maxBytes = 
 }
 
 /**
- * The system photo library. No camera, and no permission prompt: the picker hands over only what's picked.
+ * The system photo library: no permission prompt, the picker hands over only what's picked. (The camera is `pickJobPhotos(…, "camera")`.)
  * iPhones store photos as HEIC, which the API refuses: "Compatible" plus a quality below 1 asks for a
  * re-encoded JPEG, and the type check still catches anything that comes through as something else.
  */
@@ -77,6 +77,7 @@ function openLibrary(options: Pick<ImagePicker.ImagePickerOptions, "allowsMultip
 const asPicked = (a: ImagePicker.ImagePickerAsset): Picked => ({ uri: a.uri, name: a.fileName || "Photo", mimeType: a.mimeType, size: a.fileSize, webFile: a.file });
 
 export const JOB_PHOTO_MESSAGES = {
+  camera: "Couldn’t open the camera. Please try again, or choose a photo from your library.",
   type: "That photo couldn’t be turned into a JPG or PNG. Please choose another one.",
   tooBig: "That photo is too large. Please choose one of 10 MB or smaller.",
   tooMany: (room: number) => `Only ${room} more ${room === 1 ? "photo fits" : "photos fit"}, so the rest were left out.`,
@@ -87,10 +88,37 @@ export interface PickedPhoto extends LicenceFile {
   uri: string;
 }
 
-/** Up to `room` photos for a job: those that can be sent, and why any were left out. Null if the user backed out. */
-export async function pickJobPhotos(room: number, maxBytes: number): Promise<{ photos: PickedPhoto[]; problem?: string } | null> {
+export type PhotoSource = "library" | "camera";
+
+/** Camera access for taking a job photo: asked only when the person chooses to take one. */
+export type CameraAccess = "granted" | "denied" | "blocked";
+
+/** True only while the phone has never been asked, so the sheet can say it is about to ask. Any doubt: false. */
+export async function cameraNotAskedYet(): Promise<boolean> {
   try {
-    const result = await openLibrary(room > 1 ? { allowsMultipleSelection: true, selectionLimit: room } : {});
+    return (await ImagePicker.getCameraPermissionsAsync()).status === ImagePicker.PermissionStatus.UNDETERMINED;
+  } catch {
+    return false;
+  }
+}
+
+/** `blocked`: the phone won't ask again, so only Settings can allow it. */
+export async function requestCameraAccess(): Promise<CameraAccess> {
+  const answer = await ImagePicker.requestCameraPermissionsAsync();
+  if (answer.granted) return "granted";
+  return answer.canAskAgain ? "denied" : "blocked";
+}
+
+/**
+ * Up to `room` photos for a job, from the library or (one photo) the camera: those that can be sent, and why
+ * any were left out. Null if the user backed out. The camera's permission is checked before this is called.
+ */
+export async function pickJobPhotos(room: number, maxBytes: number, source: PhotoSource = "library"): Promise<{ photos: PickedPhoto[]; problem?: string } | null> {
+  try {
+    const result =
+      source === "camera"
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.9 })
+        : await openLibrary(room > 1 ? { allowsMultipleSelection: true, selectionLimit: room } : {});
     if (result.canceled) return null;
     const photos: PickedPhoto[] = [];
     // Not every platform holds the picker to the limit.
@@ -103,7 +131,7 @@ export async function pickJobPhotos(room: number, maxBytes: number): Promise<{ p
     }
     return { photos, problem };
   } catch {
-    return { photos: [], problem: FILE_MESSAGES.unreadable };
+    return { photos: [], problem: source === "camera" ? JOB_PHOTO_MESSAGES.camera : FILE_MESSAGES.unreadable };
   }
 }
 

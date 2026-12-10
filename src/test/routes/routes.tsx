@@ -20,6 +20,7 @@ import RegisterTermsScreen from "@/app/(auth)/register/terms";
 import RegisterPrivacyScreen from "@/app/(auth)/register/privacy";
 import DateOfBirthScreen from "@/app/date-of-birth";
 import TermsScreen from "@/app/terms";
+import HelpScreen from "@/app/help";
 import RegisterEmailStep from "@/app/(auth)/register/email";
 import RegisterAddressStep from "@/app/(auth)/register/address";
 import VerifyScreen from "@/app/(auth)/verify";
@@ -90,6 +91,7 @@ export const appRoutes = {
   diagnostics: DiagnosticsScreen,
   "date-of-birth": DateOfBirthScreen,
   terms: TermsScreen,
+  help: HelpScreen,
   privacy: PrivacyScreen,
   "data-usage": DataUsageScreen,
   language: LanguageScreen,

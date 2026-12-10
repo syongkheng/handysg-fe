@@ -5,12 +5,12 @@ import { jobsApi, type CustomerJob, type JobPhoto } from "@/api/jobs";
 import { useSessionActions } from "@/auth/SessionProvider";
 import { AppText, Card, Section } from "@/components";
 import { Notice } from "@/features/auth/Notice";
-import { pickJobPhotos } from "@/features/handyman/licenceFile";
 import { offersToReview } from "@/features/offers/offerText";
 import { PHOTO_PRIVACY } from "./BookingPhotos";
 import { PhotoTiles } from "./PhotoTiles";
 import { PhotoViewer } from "./PhotoViewer";
 import { UploadNotice } from "./UploadNotice";
+import { useAddPhotos, type AddResult } from "./useAddPhotos";
 import { photoErrorMessage, usePhotoUpload } from "./usePhotoUpload";
 
 export const shownPhotos = (photos: readonly JobPhoto[]) => photos.map((p) => ({ id: p.id, url: fileUrl(p.url) }));
@@ -25,7 +25,6 @@ export function JobPhotos({ job, onJob, refresh }: { job: CustomerJob; onJob: (j
   const editable = job.status === "OPEN" && offersToReview(job) === 0;
   const [limits, setLimits] = useState<{ max: number; maxBytes: number }>();
   const [viewing, setViewing] = useState<number>();
-  const [picking, setPicking] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [problem, setProblem] = useState<{ title: string; message: string }>();
   const upload = usePhotoUpload(onJob);
@@ -48,19 +47,15 @@ export function JobPhotos({ job, onJob, refresh }: { job: CustomerJob; onJob: (j
   }, [editable, getAccessToken]);
 
   const canAdd = editable && !!limits;
-  if (photos.length === 0 && !canAdd) return null;
   const sending = upload.state.status === "sending";
 
-  async function add() {
-    if (!limits || picking || sending || removing) return;
-    setPicking(true);
-    const result = await pickJobPhotos(limits.max - photos.length, limits.maxBytes);
-    setPicking(false);
-    if (!result) return;
+  async function added(result: AddResult) {
     upload.dismiss();
     setProblem(result.problem ? { title: "Some photos couldn’t be used", message: result.problem } : undefined);
     await upload.send(job.id, result.photos, job.photoCount);
   }
+  const add = useAddPhotos({ room: (limits?.max ?? 0) - photos.length, maxBytes: limits?.maxBytes ?? 0, onResult: added, disabled: !limits || sending || removing });
+  if (photos.length === 0 && !canAdd) return null;
 
   async function remove(photoId: string) {
     setRemoving(true);
@@ -79,7 +74,8 @@ export function JobPhotos({ job, onJob, refresh }: { job: CustomerJob; onJob: (j
   return (
     <Section title="Photos">
       <Card>
-        <PhotoTiles photos={shown} max={limits?.max} onOpen={setViewing} onExpired={refresh} onAdd={canAdd ? () => void add() : undefined} adding={sending} />
+        <PhotoTiles photos={shown} max={limits?.max} onOpen={setViewing} onExpired={refresh} onAdd={canAdd ? add.start : undefined} adding={sending || add.busy} />
+        {add.sheet}
         <AppText variant="xs" tone="textMuted">
           {editable ? PHOTO_PRIVACY : job.status === "DONE" || job.status === "COMPLETED" || job.status === "CANCELLED" ? "Handymen can’t see these photos now." : "The handyman who accepted can see these until the job is marked done."}
         </AppText>

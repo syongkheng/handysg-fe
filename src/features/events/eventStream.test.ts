@@ -115,6 +115,11 @@ describe("isSignal", () => {
     expect(isSignal({ type: "LICENCE", kind: "APPROVED", trade: "PLUMBER" })).toBe(true);
   });
 
+  it("accepts a system reminder (by SYSTEM)", () => {
+    expect(isSignal({ ...signal, kind: "DONE_NUDGE", side: "CUSTOMER", by: "SYSTEM" })).toBe(true);
+    expect(isSignal({ ...signal, kind: "RATE_NUDGE", side: "CUSTOMER", by: "SYSTEM" })).toBe(true);
+  });
+
   it.each([
     [null],
     ["x"],

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type LayoutChangeEvent } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { AppText, Button, Card, Icon, Section } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
@@ -26,12 +26,15 @@ export function RatingSection({
   myRating,
   canRate,
   onRate,
+  onLayout,
 }: {
   /** "your plumber" or "the customer". */
   who: string;
   myRating: number | null | undefined;
   canRate: boolean;
   onRate: (stars: number) => Promise<void>;
+  /** Where the rating form sits, so a reminder can scroll to it. Only the form has a box of its own, so nothing else adds a gap. */
+  onLayout?: (e: LayoutChangeEvent) => void;
 }) {
   const { color } = useTheme();
   const [stars, setStars] = useState<number>();
@@ -70,6 +73,7 @@ export function RatingSection({
   if (!canRate) return failure;
 
   return (
+    <View onLayout={onLayout}>
     <Section title={`Rate ${who}`}>
       <Card>
         <AppText variant="sm" tone="textMuted">
@@ -109,5 +113,6 @@ export function RatingSection({
         onCancel={() => setConfirming(false)}
       />
     </Section>
+    </View>
   );
 }

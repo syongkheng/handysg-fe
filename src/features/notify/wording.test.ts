@@ -55,3 +55,18 @@ describe("offer notices for the customer", () => {
     expect(noticeParams("QUOTE_SENT")).toEqual({});
   });
 });
+
+describe("reminder notices", () => {
+  const r = (type: "DONE_NUDGE" | "RATE_NUDGE", trade: "PLUMBER" | "ELECTRICIAN" = "PLUMBER") => notificationTitle({ type, side: "CUSTOMER", by: "SYSTEM", reasonCode: null, trade });
+  it("say what is needed, with the trade", () => {
+    expect(r("DONE_NUDGE")).toBe("Your plumber says the job is done. Please confirm or tell us if it is not done.");
+    expect(r("RATE_NUDGE", "ELECTRICIAN")).toBe("How did your electrician job go? Leave a rating.");
+  });
+  it("have icons, open the job, and the rating one scrolls to the rating", () => {
+    expect(notificationIcon("DONE_NUDGE")).toBe("alert");
+    expect(notificationIcon("RATE_NUDGE")).toBe("star");
+    expect(notificationPath("DONE_NUDGE", "CUSTOMER")).toBe("/job/[id]");
+    expect(noticeParams("DONE_NUDGE")).toEqual({});
+    expect(noticeParams("RATE_NUDGE")).toEqual({ to: "rating" });
+  });
+});
