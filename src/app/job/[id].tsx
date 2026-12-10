@@ -17,13 +17,14 @@ import { lastEvent } from "@/features/jobs/events";
 import { ReportEntry } from "@/features/report/ReportEntry";
 import { ReleasedNotice } from "@/features/jobs/ReleasedNotice";
 import { HandymanCard } from "@/features/jobs/HandymanCard";
-import { cancellationMessage, formatAddress, formatFee, expiryLine, formatPostedAt, handymanName, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, tradeName, whenLabel } from "@/features/jobs/jobFormat";
+import { cancellationMessage, formatAddress, formatFee, formatPostedAt, handymanName, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, tradeName, whenLabel } from "@/features/jobs/jobFormat";
 import { ProposeTime } from "@/features/jobs/ProposeTime";
 import { QuoteSection, type QuoteAnswer } from "@/features/jobs/QuoteSection";
 import { RatingSection } from "@/features/jobs/RatingSection";
 import { StaffCloseNote } from "@/features/jobs/StaffCloseNote";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { Timeline } from "@/features/jobs/Timeline";
+import { WaitingCard } from "@/features/jobs/WaitingCard";
 import { TimeProposal } from "@/features/jobs/TimeProposal";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { VisitBanner } from "@/features/jobs/VisitBanner";
@@ -252,7 +253,7 @@ function JobDetail() {
       ) : (
         <Card>
           <Timeline current={jobStepIndex(job)} waitingFor={jobWaitingFor(job)} />
-          {job.status === "OPEN" && job.expiresDt ? <AppText>{expiryLine(job.expiresDt)}</AppText> : null}
+          <WaitingCard job={job} />
           {editable ? (
             <AppText variant="xs" tone="textMuted">
               Once one accepts, the job is locked to them and they send you a quote. Until then, you can edit or cancel it.
