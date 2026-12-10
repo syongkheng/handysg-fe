@@ -10,6 +10,7 @@ import { space } from "@/theme";
 import { APPLICATION_STATUS } from "./applicationStatus";
 import { openTrades } from "./applyRules";
 import { ApprovedTradeBadge, SuspendedBadge } from "./ApprovedTradeBadge";
+import { licenceRows } from "./tradeLicences";
 import { useHandymanApplications } from "./useHandymanApplications";
 
 /**
@@ -27,7 +28,8 @@ export function HandymanProfileRows() {
 
   const open = () => requireAuth("apply to be a handyman", () => router.push("/handyman"));
   const applications = state.status === "done" ? state.applications : [];
-  const inOrder = TRADES.flatMap((trade) => applications.filter((a) => a.trade === trade.id).map((a) => ({ trade, status: a.status })));
+  // One entry per licence: a renewal row never turns an approved trade into a pending one.
+  const inOrder = TRADES.flatMap((trade) => licenceRows(applications).filter((a) => a.trade === trade.id).map((a) => ({ trade, status: a.status })));
   const suspended = applications.some((a) => a.suspended);
   const approved = inOrder.filter((a) => a.status === "APPROVED");
   const others = inOrder.filter((a) => a.status !== "APPROVED");

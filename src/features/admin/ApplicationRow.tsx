@@ -13,7 +13,7 @@ export function ApplicationRow({ application: a, onPress }: { application: Admin
   return (
     <PressableCard
       accessibilityRole="button"
-      accessibilityLabel={`${a.applicant.username}. ${meta}. ${status.label}${a.suspended ? ". Suspended" : ""}`}
+      accessibilityLabel={`${a.applicant.username}. ${meta}. ${status.label}${a.renewal ? ". Renewal" : ""}${a.suspended ? ". Suspended" : ""}`}
       accessibilityHint="Opens the application"
       onPress={onPress}
       style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}
@@ -29,6 +29,7 @@ export function ApplicationRow({ application: a, onPress }: { application: Admin
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}>
           <StatusPill label={status.label} tone={status.tone} icon={status.icon} />
+          {a.renewal ? <StatusPill label="Renewal" tone="info" icon="refresh" /> : null}
           {a.suspended ? <StatusPill label={SUSPENDED_STATUS.label} tone={SUSPENDED_STATUS.tone} icon={SUSPENDED_STATUS.icon} /> : null}
         </View>
       </View>

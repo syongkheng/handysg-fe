@@ -5,6 +5,7 @@ import { useSession, useSessionActions } from "@/auth/SessionProvider";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { useSignalRefresh } from "@/features/events/EventsContext";
 import { isLicenceSignal } from "@/features/events/eventStream";
+import { isRenewal } from "./tradeLicences";
 
 export type HandymanApplicationsState =
   | { status: "loading" }
@@ -59,7 +60,7 @@ export function useHandymanApplications(): HandymanApplicationsState & {
   refresh: () => Promise<void>;
   /** Throws away the last known answer and asks again ("Try again", or when it's known to be wrong). */
   reload: () => void;
-  /** Records an application the server has just returned, in place of that trade's earlier one. */
+  /** Records an application the server has just returned, in place of that trade's earlier one (a renewal replaces only the trade's renewal row). */
   save: (application: HandymanApplication) => void;
 } {
   const session = useSession();
@@ -137,7 +138,7 @@ export function useHandymanApplications(): HandymanApplicationsState & {
     (application: HandymanApplication) => {
       if (!userId) return;
       const known = cache.get(userId)?.applications;
-      if (known) write(userId, ++lastOrder, [...known.filter((a) => a.trade !== application.trade), application]);
+      if (known) write(userId, ++lastOrder, [...known.filter((a) => a.trade !== application.trade || isRenewal(a) !== isRenewal(application)), application]);
       // One application isn't the whole list, so ask for it.
       else reload();
     },

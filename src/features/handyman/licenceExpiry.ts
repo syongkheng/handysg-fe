@@ -39,13 +39,19 @@ export interface ExpiryWords {
 }
 
 /** What a handyman is told about their licence's expiry, or undefined if there's nothing to tell. */
-export function expiryWords(a: Pick<HandymanApplication, "status" | "expiresOn">, now = new Date()): ExpiryWords | undefined {
+export function expiryWords(a: Pick<HandymanApplication, "status" | "expiresOn" | "canRenew" | "renewalPending">, now = new Date()): ExpiryWords | undefined {
   if (!a.expiresOn || (a.status !== "APPROVED" && a.status !== "EXPIRED")) return undefined;
   const value = formatDate(a.expiresOn);
   const left = daysUntil(a.expiresOn, now);
   if (a.status === "EXPIRED" || left < 0) {
+    if (a.renewalPending) return { label: "Licence was valid until", value, note: "Renewal under review. You can’t take new jobs for this trade until it is approved.", urgent: true };
     return { label: "Licence was valid until", value, note: "It has expired, so you can’t take new jobs for this trade. Apply again with your renewed licence.", urgent: true };
   }
+  if (a.canRenew) {
+    const inWords = left === 0 ? "today is its last day" : left === 1 ? "tomorrow" : `in ${left} days`;
+    return { label: "Licence expires on", value: `${value} (${inWords})`, note: "You can renew it now. Your current licence keeps working until it expires.", urgent: left <= EXPIRY_SOON_DAYS };
+  }
+  if (a.renewalPending) return { label: "Licence valid until", value, urgent: false };
   if (left > EXPIRY_SOON_DAYS) return { label: "Licence valid until", value, urgent: false };
   const when = left === 0 ? "Today is its last day." : left === 1 ? "It expires after tomorrow." : `${left} days left after today.`;
   return { label: "Licence valid until", value, note: `${when} You can apply with your renewed licence once this one has expired.`, urgent: true };

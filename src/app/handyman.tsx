@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import type { HandymanApplication } from "@/api/handyman";
 import { useSession } from "@/auth/SessionProvider";
@@ -7,6 +8,7 @@ import { Notice } from "@/features/auth/Notice";
 import { ApplicationView } from "@/features/handyman/ApplicationView";
 import { ApplyForm } from "@/features/handyman/ApplyForm";
 import { openTrades } from "@/features/handyman/applyRules";
+import { groupByTrade } from "@/features/handyman/tradeLicences";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
 import { TRADES, type TradeId } from "@/features/home/trades";
 import { HeldJobs } from "@/features/work/HeldJobs";
@@ -49,18 +51,22 @@ function HandymanBar({ title }: { title: string }) {
 function CustomerApplications() {
   const state = useHandymanApplications();
   const applications = state.status === "done" ? state.applications : undefined;
-  /** Set while the form is open; `trade` is the one "Apply again" was pressed for. */
-  const [form, setForm] = useState<{ trade?: TradeId }>();
+  // Opened as /handyman?renew=plumber from a licence's page: straight to its renewal form.
+  const { renew } = useLocalSearchParams<{ renew?: string }>();
+  const renewTrade = TRADES.find((t) => t.id.toLowerCase() === String(renew ?? "").toLowerCase())?.id;
+  /** Set while the form is open; `trade` is the one "Apply again" or "Renew licence" was pressed for. */
+  const [form, setForm] = useState<{ trade?: TradeId; renew?: boolean } | undefined>(renewTrade ? { trade: renewTrade, renew: true } : undefined);
   /** The last submission the server refused with a 409. */
-  const [conflict, setConflict] = useState<{ trade: TradeId; message: string }>();
+  const [conflict, setConflict] = useState<{ trade: TradeId; message: string; renew?: boolean }>();
   // With nothing applied for, the page is the form. Opened as state, so a refresh that finds an
   // application doesn't close it and lose what was entered.
   if (applications?.length === 0 && !form) setForm({});
-  const held = applications?.some((a) => a.trade === conflict?.trade && (a.status === "PENDING" || a.status === "APPROVED"));
+  // Not for a renewal, whose 409 has its own words (outside the window, or nothing to renew).
+  const held = !conflict?.renew && applications?.some((a) => a.trade === conflict?.trade && (a.status === "PENDING" || a.status === "APPROVED"));
 
-  function openForm(trade?: TradeId) {
+  function openForm(trade?: TradeId, renewing = false) {
     setConflict(undefined);
-    setForm({ trade });
+    setForm({ trade, renew: renewing });
   }
 
   return (
@@ -84,15 +90,18 @@ function CustomerApplications() {
         <ApplyForm
           applications={applications}
           initialTrade={form.trade}
+          renew={form.renew}
           onBack={applications.length > 0 ? () => setForm(undefined) : undefined}
           onApplied={(sent) => {
             state.save(sent);
+            // A renewal changes the licence's own row too (renewal pending): ask again.
+            if (form.renew) void state.refresh();
             setForm(undefined);
             setConflict(undefined);
           }}
           onConflict={(trade, message) => {
             // Something we didn't know about: show what the server has instead of the form.
-            setConflict({ trade, message });
+            setConflict({ trade, message, renew: form.renew });
             setForm(undefined);
             state.reload();
           }}
@@ -102,9 +111,18 @@ function CustomerApplications() {
         <>
           <SuspendedNotice applications={applications} />
           {applications.some((a) => a.suspended) ? <HeldJobs /> : null}
-          {TRADES.flatMap((t) => applications.filter((a) => a.trade === t.id)).map((a) => (
-            <ApplicationView key={a.trade} application={a} onReapply={() => openForm(a.trade)} />
-          ))}
+          {groupByTrade(applications).map(({ trade, main, renewal }) => {
+            const licence = main ?? renewal!;
+            return (
+              <ApplicationView
+                key={trade}
+                application={licence}
+                renewal={main ? renewal : undefined}
+                onReapply={() => openForm(trade)}
+                onRenew={() => openForm(trade, true)}
+              />
+            );
+          })}
           {openTrades(applications).length > 0 ? <Button label="Apply for another trade" onPress={() => openForm()} /> : null}
         </>
       ) : null}
