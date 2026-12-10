@@ -3,7 +3,7 @@
 // so the screen's getAccessToken() returns "access-1".
 import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
-import { StyleSheet } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { authApi, type SavedAddress } from "@/api/auth";
 import { getConnectivity } from "@/api/connectivity";
@@ -134,7 +134,8 @@ describe("Job details", () => {
     await open();
     expect(screen.getByText(pill)).toBeOnTheScreen();
     expect(screen.getByText(current)).toBeOnTheScreen();
-    expect(screen.getByText(waiting)).toBeOnTheScreen();
+    // The next-step card may say the same line as the timeline.
+    expect(screen.getAllByText(waiting).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancel job" })).toBeNull();
   });
@@ -205,6 +206,34 @@ describe("Job details", () => {
       expect(screen.getByRole("button", { name: "Cancel job" })).toBeOnTheScreen();
       expect(screen.getByRole("button", { name: /Propose a new time/ })).toBeOnTheScreen();
       expect(screen.getByRole("button", { name: /Report a problem/ })).toBeOnTheScreen();
+    });
+
+    it("the open-job line about being locked to the handyman shows once", async () => {
+      await open();
+      expect(screen.getAllByText(/locked to them/)).toHaveLength(1);
+    });
+
+    it("while a field is being edited the details header is disabled and the choice is not lost", async () => {
+      await open();
+      await fireEvent.press(screen.getByRole("button", { name: "Edit the problem" }));
+      const header = screen.getByRole("button", { name: "Job details" });
+      expect(header).toBeDisabled();
+      await fireEvent.press(header);
+      await fireEvent.press(screen.getByRole("button", { name: "Discard" }));
+      expect(screen.getByRole("button", { name: "Job details" })).toBeExpanded();
+      expect(screen.getByText("Leaking pipe. Under the kitchen sink.")).toBeOnTheScreen();
+    });
+
+    it("a proposed time: the card's button scrolls to the proposal, not to the title", async () => {
+      const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, "scrollTo").mockImplementation(() => {});
+      jobs.get.mockResolvedValue(job({ status: "ACCEPTED", actions: ["ACCEPT_TIME", "DECLINE_TIME"], timeChange: { id: "Tc12abCD", proposedBy: "HANDYMAN", scheduledDate: "2030-01-08", timeSlot: "AFTERNOON", createdAt: "2026-11-22T11:48:07.749+08:00" } as CustomerJob["timeChange"] }));
+      await open();
+      const at = (y: number) => ({ nativeEvent: { layout: { x: 0, y, width: 300, height: 100 } } });
+      await fireEvent(screen.getByRole("header", { name: "Plumber job" }), "layout", at(100));
+      await fireEvent(screen.getByText("New time proposed"), "layout", at(700));
+      await fireEvent.press(screen.getByRole("button", { name: "See the proposal" }));
+      expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 700 - 16 }));
+      scrollTo.mockRestore();
     });
 
     it("a quote to answer: the card names it and its button leaves the answer controls in place", async () => {

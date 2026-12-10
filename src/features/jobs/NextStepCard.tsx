@@ -2,7 +2,7 @@ import { View } from "react-native";
 import type { CustomerJob } from "@/api/jobs";
 import { AppText, Button, Icon } from "@/components";
 import { radius, size, space, useTheme } from "@/theme";
-import { formatFee, tradeName } from "./jobFormat";
+import { formatFee, jobWaitingFor, tradeName } from "./jobFormat";
 import { waitsOnCustomer } from "./needsYou";
 
 /** The part of the page the card's button brings into view. */
@@ -35,6 +35,8 @@ export function nextStep(job: Pick<CustomerJob, "status" | "trade" | "visitStatu
     return { title: "Answer the new time", body: `Your ${trade} suggested a different time. Nothing changes until you accept.`, action: { label: "See the proposal", target: "time" } };
   }
 
+  // Where no answer is due, the Timeline's own line, so the two never disagree.
+  const waiting = jobWaitingFor(job) ?? "";
   switch (job.status) {
     case "OPEN":
       return { title: `Waiting for a ${trade}`, body: "There’s nothing to do yet. Once one accepts, the job is locked to them and they send you a quote." };
@@ -43,7 +45,7 @@ export function nextStep(job: Pick<CustomerJob, "status" | "trade" | "visitStatu
       if (visitStatus === "ARRIVED") return { title: `Your ${trade} has arrived`, body: "They’re looking at the job. Next, they send you a quote to approve." };
       return { title: `Your ${trade} accepted`, body: "Next, they send you a quote. You approve it before any work starts." };
     case "QUOTED":
-      return { title: "Waiting on the quote", body: "There’s nothing for you to answer right now." };
+      return { title: "Your quote is waiting", body: waiting };
     case "CONFIRMED":
       if (visitStatus === "ON_THE_WAY") return { title: `Your ${trade} is on the way`, body: "You approved the quote. Work starts when they get there." };
       if (visitStatus === "ARRIVED") return { title: `Your ${trade} has arrived`, body: "You approved the quote. They’ll start the work now." };
@@ -51,7 +53,7 @@ export function nextStep(job: Pick<CustomerJob, "status" | "trade" | "visitStatu
     case "IN_PROGRESS":
       return { title: "The work is under way", body: `When your ${trade} has finished, you’ll be asked to confirm it’s done.` };
     case "DONE":
-      return { title: `Waiting for your ${trade}`, body: "Nothing to do at the moment. If it needs your answer, you’ll see it here." };
+      return { title: `Your ${trade} says it’s done`, body: waiting };
     case "COMPLETED":
       return { title: "The job is done", body: "You confirmed it. Pay the handyman directly if you haven’t yet." };
     case "CANCELLED":

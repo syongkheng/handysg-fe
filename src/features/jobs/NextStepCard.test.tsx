@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import type { CustomerAction, CustomerJob } from "@/api/jobs";
 import { customerJob, quote } from "@/test/jobFixtures";
 import { renderWithTheme } from "@/test/render";
+import { jobWaitingFor } from "./jobFormat";
 import { NextStepCard, nextStep } from "./NextStepCard";
 
 const show = async (over: Partial<CustomerJob>, onGo = jest.fn()) => {
@@ -38,9 +39,17 @@ describe("NextStepCard", () => {
     expect(onGo).toHaveBeenCalledWith("quote");
   });
 
-  it("QUOTED without anything to answer: plain waiting, no button", async () => {
+  it("QUOTED without anything to answer: no button, and the timeline's own line", async () => {
     await show({ status: "QUOTED", quote: quote(), actions: [] });
-    expect(screen.getByText("Waiting on the quote")).toBeOnTheScreen();
+    expect(screen.getByText("Your quote is waiting")).toBeOnTheScreen();
+    expect(screen.getByText(jobWaitingFor(customerJob({ status: "QUOTED" }))!)).toBeOnTheScreen();
+    noButton();
+  });
+
+  it("DONE without a question to answer: no button, and the timeline's own line", async () => {
+    await show({ status: "DONE", actions: [] });
+    expect(screen.getByText("Your plumber says it’s done")).toBeOnTheScreen();
+    expect(screen.getByText(jobWaitingFor(customerJob({ status: "DONE" }))!)).toBeOnTheScreen();
     noButton();
   });
 

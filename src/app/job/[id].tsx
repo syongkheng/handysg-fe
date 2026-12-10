@@ -250,8 +250,7 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
     <>
       <NextStepCard job={job} onGo={goTo} />
 
-      {/* The proposal to answer sits just below this, so the card's button for it scrolls here. */}
-      <View {...anchor("time")} style={{ gap: space[3] }}>
+      <View style={{ gap: space[3] }}>
         <StatusPill label={pill.label} tone={pill.tone} icon={pill.icon} />
         <AppText variant="2xl" accessibilityRole="header">
           {`${tradeName(job.trade)} job`}
@@ -275,11 +274,6 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
         <Card>
           <Timeline current={jobStepIndex(job)} waitingFor={jobWaitingFor(job)} />
           <WaitingCard job={job} />
-          {editable ? (
-            <AppText variant="xs" tone="textMuted">
-              Once one accepts, the job is locked to them and they send you a quote. Until then, you can edit or cancel it.
-            </AppText>
-          ) : null}
         </Card>
       )}
 
@@ -295,7 +289,7 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
 
       <VisitBanner job={job} />
 
-      <TimeProposal job={job} side="CUSTOMER" other={`your ${trade}`} onAnswer={(answer, proposalId) => act((token) => jobsApi.answerTime(job.id, answer, proposalId, token))} />
+      <TimeProposal {...anchor("time")} job={job} side="CUSTOMER" other={`your ${trade}`} onAnswer={(answer, proposalId) => act((token) => jobsApi.answerTime(job.id, answer, proposalId, token))} />
 
       {job.actions.includes("CONFIRM_DONE") || job.actions.includes("NOT_DONE") ? (
         <View {...anchor("done")}>
@@ -327,7 +321,7 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
         </Section>
       ) : null}
 
-      <CollapsibleSection title="Job details" expanded={detailsOpen} onToggle={() => setDetailsChoice(!detailsOpen)}>
+      <CollapsibleSection title="Job details" expanded={detailsOpen} locked={!!editing} onToggle={() => setDetailsChoice(!detailsOpen)}>
         <EditableSection title="The problem" canEdit={editable && !editing} onEdit={() => startEdit("description")}>
           {editing === "description" ? (
             <Card>
