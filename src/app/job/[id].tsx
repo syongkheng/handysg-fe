@@ -48,6 +48,8 @@ type EditField = "description" | "when" | "address";
  * address each have a pencil to edit just that field. What can be done comes from the job's
  * `actions`; the server checks every one.
  */
+const PL = { PLUMBER: "trade.pl.PLUMBER", ELECTRICIAN: "trade.pl.ELECTRICIAN", LOCKSMITH: "trade.pl.LOCKSMITH" } as const;
+
 export default function JobDetailScreen() {
   const { t } = useT();
   const from = useOpenedFrom(t("nav.jobs"), "/jobs");
@@ -313,14 +315,14 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
 
       <VisitBanner job={job} />
 
-      <TimeProposal {...anchor("time")} job={job} side="CUSTOMER" other={`your ${trade}`} onAnswer={(answer, proposalId) => act((token) => jobsApi.answerTime(job.id, answer, proposalId, token))} />
+      <TimeProposal {...anchor("time")} job={job} side="CUSTOMER" other={t("panel.yourTrade", { trade })} onAnswer={(answer, proposalId) => act((token) => jobsApi.answerTime(job.id, answer, proposalId, token))} />
 
       {job.actions.includes("CONFIRM_DONE") || job.actions.includes("NOT_DONE") ? (
         <View {...anchor("done")}>
           <DoneDecision
             // A new "done" from the handyman is a new question.
             key={job.statusChangedAt}
-            who={job.handyman ? handymanName(job.handyman) : `Your ${trade}`}
+            who={job.handyman ? handymanName(job.handyman) : t("panel.yourTradeCap", { trade })}
             trade={trade}
             canConfirm={job.actions.includes("CONFIRM_DONE")}
             canSendBack={job.actions.includes("NOT_DONE")}
@@ -330,7 +332,7 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
         </View>
       ) : null}
 
-      <RatingSection who={`your ${trade}`} myRating={job.myRating} canRate={job.actions.includes("RATE")} onRate={(stars) => act((token) => jobsApi.rate(job.id, stars, token))} onLayout={anchor("rating").onLayout} />
+      <RatingSection who={t("panel.yourTrade", { trade })} myRating={job.myRating} canRate={job.actions.includes("RATE")} onRate={(stars) => act((token) => jobsApi.rate(job.id, stars, token))} onLayout={anchor("rating").onLayout} />
 
       {/* Always mounted (it keeps what the customer last saw); with no quote it is out of the layout, so it adds no gap. */}
       <View {...anchor("quote")} style={{ display: job.quote || job.approvedQuote ? "flex" : "none" }}>
@@ -436,12 +438,12 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
       </CollapsibleSection>
 
       {finished ? null : (
-        <ProposeTime job={job} other={`your ${trade}`} open={proposing} onOpenChange={setProposing} onPropose={(when) => act((token) => jobsApi.proposeTime(job.id, when, token))} />
+        <ProposeTime job={job} other={t("panel.yourTrade", { trade })} open={proposing} onOpenChange={setProposing} onPropose={(when) => act((token) => jobsApi.proposeTime(job.id, when, token))} />
       )}
 
       {job.actions.includes("CANCEL") && !editing ? (
         // Keyed: a new handyman, or none any more, starts it afresh, with nothing half-chosen.
-        <CancelJob key={job.handyman ? `held:${job.handyman.username}` : "open"} trade={trade} accepted={!!job.handyman} busy={cancelling} onCancel={(reason) => void cancelJob(reason)} />
+        <CancelJob key={job.handyman ? `held:${job.handyman.username}` : "open"} trade={trade} trades={t(PL[job.trade])} accepted={!!job.handyman} busy={cancelling} onCancel={(reason) => void cancelJob(reason)} />
       ) : null}
 
       {finished ? (

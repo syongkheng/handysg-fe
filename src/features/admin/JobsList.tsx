@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { adminJobsApi, ADMIN_JOB_LIST_LIMIT, type AdminJob } from "@/api/adminJobs";
 import type { JobStatus } from "@/api/jobs";
 import { AppText, FilterChips, StatusPill } from "@/components";
-import { formatWhen, tradeName } from "@/features/jobs/jobFormat";
+import { formatWhen, tradeName } from "@/features/jobs/jobFormat.en";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { AdminLoadState } from "./AdminLoadState";
 import { AdminRow } from "./AdminRow";

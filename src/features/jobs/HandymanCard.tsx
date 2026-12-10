@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import type { JobHandyman } from "@/api/jobs";
 import { AppText, Card, Icon } from "@/components";
+import { useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
 import { handymanName, tradeName } from "./jobFormat";
 import { RatingLine } from "./RatingLine";
@@ -22,6 +23,7 @@ export function initials(name: string): string {
  */
 export function HandymanCard({ handyman }: { handyman: JobHandyman }) {
   const { color } = useTheme();
+  const { t, tn } = useT();
   const name = handymanName(handyman);
   const deleted = !handyman.fullName && !handyman.username;
   const trade = tradeName(handyman.trade);
@@ -47,7 +49,7 @@ export function HandymanCard({ handyman }: { handyman: JobHandyman }) {
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[1] }}>
             <Icon name="shield" size={size.iconSm} color={color.success} />
             <AppText variant="xs" weight={600} tone="success" style={{ flex: 1 }}>
-              {`${handyman.licenceType}-licensed ${trade.toLowerCase()}`}
+              {t("panel.hcard.licensed", { type: handyman.licenceType, trade: trade.toLowerCase() })}
             </AppText>
           </View>
         ) : (
@@ -56,15 +58,15 @@ export function HandymanCard({ handyman }: { handyman: JobHandyman }) {
           </AppText>
         )}
         {handyman.licenceNo ? (
-          <AppText variant="xs" tone="textMuted">{`Licence no. ${handyman.licenceNo}`}</AppText>
+          <AppText variant="xs" tone="textMuted">{t("panel.hcard.licenceNo", { no: handyman.licenceNo })}</AppText>
         ) : null}
         {handyman.fullName && !handyman.nameChecked ? (
           <AppText variant="xs" tone="textMuted">
-            Name not checked
+            {t("panel.hcard.nameNotChecked")}
           </AppText>
         ) : null}
-        {handyman.fullName && handyman.username ? <AppText variant="xs" tone="textMuted">{`Username: ${handyman.username}`}</AppText> : null}
-        {done > 0 ? <AppText variant="xs" tone="textMuted">{`${done} ${done === 1 ? "job" : "jobs"} done on HandySG`}</AppText> : null}
+        {handyman.fullName && handyman.username ? <AppText variant="xs" tone="textMuted">{t("panel.hcard.username", { name: handyman.username })}</AppText> : null}
+        {done > 0 ? <AppText variant="xs" tone="textMuted">{tn("panel.hcard.jobsDone", done)}</AppText> : null}
       </View>
     </Card>
   );

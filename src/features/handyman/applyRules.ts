@@ -1,7 +1,7 @@
 import { ApiError } from "@/api/ApiError";
 import type { HandymanApplication, LicenceType } from "@/api/handyman";
 import { authErrorMessage } from "@/features/auth/authErrors";
-import { TRADES, type Trade, type TradeId } from "@/features/home/trades";
+import { TRADES, type Trade, type TradeId } from "@/features/home/trades.en";
 import { countLetters } from "./letters";
 import { licenceOf, renewalOf } from "./tradeLicences";
 import { FILE_MESSAGES } from "./licenceFile";

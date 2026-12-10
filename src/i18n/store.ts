@@ -68,6 +68,21 @@ export function resetLanguage(): void {
   listeners.forEach((l) => l());
 }
 
+/**
+ * Runs `fn` with the global `t`, `tn`, `money` in English, then puts the language back. For screens whose own
+ * sentences are not translated yet: they call the shared helpers through this, so one sentence never mixes
+ * English with translated fragments. Synchronous only.
+ */
+export function inEnglish<T>(fn: () => T): T {
+  const was = current;
+  current = "en";
+  try {
+    return fn();
+  } finally {
+    current = was;
+  }
+}
+
 /** The current language outside React (wording helpers). */
 export const t = ((key: string, vars?: Record<string, string | number>) => translate(current, key, vars)) as TFunction;
 export const tn = ((key: string, count: number, vars?: Record<string, string | number>) => translatePlural(current, key, count, vars)) as TnFunction;

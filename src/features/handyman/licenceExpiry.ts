@@ -4,7 +4,7 @@
  */
 import type { HandymanApplication } from "@/api/handyman";
 import type { DateParts } from "@/features/age/dateOfBirth";
-import { formatDate, sgDate } from "@/features/jobs/jobFormat";
+import { formatDate, sgDate } from "@/features/jobs/jobFormat.en";
 
 /** The backend's guard against a mistyped year. */
 export const EXPIRY_MAX_YEARS = 10;

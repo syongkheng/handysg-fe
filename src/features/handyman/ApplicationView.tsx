@@ -1,8 +1,8 @@
 import { View } from "react-native";
 import type { HandymanApplication } from "@/api/handyman";
 import { AppText, Button, Card, StatusPill } from "@/components";
-import { TRADES } from "@/features/home/trades";
-import { formatDate, formatPostedAt, tradeName } from "@/features/jobs/jobFormat";
+import { TRADES } from "@/features/home/trades.en";
+import { formatDate, formatPostedAt, tradeName } from "@/features/jobs/jobFormat.en";
 import { space } from "@/theme";
 import { APPLICATION_STATUS, SUSPENDED_STATUS } from "./applicationStatus";
 import { Detail } from "./Detail";

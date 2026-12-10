@@ -55,3 +55,15 @@ describe("notices and banners follow the language", () => {
     }
   });
 });
+
+describe("English-forced helpers", () => {
+  it("keep unconverted screens fully English in another language", () => {
+    const { setLanguage } = require("./index");
+    const { tradeName } = require("@/features/jobs/jobFormat.en");
+    const live = require("@/features/jobs/jobFormat");
+    setLanguage("zh");
+    expect(tradeName("PLUMBER")).toBe("Plumber");
+    expect(live.tradeName("PLUMBER")).not.toBe("Plumber");
+    setLanguage("en");
+  });
+});

@@ -6,10 +6,11 @@ import { DangerDialog } from "@/features/account/DangerDialog";
 import { OptionCard } from "@/features/account/OptionCard";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 import { CONFIRM_ARM_MS } from "./confirmArm";
 import { formatFee, tradeName } from "./jobFormat";
-import { CUSTOMER_PAYMENT_NOTE, QuoteCard } from "./QuoteCard";
+import { customerPaymentNote, QuoteCard } from "./QuoteCard";
 
 export type QuoteAnswer = "approve" | "decline";
 
@@ -18,6 +19,7 @@ export type QuoteAnswer = "approve" | "decline";
  * screen, the choice is cleared and they're told, so nothing is approved that they haven't read.
  */
 export function QuoteSection({ job, onAnswer }: { job: CustomerJob; onAnswer: (answer: QuoteAnswer, quoteId: string) => Promise<void> }) {
+  const { t } = useT();
   const quote = job.quote ?? job.approvedQuote;
   const pendingId = quote?.status === "PENDING" ? quote.id : undefined;
   const [seen, setSeen] = useState(pendingId);
@@ -45,15 +47,15 @@ export function QuoteSection({ job, onAnswer }: { job: CustomerJob; onAnswer: (a
   }
 
   return (
-    <Section title="Quote">
+    <Section title={t("panel.quote.title")}>
       {replaced ? (
-        <Notice tone="info" title="The quote changed">
-          Please check the new one before you answer.
+        <Notice tone="info" title={t("panel.quote.changedTitle")}>
+          {t("panel.quote.changedBody")}
         </Notice>
       ) : null}
-      <QuoteCard quote={quote} paymentNote={CUSTOMER_PAYMENT_NOTE} previousCents={pendingId ? (earlier?.totalCents ?? job.previousQuoteTotalCents) : null} />
-      {earlier ? <AppText variant="xs" tone="textMuted">{`Approved earlier: ${formatFee(earlier.totalCents)}. It still stands if you decline this one.`}</AppText> : null}
-      {error ? <Notice title="Couldn’t send your answer">{error}</Notice> : null}
+      <QuoteCard quote={quote} paymentNote={customerPaymentNote()} previousCents={pendingId ? (earlier?.totalCents ?? job.previousQuoteTotalCents) : null} />
+      {earlier ? <AppText variant="xs" tone="textMuted">{t("panel.quote.earlier", { total: formatFee(earlier.totalCents) })}</AppText> : null}
+      {error ? <Notice title={t("panel.quote.cantSend")}>{error}</Notice> : null}
       {pendingId && (canApprove || canDecline) ? (
         <Decision key={quote.id} quote={quote} earlier={earlier} trade={tradeName(job.trade).toLowerCase()} canApprove={canApprove} canDecline={canDecline} onAnswer={(choice) => answer(choice, quote.id)} />
       ) : null}
@@ -77,6 +79,7 @@ function Decision({
   canDecline: boolean;
   onAnswer: (answer: QuoteAnswer) => Promise<void>;
 }) {
+  const { t } = useT();
   const [choice, setChoice] = useState<QuoteAnswer>();
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
@@ -95,36 +98,36 @@ function Decision({
 
   return (
     <View style={{ gap: space[3] }}>
-      <AppText weight={600}>Your answer</AppText>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Your answer" style={{ gap: space[3] }}>
+      <AppText weight={600}>{t("panel.quote.yourAnswer")}</AppText>
+      <View accessibilityRole="radiogroup" accessibilityLabel={t("panel.quote.yourAnswer")} style={{ gap: space[3] }}>
         <OptionCard
-          title="Approve"
-          hint={canApprove ? `Go ahead at ${total}` : "Not available right now"}
+          title={t("panel.quote.approve")}
+          hint={canApprove ? t("panel.quote.approveHint", { total }) : t("panel.quote.notNow")}
           selected={choice === "approve"}
           onPress={() => setChoice("approve")}
           disabled={!canApprove || sending}
         />
         <OptionCard
-          title="Decline"
-          hint={canDecline ? `The ${trade} can send a new quote` : "Not available right now"}
+          title={t("panel.quote.decline")}
+          hint={canDecline ? t("panel.quote.declineHint", { trade }) : t("panel.quote.notNow")}
           selected={choice === "decline"}
           onPress={() => setChoice("decline")}
           disabled={!canDecline || sending}
         />
       </View>
       {choice === "approve" ? (
-        <Button label="Approve quote" onPress={() => setConfirming(true)} loading={sending} />
+        <Button label={t("panel.quote.approveBtn")} onPress={() => setConfirming(true)} loading={sending} />
       ) : choice === "decline" ? (
-        <Button label="Decline quote" variant="warning" onPress={() => setConfirming(true)} loading={sending} />
+        <Button label={t("panel.quote.declineBtn")} variant="warning" onPress={() => setConfirming(true)} loading={sending} />
       ) : null}
       <DangerDialog
         visible={confirming && choice === "approve"}
         tone="primary"
         armDelayMs={CONFIRM_ARM_MS}
-        title={`Approve ${total}?`}
-        message={`Call-out fee ${formatFee(quote.callOutFeeCents)}, labour ${formatFee(quote.labourCents)} and parts ${formatFee(quote.partsCents)}. Total ${total}. You pay the ${trade} directly after the job is done.`}
-        confirmLabel="Yes, approve"
-        cancelLabel="Not yet"
+        title={t("panel.quote.approveTitle", { total })}
+        message={t("panel.quote.approveMsg", { fee: formatFee(quote.callOutFeeCents), labour: formatFee(quote.labourCents), parts: formatFee(quote.partsCents), total, trade })}
+        confirmLabel={t("panel.quote.yesApprove")}
+        cancelLabel={t("panel.quote.notYet")}
         onConfirm={() => void send()}
         onCancel={() => setConfirming(false)}
       />
@@ -132,10 +135,10 @@ function Decision({
         visible={confirming && choice === "decline"}
         tone="warning"
         armDelayMs={CONFIRM_ARM_MS}
-        title="Decline this quote?"
-        message={`You’re declining the ${total} quote. The ${trade} can send you a new one.${earlier ? ` The approved quote of ${formatFee(earlier.totalCents)} still stands.` : ""}`}
-        confirmLabel="Yes, decline"
-        cancelLabel="Not yet"
+        title={t("panel.quote.declineTitle")}
+        message={earlier ? t("panel.quote.declineMsgEarlier", { total, trade, earlier: formatFee(earlier.totalCents) }) : t("panel.quote.declineMsg", { total, trade })}
+        confirmLabel={t("panel.quote.yesDecline")}
+        cancelLabel={t("panel.quote.notYet")}
         onConfirm={() => void send()}
         onCancel={() => setConfirming(false)}
       />

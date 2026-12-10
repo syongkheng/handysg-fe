@@ -6,12 +6,13 @@ import { Notice } from "@/features/auth/Notice";
 import { MessagesRow } from "@/features/chat/MessagesRow";
 import { lastEvent } from "@/features/jobs/events";
 import { FactRow } from "@/features/jobs/FactRow";
-import { cancellationMessage, dayLabel, formatFee, formatWhen, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, sgDate, tradeName, whenLabel } from "@/features/jobs/jobFormat";
-import { HANDYMAN_PAYMENT_NOTE, QuoteCard } from "@/features/jobs/QuoteCard";
+import { cancellationMessage, dayLabel, formatFee, formatWhen, isFinished, jobStatusPill, jobStepIndex, jobWaitingFor, sgDate, tradeName, whenLabel } from "@/features/jobs/jobFormat.en";
+import { handymanPaymentNote, QuoteCard } from "@/features/jobs/QuoteCard";
 import { StaffCloseNote } from "@/features/jobs/StaffCloseNote";
 import { Timeline } from "@/features/jobs/Timeline";
 import { HandymanPhotos } from "@/features/photos/HandymanPhotos";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
+import { inEnglish } from "@/i18n";
 import { space } from "@/theme";
 import { AddressCard } from "./AddressCard";
 
@@ -100,7 +101,7 @@ export function AssignedJob({ job, refresh, children, whenActions }: { job: Hand
 
       {quote ? (
         <Section title="Your quote">
-          <QuoteCard quote={quote} paymentNote={HANDYMAN_PAYMENT_NOTE} />
+          <QuoteCard quote={quote} paymentNote={inEnglish(handymanPaymentNote)} />
           {job.quote?.status === "PENDING" && job.approvedQuote ? (
             <AppText variant="xs" tone="textMuted">{`Approved earlier: ${formatFee(job.approvedQuote.totalCents)}. It still stands if this one is declined.`}</AppText>
           ) : null}

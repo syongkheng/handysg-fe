@@ -6,7 +6,7 @@ import { AppText, Button, Card, Section, TextField } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { Notice } from "@/features/auth/Notice";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
-import { formatPostedAt } from "@/features/jobs/jobFormat";
+import { formatPostedAt } from "@/features/jobs/jobFormat.en";
 import { visibleText } from "@/features/jobs/visibleText";
 
 const jobs = (n: number) => `${n} ${n === 1 ? "job" : "jobs"}`;

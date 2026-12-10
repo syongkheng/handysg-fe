@@ -5,11 +5,13 @@ import { useSessionActions } from "@/auth/SessionProvider";
 import { AppText, Button, Card, Section } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { Notice } from "@/features/auth/Notice";
+import { useT } from "@/i18n";
 import { CONFIRM_ARM_MS } from "./confirmArm";
 import type { ProposalJob } from "./TimeProposal";
-import { SAME_TIME, timeErrorMessage, timeInSentence } from "./timeWording";
+import { sameTime, timeErrorMessage, timeInSentence } from "./timeWording";
 import { WhenPicker, type WhenValue } from "./WhenPicker";
 
+const cap = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 const EMPTY: WhenValue = { urgency: "SCHEDULED" };
 
 /**
@@ -31,6 +33,7 @@ export function ProposeTime({
   onOpenChange: (open: boolean) => void;
   onPropose: (when: NewTime) => Promise<void>;
 }) {
+  const { t } = useT();
   const { getAccessToken } = useSessionActions();
   const [options, setOptions] = useState<JobOptions>();
   const [when, setWhen] = useState<WhenValue>(EMPTY);
@@ -69,7 +72,7 @@ export function ProposeTime({
 
   const date = when.date ?? options?.dates[0]?.date;
   const slot = options?.dates.find((d) => d.date === date)?.timeSlots.find((s) => s === when.timeSlot);
-  const problem = !date ? "Pick a day." : !slot ? "Pick a time." : job.urgency === "SCHEDULED" && date === job.scheduledDate && slot === job.timeSlot ? SAME_TIME : undefined;
+  const problem = !date ? t("panel.time.pickDay") : !slot ? t("panel.time.pickTime") : job.urgency === "SCHEDULED" && date === job.scheduledDate && slot === job.timeSlot ? sameTime() : undefined;
 
   async function send() {
     setConfirming(false);
@@ -91,36 +94,36 @@ export function ProposeTime({
     }
   }
 
-  const failure = error ? <Notice title="Couldn’t propose a new time">{error}</Notice> : null;
+  const failure = error ? <Notice title={t("panel.time.cantPropose")}>{error}</Notice> : null;
   if (!open || !allowed) {
     return (
       <>
         {closed ? (
-          <Notice tone="info" title="The job changed">
-            The new time form was closed, as the time can’t be changed now.
+          <Notice tone="info" title={t("panel.time.changedTitle")}>
+            {t("panel.time.formClosed")}
           </Notice>
         ) : null}
-        {allowed ? <Button label={job.timeChange ? "Propose a different time" : "Propose a new time"} variant="secondary" height="compact" onPress={start} /> : failure}
+        {allowed ? <Button label={job.timeChange ? t("panel.time.differentBtn") : t("panel.time.proposeBtn")} variant="secondary" height="compact" onPress={start} /> : failure}
       </>
     );
   }
 
   return (
-    <Section title="Propose a new time">
-      <AppText tone="textMuted">{`${other.charAt(0).toUpperCase()}${other.slice(1)} has to accept it. Until then, the booked time stands.`}</AppText>
-      {job.timeChange ? <AppText variant="xs" tone="textMuted">Sending this replaces the proposal waiting now.</AppText> : null}
+    <Section title={t("panel.time.proposeBtn")}>
+      <AppText tone="textMuted">{t("panel.time.mustAccept", { other: cap(other) })}</AppText>
+      {job.timeChange ? <AppText variant="xs" tone="textMuted">{t("panel.time.replaces")}</AppText> : null}
       {options ? (
         <WhenPicker scheduledOnly options={options} value={{ ...when, date }} tradeName="" error={tried ? problem : undefined} onChange={setWhen} />
       ) : error ? (
-        <Button label="Load the times again" variant="secondary" height="compact" onPress={() => { setError(undefined); void load(); }} />
+        <Button label={t("panel.time.loadAgain")} variant="secondary" height="compact" onPress={() => { setError(undefined); void load(); }} />
       ) : (
         <Card>
-          <AppText tone="textMuted">Loading the times…</AppText>
+          <AppText tone="textMuted">{t("panel.time.loading")}</AppText>
         </Card>
       )}
       {failure}
       <Button
-        label="Send proposal"
+        label={t("panel.time.send")}
         disabled={!options}
         loading={sending}
         onPress={() => {
@@ -129,15 +132,15 @@ export function ProposeTime({
           if (!problem) setConfirming(true);
         }}
       />
-      <Button label="Discard" variant="secondary" height="compact" disabled={sending} onPress={() => onOpenChange(false)} />
+      <Button label={t("common.discard")} variant="secondary" height="compact" disabled={sending} onPress={() => onOpenChange(false)} />
       <DangerDialog
         visible={confirming && !problem}
         tone="primary"
         armDelayMs={CONFIRM_ARM_MS}
-        title={date && slot ? `Propose ${timeInSentence(date, slot)}?` : ""}
-        message={`${other.charAt(0).toUpperCase()}${other.slice(1)} is asked to accept it.`}
-        confirmLabel="Yes, send it"
-        cancelLabel="Keep editing"
+        title={date && slot ? t("panel.time.proposeTitle", { when: timeInSentence(date, slot) }) : ""}
+        message={t("panel.time.askAccept", { other: cap(other) })}
+        confirmLabel={t("panel.time.yesSend")}
+        cancelLabel={t("panel.done.keepEditing")}
         onConfirm={() => void send()}
         onCancel={() => setConfirming(false)}
       />

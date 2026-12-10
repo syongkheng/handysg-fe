@@ -16,7 +16,7 @@ import { useAdminData } from "@/features/admin/useAdminData";
 import { Notice } from "@/features/auth/Notice";
 import { Detail } from "@/features/handyman/Detail";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
-import { formatFee, formatPostedAt, formatWhen, tradeName, whenLabel } from "@/features/jobs/jobFormat";
+import { formatFee, formatPostedAt, formatWhen, tradeName, whenLabel } from "@/features/jobs/jobFormat.en";
 import { categoryTitle } from "@/features/report/categories";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { space } from "@/theme";

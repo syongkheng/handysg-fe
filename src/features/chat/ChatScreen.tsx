@@ -8,7 +8,7 @@ import { useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, BottomBar, Button, Screen, TextField } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
-import { formatWhen, type JobSide } from "@/features/jobs/jobFormat";
+import { formatWhen, type JobSide } from "@/features/jobs/jobFormat.en";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { useLiveData } from "@/features/jobs/useLiveData";
 import { visibleText } from "@/features/jobs/visibleText";

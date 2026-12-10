@@ -10,7 +10,7 @@ import { useAdminApplication } from "@/features/admin/useAdminApplication";
 import { Notice } from "@/features/auth/Notice";
 import { APPLICATION_STATUS } from "@/features/handyman/applicationStatus";
 import { Detail } from "@/features/handyman/Detail";
-import { formatDate, formatPostedAt, tradeName } from "@/features/jobs/jobFormat";
+import { formatDate, formatPostedAt, tradeName } from "@/features/jobs/jobFormat.en";
 import { space } from "@/theme";
 
 /** The API's public ids: anything else in the address can't be an application, so nothing is asked for. */

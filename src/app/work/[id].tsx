@@ -29,6 +29,7 @@ import { isFinished } from "@/features/jobs/jobFormat";
 import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
 import { isSharingSupported } from "@/features/tracking/nativeLocation";
 import { TravelSharingNotice } from "@/features/tracking/TravelSharingNotice";
+import { t } from "@/i18n";
 import { useTravelSharing } from "@/features/tracking/useTravelSharing";
 import { useGoBack } from "@/hooks/useGoBack";
 import { space } from "@/theme";
@@ -290,7 +291,7 @@ function WorkJob({ id }: { id: string }) {
             isFinished(job.status) || quoting ? null : (
               <ProposeTime
                 job={job}
-                other="the customer"
+                other={t("panel.theCustomer")}
                 open={proposing}
                 onOpenChange={(open) => {
                   setProposing(open);
@@ -302,8 +303,8 @@ function WorkJob({ id }: { id: string }) {
           }
         >
           <TravelSharingNotice sharing={travel.state} onRetry={travel.retry} />
-          <TimeProposal job={job} side="HANDYMAN" other="the customer" onAnswer={(answer, proposalId) => act((token) => handymanJobsApi.answerTime(id, answer, proposalId, token))} />
-          <RatingSection who="the customer" myRating={job.myRating} canRate={job.actions.includes("RATE")} onRate={(stars) => act((token) => handymanJobsApi.rate(id, stars, token))} />
+          <TimeProposal job={job} side="HANDYMAN" other={t("panel.theCustomer")} onAnswer={(answer, proposalId) => act((token) => handymanJobsApi.answerTime(id, answer, proposalId, token))} />
+          <RatingSection who={t("panel.theCustomer")} myRating={job.myRating} canRate={job.actions.includes("RATE")} onRate={(stars) => act((token) => handymanJobsApi.rate(id, stars, token))} />
         </AssignedJob>
         {!quoting && canQuote && !quoteFirst ? <Button label={job.quote ? "Revise quote" : "Send a quote"} variant="secondary" onPress={startQuote} disabled={!!busy} /> : null}
         {!quoting && job.actions.includes("CUSTOMER_NOT_HOME") ? (
