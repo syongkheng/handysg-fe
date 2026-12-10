@@ -86,6 +86,9 @@ describe("is the job done?", () => {
     expect(jobs.confirmDone).toHaveBeenCalledWith("Jb12abCD", "access-1");
     expect(await screen.findByText("Done · current")).toBeOnTheScreen();
     expect(screen.queryByRole("radio")).toBeNull();
+    // Job details are folded once the job is no longer open.
+    expect(screen.queryByText("Handymen can’t see this address now.")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Job details" }));
     expect(screen.getByText("Handymen can’t see this address now.")).toBeOnTheScreen();
   });
 

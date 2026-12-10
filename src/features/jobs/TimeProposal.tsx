@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { View, type LayoutChangeEvent } from "react-native";
 import type { TimeChange, TimeChangeAnswer, TimeSlot, JobUrgency, VisitStatus } from "@/api/jobs";
 import { AppText, Button, Card, Section, StatusPill } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
@@ -30,7 +30,10 @@ export function TimeProposal({
   side,
   other,
   onAnswer,
+  onLayout,
 }: {
+  /** Told where the proposal sits, for a button elsewhere that scrolls to it. */
+  onLayout?: (e: LayoutChangeEvent) => void;
   job: ProposalJob;
   side: JobSide;
   /** "your plumber" or "the customer". */
@@ -40,7 +43,7 @@ export function TimeProposal({
   const [error, setError] = useState<string>();
   const proposal = job.timeChange;
   const failure = error ? <Notice title="Couldn’t update the time">{error}</Notice> : null;
-  if (!proposal) return failure;
+  if (!proposal) return failure ? <View onLayout={onLayout}>{failure}</View> : null;
   const mine = proposal.proposedBy === side;
 
   async function answer(choice: TimeChangeAnswer, id: string) {
@@ -53,7 +56,8 @@ export function TimeProposal({
   }
 
   return (
-    <Section title={mine ? "Your proposed time" : "New time proposed"}>
+    <View onLayout={onLayout}>
+      <Section title={mine ? "Your proposed time" : "New time proposed"}>
       <Card>
         {mine ? <StatusPill label="Waiting for a reply" tone="info" icon="activity" /> : <StatusPill label="Needs your answer" tone="warning" icon="alert" />}
         <FactRow label="Booked now" value={whenLabel(job)} />
@@ -66,6 +70,7 @@ export function TimeProposal({
       {/* A new proposal is a new question: nothing chosen carries over. */}
       <Answer key={proposal.id} job={job} proposal={proposal} mine={mine} other={other} onAnswer={(choice) => answer(choice, proposal.id)} />
     </Section>
+    </View>
   );
 }
 
