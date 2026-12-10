@@ -109,3 +109,17 @@ describe("offer banners", () => {
     expect(as("MESSAGE", "CUSTOMER")?.path).toBe("/job/[id]/messages");
   });
 });
+
+describe("reminder banners", () => {
+  it("done reminder: customer only, needs them, opens the job, no content", () => {
+    const b = bannerFor({ kind: "DONE_NUDGE", side: "CUSTOMER", by: "SYSTEM", trade: "PLUMBER" });
+    expect(b).toMatchObject({ title: "Please confirm the job is done", subtitle: "Plumber job", needsYou: true, path: "/job/[id]", icon: "alert" });
+    expect(b?.params).toBeUndefined();
+    expect(bannerFor({ kind: "DONE_NUDGE", side: "HANDYMAN", by: "SYSTEM", trade: "PLUMBER" })).toBeUndefined();
+  });
+
+  it("rating reminder: customer only, opens the job at its rating", () => {
+    expect(bannerFor({ kind: "RATE_NUDGE", side: "CUSTOMER", by: "SYSTEM", trade: "ELECTRICIAN" })).toMatchObject({ title: "Leave a rating", needsYou: false, path: "/job/[id]", params: { to: "rating" }, icon: "star" });
+    expect(bannerFor({ kind: "RATE_NUDGE", side: "HANDYMAN", by: "SYSTEM", trade: "PLUMBER" })).toBeUndefined();
+  });
+});

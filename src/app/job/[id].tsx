@@ -84,9 +84,9 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
   /** The job details are open by default only while the job is OPEN; the customer's own choice wins. */
   const [detailsChoice, setDetailsChoice] = useState<boolean>();
   /** Where the parts the next-step card points at start, so its button can bring them into view. */
-  const [anchors, setAnchors] = useState<Partial<Record<NextStepTarget, number>>>({});
+  const [anchors, setAnchors] = useState<Partial<Record<NextStepTarget | "rating", number>>>({});
   const reduceMotion = useReducedMotion();
-  const anchor = (target: NextStepTarget) => ({
+  const anchor = (target: NextStepTarget | "rating") => ({
     onLayout: (e: LayoutChangeEvent) => {
       const y = e.nativeEvent.layout.y;
       setAnchors((a) => (a[target] === y ? a : { ...a, [target]: y }));
@@ -96,12 +96,12 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
 
   /** Opened from an offer notice: bring the offers into view once, when the page knows where they are. */
   const scrolledToOffers = useRef(false);
-  const offersAt = anchors.offers;
+  const landingAt = to === "offers" ? anchors.offers : to === "rating" ? anchors.rating : undefined;
   useEffect(() => {
-    if (to !== "offers" || scrolledToOffers.current || offersAt === undefined) return;
+    if (landingAt === undefined || scrolledToOffers.current) return;
     scrolledToOffers.current = true;
-    scrollRef.current?.scrollTo({ y: Math.max(0, offersAt - space[4]), animated: false });
-  }, [to, offersAt, scrollRef]);
+    scrollRef.current?.scrollTo({ y: Math.max(0, landingAt - space[4]), animated: false });
+  }, [landingAt, scrollRef]);
 
   /** The editor was open when the job stopped being editable. */
   const [editClosed, setEditClosed] = useState(false);
@@ -327,7 +327,7 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
         </View>
       ) : null}
 
-      <RatingSection who={`your ${trade}`} myRating={job.myRating} canRate={job.actions.includes("RATE")} onRate={(stars) => act((token) => jobsApi.rate(job.id, stars, token))} />
+      <RatingSection who={`your ${trade}`} myRating={job.myRating} canRate={job.actions.includes("RATE")} onRate={(stars) => act((token) => jobsApi.rate(job.id, stars, token))} onLayout={anchor("rating").onLayout} />
 
       {/* Always mounted (it keeps what the customer last saw); with no quote it is out of the layout, so it adds no gap. */}
       <View {...anchor("quote")} style={{ display: job.quote || job.approvedQuote ? "flex" : "none" }}>
