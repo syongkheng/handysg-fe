@@ -38,7 +38,17 @@ export const color = {
     "tabBadgeNeeds": "#8A4B00",
     "tabBadgeNeedsText": "#FFFFFF",
     "scrim": "rgba(16, 32, 58, 0.48)",
-    "focusRing": "rgba(31, 95, 214, 0.8)"
+    "focusRing": "rgba(31, 95, 214, 0.8)",
+    "heroBg": "#0E1A33",
+    "heroBgRaised": "#1B2F5C",
+    "heroText": "#F4F7FC",
+    "heroTextMuted": "#B8C4DA",
+    "heroTrack": "#3A4D78",
+    "tierBronze": "#D99362",
+    "tierSilver": "#C9D2E0",
+    "tierGold": "#F4C550",
+    "tierPlatinum": "#8ED8EE",
+    "tierBlackPlus": "#F0E1B5"
   },
   "dark": {
     "bg": "#0B1220",
@@ -76,7 +86,17 @@ export const color = {
     "tabBadgeNeeds": "#FFB866",
     "tabBadgeNeedsText": "#0B1220",
     "scrim": "rgba(0, 0, 0, 0.6)",
-    "focusRing": "rgba(126, 166, 244, 0.8)"
+    "focusRing": "rgba(126, 166, 244, 0.8)",
+    "heroBg": "#0E1A33",
+    "heroBgRaised": "#1B2F5C",
+    "heroText": "#F4F7FC",
+    "heroTextMuted": "#B8C4DA",
+    "heroTrack": "#3A4D78",
+    "tierBronze": "#D99362",
+    "tierSilver": "#C9D2E0",
+    "tierGold": "#F4C550",
+    "tierPlatinum": "#8ED8EE",
+    "tierBlackPlus": "#F0E1B5"
   }
 } as const;
 

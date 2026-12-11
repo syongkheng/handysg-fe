@@ -1,0 +1,56 @@
+import { View } from "react-native";
+import type { MembershipSide } from "@/api/membership";
+import { AppText, Icon, Section } from "@/components";
+import { hiddenFromReaders } from "@/components/hiddenFromReaders";
+import { useT } from "@/i18n";
+import { radius, size, space, useTheme } from "@/theme";
+import { milestonesOf } from "./membershipText";
+import { TierEmblem } from "./TierEmblem";
+
+/**
+ * A collection of milestones from facts we really have (a first completed job, each level, the top level). Earned ones are
+ * lit and say "Earned"; the others are dim, say "Not earned yet" and how to earn them. No points, streaks or timers.
+ */
+export function Milestones({ side }: { side: MembershipSide }) {
+  const { t } = useT();
+  const { color } = useTheme();
+  return (
+    <Section title={t("membership.milestones")}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[3] }}>
+        {milestonesOf(side).map((m) => (
+          <View
+            key={m.id}
+            accessible
+            accessibilityLabel={m.earned ? t("membership.msA11yEarned", { name: m.title }) : t("membership.msA11yLocked", { name: m.title, how: m.how ?? "" })}
+            style={{ flexGrow: 1, flexBasis: "45%", gap: space[2], padding: space[4], borderRadius: radius.lg, backgroundColor: m.earned ? color.heroBgRaised : color.heroBg, minHeight: size.row }}
+          >
+            <View {...hiddenFromReaders} style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
+              {m.tier ? <TierEmblem tier={m.tier} size={size.chip} locked={!m.earned} /> : <MedalIcon earned={m.earned} />}
+            </View>
+            <AppText weight={600} tone="heroText">
+              {m.title}
+            </AppText>
+            <AppText variant="sm" weight={m.earned ? 600 : 400} tone="heroTextMuted">
+              {m.earned ? t("membership.ms.earned") : t("membership.ms.notYet")}
+            </AppText>
+            {m.how ? (
+              <AppText variant="sm" tone="heroTextMuted">
+                {m.how}
+              </AppText>
+            ) : null}
+          </View>
+        ))}
+      </View>
+    </Section>
+  );
+}
+
+/** The "first job" milestone has no tier, so it gets a plain disc with a tick. */
+function MedalIcon({ earned }: { earned: boolean }) {
+  const { color } = useTheme();
+  return (
+    <View style={{ width: size.chip, height: size.chip, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: earned ? color.tierGold : color.heroTrack }}>
+      <Icon name="check" size={size.iconMd} color={color.heroBg} />
+    </View>
+  );
+}

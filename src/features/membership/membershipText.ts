@@ -26,10 +26,13 @@ export function progressText(side: MembershipSide): string {
   return tn("membership.progress", total, { done: side.jobsCounted, tier: tierName(side.next.tier), window });
 }
 
+/** Completed jobs the next tier needs in all (done plus still needed); 0 at the top. */
+export const totalJobs = (side: MembershipSide): number => (side.next ? side.jobsCounted + side.next.jobsNeeded : 0);
+
 /** Share of the way to the next tier, 0 to 100 (100 at the top). */
 export function progressPercent(side: MembershipSide): number {
   if (!side.next) return 100;
-  const total = side.jobsCounted + side.next.jobsNeeded;
+  const total = totalJobs(side);
   return total <= 0 ? 0 : Math.max(0, Math.min(100, Math.round((side.jobsCounted / total) * 100)));
 }
 
@@ -49,3 +52,41 @@ export function thresholdOf(side: MembershipSide, tier: Tier): number | undefine
 
 /** A tier's planned commission in percent, only when the server sent it (handymen). Never applied. */
 export const plannedCommissionOf = (side: MembershipSide, tier: Tier): number | undefined => side.ladder?.find((l) => l.tier === tier)?.plannedCommissionPercent ?? undefined;
+
+export type MilestoneId = "first" | "SILVER" | "GOLD" | "PLATINUM" | "top";
+export interface Milestone {
+  id: MilestoneId;
+  earned: boolean;
+  /** The tier it is about (the tier's emblem is drawn); none for "first job". */
+  tier?: Tier;
+  title: string;
+  /** How to earn it, only for one not earned yet. */
+  how?: string;
+}
+
+/**
+ * The milestones, from facts the API sends and nothing else: a first completed job (a job counted, or any level above
+ * the first), each level from Silver up, and the top level. Earned is lit; the rest say how to earn them in words,
+ * with the jobs a level needs only when the server told us.
+ */
+export function milestonesOf(side: MembershipSide): Milestone[] {
+  const here = tierLevel(side.tier);
+  const reach = (tier: "SILVER" | "GOLD" | "PLATINUM"): Milestone => {
+    const need = thresholdOf(side, tier);
+    return {
+      id: tier,
+      tier,
+      earned: here >= tierLevel(tier),
+      title: t("membership.ms.reached", { tier: tierName(tier) }),
+      how: need === undefined ? t("membership.ms.reachedHow", { tier: tierName(tier) }) : tn("membership.ms.reachedJobs", need, { tier: tierName(tier) }),
+    };
+  };
+  const out: Milestone[] = [
+    { id: "first", earned: side.jobsCounted >= 1 || here >= 2, title: t("membership.ms.first"), how: t("membership.ms.firstHow") },
+    reach("SILVER"),
+    reach("GOLD"),
+    reach("PLATINUM"),
+    { id: "top", tier: "BLACK_PLUS", earned: here >= TIER_COUNT, title: t("membership.ms.top"), how: t("membership.ms.topHow", { tier: tierName("BLACK_PLUS") }) },
+  ];
+  return out.map((m) => (m.earned ? { ...m, how: undefined } : m));
+}

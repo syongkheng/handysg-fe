@@ -4,7 +4,9 @@ import type { MembershipSide } from "@/api/membership";
 import { AppBar, AppText, Button, Screen, SkeletonList } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { Notice } from "@/features/auth/Notice";
+import { LevelUpCard, useLevelUp } from "@/features/membership/LevelUp";
 import { MembershipNotices } from "@/features/membership/MembershipNotices";
+import { useMembershipNotices } from "@/features/membership/useMembershipNotices";
 import { RoleSection } from "@/features/membership/RoleSection";
 import { useMembership } from "@/features/membership/useMembership";
 import { useT } from "@/i18n";
@@ -17,8 +19,11 @@ import { space } from "@/theme";
  */
 export default function MembershipScreen() {
   const { t } = useT();
+  const { role } = useLocalSearchParams<{ role?: string }>();
+  // Opened from the Wallet card (a handyman's level) the way back is Wallet; otherwise Profile.
+  const fromWallet = role === "handyman";
   return (
-    <Screen header={<AppBar title={t("membership.title")} parent={t("nav.profile")} fallbackHref="/profile" />} gap={space[6]}>
+    <Screen header={<AppBar title={t("membership.title")} parent={fromWallet ? t("nav.wallet") : t("nav.profile")} fallbackHref={fromWallet ? "/wallet" : "/profile"} />} gap={space[6]}>
       <SignedInOnly reason="see your membership">
         <Membership />
       </SignedInOnly>
@@ -30,6 +35,9 @@ function Membership() {
   const { t } = useT();
   const { role } = useLocalSearchParams<{ role?: string }>();
   const state = useMembership();
+  const { notices, error } = useMembershipNotices();
+  const held = state.status === "done" && state.membership ? [state.membership.customer, state.membership.handyman].filter((s): s is MembershipSide => !!s) : [];
+  const levelUp = useLevelUp(notices, held);
   if (state.status === "loading") return <SkeletonList label={t("membership.loading")} count={2} />;
   if (state.status === "error") {
     return (
@@ -46,10 +54,11 @@ function Membership() {
   const ordered = role === "handyman" ? [...sides].sort((a) => (a.role === "HANDYMAN" ? -1 : 1)) : sides;
   return (
     <>
+      {levelUp.notice ? <LevelUpCard tier={levelUp.notice.tier} role={levelUp.notice.role} onDone={levelUp.dismiss} /> : null}
       {ordered.map((side) => (
         <RoleSection key={side.role} side={side} />
       ))}
-      <MembershipNotices />
+      <MembershipNotices notices={notices} error={error} />
       <View>
         <AppText variant="sm" tone="textMuted">
           {t("membership.private")}

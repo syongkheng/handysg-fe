@@ -1,13 +1,7 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
 import { View } from "react-native";
-import { membershipApi, type MembershipNotice, type MembershipNotices as Notices } from "@/api/membership";
-import { useSessionActions } from "@/auth/SessionProvider";
+import type { MembershipNotice, MembershipNotices as Notices } from "@/api/membership";
 import { AppText, Card, Section } from "@/components";
-import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
-import { useSignalRefresh } from "@/features/events/EventsContext";
-import { isMembershipSignal } from "@/features/events/eventStream";
 import { formatWhen } from "@/features/jobs/jobFormat";
 import { t as tr, useT } from "@/i18n";
 import { radius, space, useTheme } from "@/theme";
@@ -29,38 +23,10 @@ export function noticeText(n: Pick<MembershipNotice, "type" | "tier">): string {
   }
 }
 
-/**
- * The membership updates, newest first, on the Membership page. Opening the page marks them read; the ones that were new
- * stay marked "New" while it is open. Nothing shows when the server has membership off or there is nothing to say yet
- * beyond the plain line. A refresh that fails keeps what was shown.
- */
-export function MembershipNotices() {
+/** The updates list, newest first, on the Membership page. Nothing shows when the server has membership off. */
+export function MembershipNotices({ notices, error }: { notices: Notices | null | undefined; error?: string }) {
   const { t } = useT();
   const { color } = useTheme();
-  const { getAccessToken } = useSessionActions();
-  const [notices, setNotices] = useState<Notices | null>();
-  const [error, setError] = useState<string>();
-
-  const load = useCallback(() => {
-    const controller = new AbortController();
-    membershipApi
-      .notices(getAccessToken(), controller.signal)
-      .then((n) => {
-        setError(undefined);
-        setNotices(n);
-        if (n && n.unread > 0) void membershipApi.markRead(undefined, getAccessToken()).catch(() => undefined);
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(authErrorMessage(e));
-      });
-    return () => controller.abort();
-  }, [getAccessToken]);
-  useFocusEffect(load);
-  useSignalRefresh(
-    useCallback((s) => isMembershipSignal(s), []),
-    () => void load(),
-  );
-
   if (notices === null) return null;
   return (
     <Section title={t("membership.updates")}>

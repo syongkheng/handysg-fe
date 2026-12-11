@@ -96,7 +96,8 @@ describe("Membership page", () => {
     expect(screen.getByText("12 of 15 completed jobs to Platinum, counted over the last 12 months")).toBeOnTheScreen();
     expect(screen.getAllByRole("progressbar")).toHaveLength(2);
     expect(screen.getByRole("progressbar", { name: "Progress to Gold" })).toHaveProp("accessibilityValue", { min: 0, max: 100, now: 60, text: "3 of 5 completed jobs to Gold, counted over the last 12 months" });
-    expect(screen.getAllByText("All levels")).toHaveLength(2);
+    expect(screen.getAllByText("Your journey")).toHaveLength(2);
+    expect(screen.getAllByText("Milestones")).toHaveLength(2);
     expect(screen.getAllByText("Your level").length).toBe(2);
     expect(screen.getByRole("button", { name: "Back to Profile" })).toBeOnTheScreen();
     // Planned, never active, never taken.
@@ -152,6 +153,30 @@ describe("Membership page", () => {
     expect(screen.getByText("Your level may change within 7 days unless you complete more jobs.")).toBeOnTheScreen();
     expect(screen.getByText("New")).toBeOnTheScreen();
     await waitFor(() => expect(api.markRead).toHaveBeenCalledWith(undefined, "access-1"));
+  });
+
+  it("celebrates a new level once, and never again on a later open", async () => {
+    const up = { id: "Mn000009", type: "TIER_UP" as const, role: "CUSTOMER" as const, tier: "SILVER" as const, at: "2026-12-10T10:00:00+08:00", read: false };
+    api.notices.mockResolvedValue({ unread: 1, items: [up] });
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    expect(await screen.findByText("You reached Silver")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Got it" }));
+    expect(screen.queryByText("You reached Silver")).toBeNull();
+  });
+
+  it("does not celebrate a level already seen", async () => {
+    api.notices.mockResolvedValue({ unread: 0, items: [{ id: "Mn000010", type: "TIER_UP", role: "CUSTOMER", tier: "SILVER", at: "2026-12-10T10:00:00+08:00", read: true }] });
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    expect(await screen.findByText("Your level went up to Silver.")).toBeOnTheScreen();
+    expect(screen.queryByText("You reached Silver")).toBeNull();
+  });
+
+  it("goes back to Wallet when opened from the handyman card, Profile otherwise", async () => {
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership?role=handyman" });
+    expect(await screen.findByRole("button", { name: "Back to Wallet" })).toBeOnTheScreen();
   });
 
   it("does not mark anything read when there is nothing new", async () => {
