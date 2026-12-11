@@ -149,6 +149,8 @@ export interface PostJobInput {
   timeSlot?: TimeSlot;
   /** A saved address's id. */
   addressId: string;
+  /** Book again: a favourite's id (not the handyman's). The job stays open to everyone; that handyman is only told. 404 when it isn't mine, 422 "trade_mismatch". */
+  preferredHandymanId?: string;
 }
 
 /** Changes to an open job: any of these. "When" is sent whole: urgency, plus date and slot for SCHEDULED. */
@@ -196,6 +198,13 @@ export interface CustomerJob {
   eligibleHandymenOrMore?: boolean;
   /** Offers on (the server has `job.offers_enabled`): handymen waiting for the customer's answer on an open job (0 when none, null once not open). The key is absent when offers are off or the server is older: then everything works as before. */
   offerCount?: number | null;
+  /** Favourites on: the handyman the customer asked for, while the job is open. Null when none or they can't work now; absent from older servers. */
+  preferredHandyman?: { username: string } | null;
+  /** Favourites on, completed job only: the handyman can be saved. All three keys are absent when favourites are off or the server is older: then nothing changes. */
+  canFavourite?: boolean;
+  isFavourite?: boolean;
+  /** The favourite's id when `isFavourite`. */
+  favouriteId?: string | null;
   cancellation: Cancellation | null;
   /** Filled on one job (and action answers); empty in lists. */
   events: JobEvent[];

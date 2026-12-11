@@ -8,7 +8,7 @@ export interface JobNotification {
   kind: "JOB";
   id: string;
   /** A newer server may send a type this app doesn't know. */
-  type: Exclude<JobEventType, "PASSED"> | "MESSAGE" | "OFFER_CHOSEN" | "OFFER_NOT_CHOSEN" | "OFFER_DECLINED" | "OFFER_MADE" | "OFFER_QUOTED" | "DONE_NUDGE" | "RATE_NUDGE";
+  type: Exclude<JobEventType, "PASSED"> | "MESSAGE" | "OFFER_CHOSEN" | "OFFER_NOT_CHOSEN" | "OFFER_DECLINED" | "OFFER_MADE" | "OFFER_QUOTED" | "DONE_NUDGE" | "RATE_NUDGE" | "JOB_OPEN";
   jobId: string;
   trade: TradeId;
   /** Which side of the job I'm on: decides which job page it opens. */

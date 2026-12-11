@@ -65,6 +65,8 @@ export function notificationTitle(n: Pick<JobNotification, "type" | "side" | "by
       return t("notify.doneNudge", { trade });
     case "RATE_NUDGE":
       return t("notify.rateNudge", { trade });
+    case "JOB_OPEN":
+      return t("notify.jobOpen", { trade });
     case "MESSAGE":
       return mine ? t("notify.message.mine") : t("notify.message.cust", { trade });
     default:
@@ -127,7 +129,7 @@ export function notificationIcon(type: JobNotification["type"]): IconName {
 export function notificationPath(type: string, side: "CUSTOMER" | "HANDYMAN"): "/work/[id]/messages" | "/job/[id]/messages" | "/work/[id]" | "/job/[id]" | "/work" {
   const work = side === "HANDYMAN";
   // The job isn't mine (another was chosen, or I was declined): the page is My offers, not the job. Being chosen opens the job as usual.
-  if (work && isOfferClosed(type)) return "/work";
+  if (work && (isOfferClosed(type) || type === "JOB_OPEN")) return "/work";
   return type === "MESSAGE" ? (work ? "/work/[id]/messages" : "/job/[id]/messages") : work ? "/work/[id]" : "/job/[id]";
 }
 
@@ -135,6 +137,12 @@ const isOfferClosed = (type: string) => type === "OFFER_NOT_CHOSEN" || type === 
 
 /** The Work tab's "My offers" (`at` makes a later tap count too). */
 export const offersParams = () => ({ view: "offers", at: String(Date.now()) });
+
+/** The Work tab's open jobs: where a "new job is open" notice leads. */
+export const availableParams = () => ({ view: "available", at: String(Date.now()) });
+
+/** The Work tab's params for a notice or banner that opens it: open jobs for a new job, otherwise My offers. */
+export const workParams = (type: string) => (type === "JOB_OPEN" ? availableParams() : offersParams());
 
 /** The page a licence notice (and its live banner) opens: the handyman applications. */
 export const LICENCE_PATH = "/handyman" as const;

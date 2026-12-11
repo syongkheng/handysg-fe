@@ -72,6 +72,9 @@ export function bannerFor(
       return mine ? undefined : base(t("notify.banner.doneNudge"), true);
     case "RATE_NUDGE":
       return mine ? undefined : base(t("notify.banner.rate"), false, noticeParams(signal.kind) as Record<string, string>);
+    // A job a customer asked for this handyman on (or any new one): content-free, opens Work > open jobs.
+    case "JOB_OPEN":
+      return mine ? base(t("notify.banner.jobOpen")) : undefined;
     case "TIME_PROPOSED":
       return base(t("notify.banner.timeProposed"), true);
     case "OFFER_CHOSEN":

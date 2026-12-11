@@ -15,6 +15,7 @@ export function reasonText(reason: string): string {
     case "see your wallet": return t("auth.reason.wallet");
     case "manage your account and addresses": return t("auth.reason.account");
     case "manage your addresses": return t("auth.reason.addresses");
+    case "see your favourites": return t("auth.reason.favourites");
     case "change your password": return t("auth.reason.password");
     case "book a job": return t("auth.reason.bookJob");
     case "apply to be a handyman": return t("auth.reason.apply");

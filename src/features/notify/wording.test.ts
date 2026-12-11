@@ -1,4 +1,4 @@
-import { LICENCE_PATH, licenceNoticeIcon, licenceNoticeTitle, notificationIcon, notificationPath, noticeParams, notificationTitle } from "./wording";
+import { LICENCE_PATH, licenceNoticeIcon, licenceNoticeTitle, notificationIcon, notificationPath, noticeParams, notificationTitle, workParams } from "./wording";
 
 describe("licence notice wording", () => {
   it.each([
@@ -38,6 +38,20 @@ describe("offer notice wording", () => {
     expect(notificationPath("OFFER_DECLINED", "HANDYMAN")).toBe("/work");
     expect(notificationIcon("OFFER_CHOSEN")).toBe("checkCircle");
     expect(notificationIcon("OFFER_DECLINED")).toBe("close");
+  });
+});
+
+describe("new job open notice (a favourite was asked for, never said)", () => {
+  const open = (side: "HANDYMAN" | "CUSTOMER", trade: "PLUMBER" | "LOCKSMITH") => notificationTitle({ type: "JOB_OPEN", side, by: "SYSTEM", reasonCode: null, trade });
+  it("says only that a new job of the trade is open", () => {
+    expect(open("HANDYMAN", "PLUMBER")).toBe("A new plumber job is open");
+    expect(open("HANDYMAN", "LOCKSMITH")).toBe("A new locksmith job is open");
+  });
+  it("opens Work, on the open jobs, with an icon", () => {
+    expect(notificationPath("JOB_OPEN", "HANDYMAN")).toBe("/work");
+    expect(notificationIcon("JOB_OPEN")).toBe("bell");
+    expect(workParams("JOB_OPEN")).toMatchObject({ view: "available" });
+    expect(workParams("OFFER_NOT_CHOSEN")).toMatchObject({ view: "offers" });
   });
 });
 

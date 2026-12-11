@@ -72,6 +72,14 @@ describe("notifications", () => {
     expect(screen).toHaveSearchParams(expect.objectContaining({ view: "offers" }));
   });
 
+  it("a new open job (JOB_OPEN) says only the trade and opens Work on the open jobs", async () => {
+    api.list.mockResolvedValue({ unread: 0, items: [notice({ side: "HANDYMAN", by: "SYSTEM", type: "JOB_OPEN", read: true })] });
+    await renderRouter(appRoutes, { initialUrl: "/notifications" });
+    await fireEvent.press(await screen.findByRole("link", { name: /^A new plumber job is open/ }));
+    expect(screen).toHavePathname("/work");
+    expect(screen).toHaveSearchParams(expect.objectContaining({ view: "available" }));
+  });
+
   it("opens a handyman's notice on their side", async () => {
     api.list.mockResolvedValue({ unread: 0, items: [notice({ side: "HANDYMAN", type: "QUOTE_APPROVED", read: true })] });
     await renderRouter(appRoutes, { initialUrl: "/notifications" });

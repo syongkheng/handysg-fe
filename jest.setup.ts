@@ -41,6 +41,11 @@ jest.mock("@/api/preferences", () => ({
   },
 }));
 
+// Favourites are off (404) unless a test says otherwise: no Favourites row, and no favourites call reaches the network.
+jest.mock("@/api/favourites", () => ({
+  favouritesApi: { list: jest.fn(() => Promise.resolve(null)), save: jest.fn(), remove: jest.fn() },
+}));
+
 // Home's bell asks for notifications on every signed-in render: none, unless a test says otherwise.
 jest.mock("@/api/notifications", () => ({
   notificationsApi: {
