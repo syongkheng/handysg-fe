@@ -54,6 +54,7 @@
       "./plugins/withExpoModulesJSIConcurrencyFix.js",
       "expo-localization",
       "./plugins/withSocialSignIn.js",
+      "./plugins/withGoogleModularHeaders.js",
       "expo-apple-authentication"
     ],
     "scheme": "handysg",
