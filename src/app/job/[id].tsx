@@ -7,6 +7,8 @@ import { jobsApi, type CancelReason, type CustomerJob, type JobOptions, type Upd
 import { useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, Button, Card, EditPencil, Screen, Section, StatusPill, TextField, TextLink } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
+import { FavouriteActions } from "@/features/favourites/FavouriteActions";
+import { favouritesOn } from "@/features/favourites/favouriteText";
 import { MessagesRow } from "@/features/chat/MessagesRow";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
@@ -282,6 +284,14 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
           {t("jobs.jobOfTrade", { trade: tradeName(job.trade) })}
         </AppText>
         <AppText tone="textMuted">{t("jobpage.posted", { when: formatPostedAt(job.createdAt) })}</AppText>
+        {job.status === "OPEN" && job.preferredHandyman ? (
+          <View style={{ gap: space[1] }}>
+            <AppText weight={600}>{t("favs.with", { name: job.preferredHandyman.username })}</AppText>
+            <AppText variant="xs" tone="textMuted">
+              {t("favs.chipNote", { name: job.preferredHandyman.username })}
+            </AppText>
+          </View>
+        ) : null}
       </View>
 
       {state.stale ? <StaleNote onRetry={refresh} /> : null}
@@ -344,6 +354,9 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
           <HandymanCard handyman={job.handyman} />
           {/* Always there: while nothing can be sent (finished, or the handyman suspended) the history stays readable. */}
           <MessagesRow label={job.canMessage ? t("jobs.messageTrade", { trade }) : t("jobs.readMessages")} unread={job.unreadMessages ?? 0} onPress={() => open({ pathname: "/job/[id]/messages", params: { id: job.id } })} />
+          {favouritesOn(job) ? (
+            <FavouriteActions job={job} onBookAgain={(favourite) => open({ pathname: "/book/[trade]", params: { trade: job.trade.toLowerCase(), favourite, from: job.id } })} />
+          ) : null}
         </Section>
       ) : null}
 

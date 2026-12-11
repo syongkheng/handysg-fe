@@ -5,6 +5,7 @@ import { BackHandler, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError } from "@/api/ApiError";
 import { authApi, type SavedAddress, type SgAddress } from "@/api/auth";
+import { favouritesApi } from "@/api/favourites";
 import { jobsApi, type CustomerJob, type JobOptions } from "@/api/jobs";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, Button, Card, Icon, Screen, TextField, TextLink, type IconName } from "@/components";
@@ -13,6 +14,7 @@ import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { StepHeader } from "@/features/auth/StepHeader";
+import { PreferredChip } from "@/features/favourites/PreferredChip";
 import { bookingDraft } from "@/features/booking/bookingDraft";
 import { TRADES, type Trade } from "@/features/home/trades";
 import { AddressPicker } from "@/features/jobs/AddressPicker";
@@ -38,14 +40,14 @@ type Step = (typeof STEPS)[number];
  */
 export default function BookScreen() {
   const { t } = useT();
-  const { trade: tradeParam, again } = useLocalSearchParams<{ trade: string; again?: string }>();
+  const { trade: tradeParam, again, favourite, from } = useLocalSearchParams<{ trade: string; again?: string; favourite?: string; from?: string }>();
   const trade = TRADES.find((t) => t.id.toLowerCase() === tradeParam?.toLowerCase());
   const session = useSession();
 
   return (
     <SheetInsets>
       {trade && session.status === "signedIn" ? (
-        <BookFlow trade={trade} userId={session.user.publicId} againId={again} />
+        <BookFlow trade={trade} userId={session.user.publicId} againId={again} favouriteId={favourite} fromId={from} />
       ) : (
         <Screen keyboardInsets header={<AppBar title={trade ? t("book.requestTitle", { trade: trade.withArticle }) : t("book.bookJob")} action="close" fallbackHref="/" />} gap={space[6]}>
           {/* i18n-ok */}
@@ -63,7 +65,7 @@ function sameAddress(a: SgAddress, b: SgAddress) {
   return a.postalCode === b.postalCode && a.line1 === b.line1 && (a.floor ?? "") === (b.floor ?? "") && (a.unit ?? "") === (b.unit ?? "");
 }
 
-function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; againId?: string }) {
+function BookFlow({ trade, userId, againId, favouriteId, fromId }: { trade: Trade; userId: string; againId?: string; favouriteId?: string; fromId?: string }) {
   const { t } = useT();
   const router = useRouter();
   const { getAccessToken } = useSessionActions();
@@ -87,6 +89,9 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
   const [prefilled, setPrefilled] = useState<"draft" | "again">();
   const [draftReady, setDraftReady] = useState(false);
   const [againAddress, setAgainAddress] = useState<SgAddress>();
+  // Book again with a favourite: the handyman this booking asks for (removable), or a neutral note when they can't be asked.
+  const [preferred, setPreferred] = useState<{ id: string; username: string }>();
+  const [preferredGone, setPreferredGone] = useState<{ name?: string }>();
   const done = useRef(false);
   // Nothing is saved until the customer changes something: a copied job never overwrites the saved draft.
   const edited = useRef(false);
@@ -105,7 +110,23 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
   useEffect(() => {
     let live = true;
     (async () => {
-      if (againId) {
+      if (favouriteId) {
+        // Only the trade and the saved address carry over, never the description or the time. The list says who the favourite is and
+        // whether they still do this trade; anything else (gone, off, can't be read) drops the chip without saying why.
+        try {
+          const token = getAccessToken();
+          const [list, earlier] = await Promise.all([favouritesApi.list(token), fromId ? jobsApi.get(fromId, token).catch(() => undefined) : undefined]);
+          const found = list?.find((f) => f.id === favouriteId);
+          if (live && found && found.trades.includes(trade.id)) {
+            setPreferred({ id: found.id, username: found.username });
+            if (earlier && earlier.trade === trade.id) setAgainAddress(earlier.address);
+          } else if (live) {
+            setPreferredGone({ name: found?.username });
+          }
+        } catch {
+          if (live) setPreferredGone({});
+        }
+      } else if (againId) {
         try {
           const token = getAccessToken();
           // The form's limit comes from the API: a copied job is cut to fit it.
@@ -262,6 +283,7 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
           urgency: whenValue.urgency,
           ...(whenValue.urgency === "SCHEDULED" ? { scheduledDate: whenValue.date, timeSlot: whenValue.timeSlot } : {}),
           addressId,
+          ...(preferred ? { preferredHandymanId: preferred.id } : {}),
         },
         getAccessToken(),
       );
@@ -276,6 +298,10 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
         setWhen({ ...whenValue, timeSlot: undefined });
         goTo("when");
         setTried(true);
+      } else if (preferred && e instanceof ApiError && (e.httpStatus === 404 || e.code === "trade_mismatch")) {
+        // The favourite is gone or doesn't do this trade: nothing was booked. Drop the chip, say nothing about why, and let them go on.
+        setPreferred(undefined);
+        setPreferredGone({ name: preferred.username });
       } else {
         setServerError(authErrorMessage(e));
       }
@@ -294,6 +320,10 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
           <TradeHeader trade={trade} title={t("book.whatsWrong")}>
             {t("book.tapWhatFits", { line: t(LICENCE_KEY[trade.id]) })}
           </TradeHeader>
+          {preferred ? <PreferredChip name={preferred.username} onRemove={() => setPreferred(undefined)} /> : null}
+          {preferredGone ? (
+            <Notice tone="info">{preferredGone.name ? t("favs.gone", { name: preferredGone.name }) : t("favs.goneNoName")}</Notice>
+          ) : null}
           {prefilled ? (
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] }}>
               <AppText variant="xs" tone="textMuted" style={{ flex: 1 }}>
@@ -364,6 +394,10 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
           <StepHeader icon="checkCircle" title={t("book.checkTitle")}>
             {t("book.checkBody", { trade: trade.withArticle })}
           </StepHeader>
+          {preferred ? <PreferredChip name={preferred.username} onRemove={() => setPreferred(undefined)} /> : null}
+          {preferredGone ? (
+            <Notice tone="info">{preferredGone.name ? t("favs.gone", { name: preferredGone.name }) : t("favs.goneNoName")}</Notice>
+          ) : null}
           <Card style={{ gap: 0, paddingVertical: space[1] }}>
             <ReviewRow icon={trade.icon} label={t("book.reviewProblem")} value={posting} onChange={() => goTo("problem")} />
             <ReviewRow

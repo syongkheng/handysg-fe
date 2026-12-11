@@ -26,6 +26,7 @@ describe("banner copy", () => {
     ["OFFER_CHOSEN", "HANDYMAN", "You were chosen", false, "/work/[id]"],
     ["OFFER_NOT_CHOSEN", "HANDYMAN", "Another handyman was chosen", false, "/work"],
     ["OFFER_DECLINED", "HANDYMAN", "Your offer was declined", false, "/work"],
+    ["JOB_OPEN", "HANDYMAN", "A new job is open", false, "/work"],
   ] as const)("%s for the %s", (kind, side, title, needsYou, path) => {
     expect(as(kind, side)).toMatchObject({ title, needsYou, path });
   });
@@ -43,6 +44,7 @@ describe("banner copy", () => {
   it("shows nothing for steps that aren't for that side, or that it doesn't know", () => {
     for (const [kind, side] of [
       ["ACCEPTED", "HANDYMAN"],
+      ["JOB_OPEN", "CUSTOMER"],
       ["QUOTE_SENT", "HANDYMAN"],
       ["DONE", "HANDYMAN"],
       ["STARTED", "CUSTOMER"],

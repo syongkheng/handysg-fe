@@ -72,7 +72,7 @@ export default function WorkScreen() {
   const [seen, setSeen] = useState(at);
   if (at !== seen) {
     setSeen(at);
-    if (asked === "mine" || asked === "offers") setView(asked);
+    if (asked === "mine" || asked === "offers" || asked === "available") setView(asked);
   }
   const frame = (content: ReactNode) => (
     <Screen edges={["top", "left", "right"]}>

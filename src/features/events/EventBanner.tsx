@@ -23,7 +23,7 @@ import {
   initialBanners,
   type Banner,
 } from "./bannerQueue";
-import { LICENCE_PATH, offersParams } from "@/features/notify/wording";
+import { LICENCE_PATH, workParams } from "@/features/notify/wording";
 import { useEventSignals } from "./EventsContext";
 import { isLicenceSignal } from "./eventStream";
 
@@ -224,7 +224,7 @@ function SignedInBanner() {
           onPress={() => {
             dispatch({ type: "dismiss", now: Date.now() });
             if (view.content.path === LICENCE_PATH) router.push(LICENCE_PATH);
-            else if (view.content.path === "/work") router.push({ pathname: "/work", params: offersParams() });
+            else if (view.content.path === "/work") router.push({ pathname: "/work", params: workParams(view.kind) });
             else if (view.content.path === OFFER_CHAT_PATH) router.push({ pathname: OFFER_CHAT_PATH, params: { id: view.jobId, offerId: view.content.params?.offerId ?? "" } });
             else router.push({ pathname: view.content.path, params: { id: view.jobId, ...view.content.params } });
           }}

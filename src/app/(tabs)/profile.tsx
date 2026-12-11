@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
 import { AppText, Button, Screen } from "@/components";
 import { useAddresses } from "@/features/address/useAddresses";
+import { useFavourites } from "@/features/favourites/useFavourites";
 import { GuestTab } from "@/features/auth/GuestTab";
 import { handymanAccess } from "@/features/handyman/access";
 import { HandymanProfileRows } from "@/features/handyman/HandymanProfileRows";
@@ -45,6 +46,9 @@ export default function ProfileScreen() {
   const { signOut } = useSessionActions();
   const addresses = useAddresses();
   const addressCount = addresses.status === "done" ? (addresses.addresses.length === 0 ? t("settings.noneYet") : t("settings.addressesSaved", { count: addresses.addresses.length })) : undefined;
+  // Favourites exist only when the server has them on (a 404, an error or an older server means no row).
+  const favourites = useFavourites({ quiet: true });
+  const favouritesOn = favourites.status === "done" && favourites.items !== null;
   const applications = useHandymanApplications();
   const access = applications.status === "done" ? handymanAccess(applications.applications) : "none";
   if (session.status === "guest") {
@@ -69,6 +73,11 @@ export default function ProfileScreen() {
       <SettingsGroup title={t("settings.addresses")}>
         <LinkRow label={t("settings.yourAddresses")} value={addressCount} href="/addresses" />
       </SettingsGroup>
+      {favouritesOn ? (
+        <SettingsGroup title={t("favs.title")}>
+          <LinkRow label={t("favs.rowLabel")} href="/favourites" />
+        </SettingsGroup>
+      ) : null}
       <SettingsGroup title={t("settings.security")}>
         <LinkRow label={t("settings.changePassword")} href="/account/password" />
       </SettingsGroup>
