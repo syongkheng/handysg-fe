@@ -48,6 +48,7 @@ export default function BookScreen() {
         <BookFlow trade={trade} userId={session.user.publicId} againId={again} />
       ) : (
         <Screen keyboardInsets header={<AppBar title={trade ? t("book.requestTitle", { trade: trade.withArticle }) : t("book.bookJob")} action="close" fallbackHref="/" />} gap={space[6]}>
+          {/* i18n-ok */}
           <SignedInOnly reason={trade ? `book ${ENGLISH_ARTICLE[trade.id]}` : "book a job"}>
             <Notice title={t("book.noServiceTitle")}>{t("book.noServiceBody")}</Notice>
           </SignedInOnly>

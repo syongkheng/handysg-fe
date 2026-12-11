@@ -98,6 +98,7 @@ export default function ForgotPasswordNewScreen() {
       </StepHeader>
 
       <NewPasswordFields
+        // i18n-ok
         label="New password"
         password={password}
         confirm={confirm}

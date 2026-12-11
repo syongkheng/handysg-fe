@@ -28,7 +28,7 @@ export function HandymanProfileRows() {
   const state = useHandymanApplications();
   if (session.status === "signedIn" && session.user.type !== "CUSTOMER") return null;
 
-  const open = () => requireAuth("apply to be a handyman", () => router.push("/handyman"));
+  const open = () => requireAuth("apply to be a handyman", () => router.push("/handyman")); // i18n-ok
   const applications = state.status === "done" ? state.applications : [];
   // One entry per licence: a renewal row never turns an approved trade into a pending one.
   const inOrder = TRADES.flatMap((trade) => licenceRows(applications).filter((a) => a.trade === trade.id).map((a) => ({ trade, status: a.status })));

@@ -37,7 +37,7 @@ export function RegisterDraftProvider({ children }: { children: ReactNode }) {
 
 export function useRegisterDraft(): DraftContext {
   const ctx = useContext(Ctx);
-  if (!ctx) throw new Error("useRegisterDraft must be used inside the (auth) layout");
+  if (!ctx) throw new Error("useRegisterDraft must be used inside the (auth) layout"); // i18n-ok
   return ctx;
 }
 
@@ -45,7 +45,7 @@ export function useRegisterDraft(): DraftContext {
  * Sign-up steps, for the progress bar in the App bar. The account is created at "Email", the
  * code proves the email, and the address is saved last, once the user is signed in.
  */
-export const REGISTER_STEPS = ["Date of birth", "Password", "Email", "Verify email", "Address"] as const;
+export const REGISTER_STEPS = ["Date of birth", "Password", "Email", "Verify email", "Address"] as const; // i18n-ok
 export const registerStep = (name: (typeof REGISTER_STEPS)[number]) => ({
   current: REGISTER_STEPS.indexOf(name) + 1,
   total: REGISTER_STEPS.length,

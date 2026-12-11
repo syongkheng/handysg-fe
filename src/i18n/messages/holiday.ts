@@ -36,7 +36,7 @@ export const holiday = defineMessages({
     "holiday.cny": "Tahun Baru Cina",
     "holiday.cnyLieu": "Tahun Baru Cina (cuti gantian)",
     "holiday.puasa": "Hari Raya Puasa",
-    "holiday.goodFriday": "Good Friday",
+    "holiday.goodFriday": "Jumaat Agung",
     "holiday.labour": "Hari Pekerja",
     "holiday.haji": "Hari Raya Haji",
     "holiday.vesak": "Hari Wesak",

@@ -75,6 +75,7 @@ export default function RegisterEmailStep() {
 
       <TextField
         label={t("auth.email")}
+        // i18n-ok
         placeholder="name@example.com"
         value={email}
         onChangeText={(text) => {

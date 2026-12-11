@@ -1,5 +1,5 @@
 {
-  "note": "Deliberate English exceptions for the raw-English scanner (scripts/scan-english.cjs). A line may also carry an i18n-ok comment. Paths are prefixes relative to the frontend root.",
+  "note": "Deliberate English exceptions for the raw-English scanner (scripts/scan-english.cjs). Prefer a `// i18n-ok` comment on the line (or the line above) for a single literal; list a path here only when the whole file or folder is an exception. Paths are prefixes relative to the frontend root.",
   "paths": [
     "src/app/admin",
     "src/features/admin",
@@ -16,34 +16,14 @@
     "src/features/tracking/mapStyle.ts",
     "src/features/tracking/nativeLocation.web.ts",
     "src/features/tracking/LiveMap.web.tsx",
-    "src/features/help/content.ts",
-    "src/features/jobs/jobFormat.ts",
-    "src/features/jobs/IssueTiles.tsx",
-    "src/features/auth/RegisterDraft.tsx",
-    "src/features/auth/ResetDraft.tsx",
-    "src/features/jobs/MyJobsProvider.tsx",
-    "src/features/work/HandymanJobsProvider.tsx",
-    "src/app/(tabs)/index.tsx",
-    "src/app/book/[trade].tsx",
-    "src/features/account/SignedInOnly.tsx",
-    "src/features/handyman/HandymanProfileRows.tsx",
-    "src/app/(auth)/register/index.tsx",
-    "src/app/(auth)/verify.tsx",
-    "src/app/(auth)/register/email.tsx",
-    "src/app/account/password.tsx",
-    "src/app/(auth)/forgot-password/new.tsx",
     "src/api/admin.ts",
-    "src/app/(tabs)/admin.tsx"
+    "src/app/(tabs)/admin.tsx",
+    "src/auth/loginReasons.ts",
+    "src/config/env.ts"
   ],
   "reasonWhy": {
-    "src/app/(tabs)/index.tsx": "login reason keys (auth/loginReasons.ts), translated at display",
-    "src/app/book/[trade].tsx": "login reason keys and article ids",
-    "src/features/account/SignedInOnly.tsx": "login reason keys",
-    "src/features/handyman/HandymanProfileRows.tsx": "login reason key",
-    "src/app/(auth)/register/index.tsx": "step ids",
-    "src/app/(auth)/verify.tsx": "step ids",
-    "src/app/(auth)/register/email.tsx": "example address placeholder",
-    "src/app/account/password.tsx": "field id mapped to t()",
-    "src/app/(auth)/forgot-password/new.tsx": "field id mapped to t()"
+    "src/features/connectivity/ApiStatusCard.tsx": "developer-only connectivity card",
+    "src/auth/loginReasons.ts": "the allowlist of login reasons, translated at display (reasonText)",
+    "src/config/env.ts": "developer-only configuration errors"
   }
 }

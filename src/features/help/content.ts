@@ -18,7 +18,7 @@ export const IF_WRONG: readonly { readonly title: string; readonly body: string 
 ];
 
 /** English text, kept for tests; the page shows `t("help.noChannel")`. */
-export const NO_CHANNEL = "In-app help: open the job and choose Report a problem.";
+export const NO_CHANNEL = "In-app help: open the job and choose Report a problem."; // i18n-ok
 
 export const FAQ: readonly { readonly title: string; readonly body: string }[] = [
   { get title() { return t("help.q1.t"); }, get body() { return t("help.q1.b"); } },

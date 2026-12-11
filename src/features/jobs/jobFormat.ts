@@ -104,7 +104,7 @@ export interface JobProgress {
 export const isFinished = (status: JobStatus): boolean => status === "COMPLETED" || status === "CANCELLED";
 
 /** The job timeline's steps, and how far a job has got (index of the current step). */
-export const JOB_STEPS = ["Posted", "Accepted", "Quote approved", "Done"] as const;
+export const JOB_STEPS = ["Posted", "Accepted", "Quote approved", "Done"] as const; // i18n-ok
 /** The same steps in the language in use (JOB_STEPS stays English, as the source of truth). */
 export const jobSteps = (): readonly string[] => [t("job.step.posted"), t("job.step.accepted"), t("job.step.quoteApproved"), t("job.step.done")];
 export function jobStepIndex(job: Pick<JobProgress, "status" | "approvedQuote" | "handyman" | "acceptedAt">): number {

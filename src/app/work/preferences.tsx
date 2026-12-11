@@ -37,7 +37,7 @@ type Choice = Pick<HandymanPreferences, "onStandby" | "districts">;
 const same = (a: Choice, b: Choice) => a.onStandby === b.onStandby && a.districts.join() === b.districts.join();
 
 function Preferences() {
-  const { t, tn } = useT();
+  const { t } = useT();
   const { getAccessToken } = useSessionActions();
   const [saved, setSaved] = useState<HandymanPreferences>();
   /** What's been changed and not saved yet. */
