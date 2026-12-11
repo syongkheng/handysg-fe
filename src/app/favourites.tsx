@@ -76,6 +76,9 @@ function Favourites() {
           {t("favs.intro2")}
         </AppText>
       </View>
+      {list.refreshError ? (
+        <Notice title={t("favs.cantLoad")}>{list.refreshError}</Notice>
+      ) : null}
       {error ? <Notice title={t("favs.cantRemove")}>{error}</Notice> : null}
       <View style={{ gap: space[3] }}>
         {items.map((f) => (
@@ -83,6 +86,8 @@ function Favourites() {
             key={f.id}
             favourite={f}
             busy={removing === f.id}
+            // One removal at a time: while one is on its way every row waits, so the list can't change under a second tap.
+            locked={removing !== undefined}
             onBook={(trade) => router.push({ pathname: "/book/[trade]", params: { trade: trade.toLowerCase(), favourite: f.id } })}
             onRemove={() => void remove(f.id)}
           />

@@ -298,8 +298,8 @@ function BookFlow({ trade, userId, againId, favouriteId, fromId }: { trade: Trad
         setWhen({ ...whenValue, timeSlot: undefined });
         goTo("when");
         setTried(true);
-      } else if (preferred && e instanceof ApiError && (e.httpStatus === 404 || e.code === "trade_mismatch")) {
-        // The favourite is gone or doesn't do this trade: nothing was booked. Drop the chip, say nothing about why, and let them go on.
+      } else if (preferred && e instanceof ApiError && (e.code === "trade_mismatch" || (e.httpStatus === 404 && (await favouriteGone(preferred.id, trade.id))))) {
+        // The favourite doesn't do this trade or is gone (a 404 is checked against the list first: it may be about something else, such as the address). Nothing was booked: drop the chip, say nothing about why, and let them go on.
         setPreferred(undefined);
         setPreferredGone({ name: preferred.username });
       } else {
@@ -307,6 +307,17 @@ function BookFlow({ trade, userId, againId, favouriteId, fromId }: { trade: Trad
       }
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** After a 404 on posting: is the favourite really gone (or off, or another trade)? A failed check says not gone, so the real error shows. */
+  async function favouriteGone(id: string, tradeId: Trade["id"]): Promise<boolean> {
+    try {
+      const list = await favouritesApi.list(getAccessToken());
+      const found = list?.find((f) => f.id === id);
+      return !found || !found.trades.includes(tradeId);
+    } catch {
+      return false;
     }
   }
 

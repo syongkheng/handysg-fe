@@ -31,7 +31,7 @@ export const favs = defineMessages({
     "favs.chipRemoveA11y": "Remove {name} from this booking",
     "favs.chipNote": "We’ll try to let {name} know about your job. It stays open to other handymen too.",
     "favs.gone": "{name} isn’t available for this booking right now. You can carry on as usual.",
-    "favs.goneNoName": "Your favourite handyman isn’t available for this booking right now. You can carry on as usual.",
+    "favs.goneNoName": "We could not add your favourite handyman to this booking. You can still post it as normal.",
   },
   zh: {
     "favs.title": "收藏",
@@ -62,7 +62,7 @@ export const favs = defineMessages({
     "favs.chipRemoveA11y": "从本次预约中移除{name}",
     "favs.chipNote": "我们会尽量把您的工单告知{name}。工单仍对其他师傅开放。",
     "favs.gone": "{name}暂时无法接受本次预约。您可以照常继续。",
-    "favs.goneNoName": "您收藏的师傅暂时无法接受本次预约。您可以照常继续。",
+    "favs.goneNoName": "我们无法将您收藏的师傅加入本次预约。您仍可照常提交。",
   },
   ms: {
     "favs.title": "Kegemaran",
@@ -93,7 +93,7 @@ export const favs = defineMessages({
     "favs.chipRemoveA11y": "Buang {name} daripada tempahan ini",
     "favs.chipNote": "Kami akan cuba memberitahu {name} tentang kerja anda. Kerja ini masih terbuka kepada tukang lain.",
     "favs.gone": "{name} tidak tersedia untuk tempahan ini buat masa ini. Anda boleh teruskan seperti biasa.",
-    "favs.goneNoName": "Tukang kegemaran anda tidak tersedia untuk tempahan ini buat masa ini. Anda boleh teruskan seperti biasa.",
+    "favs.goneNoName": "Kami tidak dapat menambah tukang kegemaran anda ke tempahan ini. Anda masih boleh menghantarnya seperti biasa.",
   },
   ta: {
     "favs.title": "பிடித்தவை",
@@ -124,6 +124,6 @@ export const favs = defineMessages({
     "favs.chipRemoveA11y": "இந்த முன்பதிவிலிருந்து {name} ஐ நீக்கு",
     "favs.chipNote": "உங்கள் வேலையைப் பற்றி {name} க்குத் தெரிவிக்க முயல்வோம். அது மற்ற பணியாளர்களுக்கும் திறந்தே இருக்கும்.",
     "favs.gone": "இந்த முன்பதிவுக்கு {name} இப்போது கிடைக்கவில்லை. வழக்கம்போல் தொடரலாம்.",
-    "favs.goneNoName": "உங்கள் பிடித்த பணியாளர் இந்த முன்பதிவுக்கு இப்போது கிடைக்கவில்லை. வழக்கம்போல் தொடரலாம்.",
+    "favs.goneNoName": "உங்கள் பிடித்த பணியாளரை இந்த முன்பதிவில் சேர்க்க முடியவில்லை. நீங்கள் வழக்கம்போல் அதைச் சமர்ப்பிக்கலாம்.",
   },
 });

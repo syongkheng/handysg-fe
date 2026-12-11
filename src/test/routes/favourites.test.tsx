@@ -1,11 +1,13 @@
 // Route tests live outside src/app/: Expo Router would treat any file there as a screen.
 // Favourite handymen (flag `job.favourites_enabled`): the completed job's actions, booking again, the list, Profile's row.
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { router } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { ApiError } from "@/api/ApiError";
 import { authApi, type SavedAddress } from "@/api/auth";
 import { favouritesApi, type Favourite } from "@/api/favourites";
 import { jobsApi, type JobOptions } from "@/api/jobs";
+import { forgetFavourites } from "@/features/favourites/useFavourites";
 import { tokenStore } from "@/auth/tokenStore";
 import { resetLanguage, setLanguage } from "@/i18n";
 import { favs } from "@/i18n/messages/favs";
@@ -50,6 +52,7 @@ const openJob = async (job = completed()) => {
 const tap = async (name: string | RegExp) => fireEvent.press(screen.getByRole("button", { name }));
 
 beforeEach(async () => {
+  forgetFavourites();
   jest.clearAllMocks();
   Object.values(auth).forEach((f) => f.mockReset());
   [jobs, api].forEach((m) => Object.values(m).forEach((f) => (f as jest.Mock).mockReset()));
@@ -192,7 +195,7 @@ describe("booking again with a favourite", () => {
   ])("drops the chip and says nothing about why when the favourite %s", async (_why, list, name) => {
     api.list.mockResolvedValue(list);
     await book("/book/plumber?favourite=Fv000001");
-    expect(await screen.findByText(name ? "sam_the_plumber isn’t available for this booking right now. You can carry on as usual." : "Your favourite handyman isn’t available for this booking right now. You can carry on as usual.")).toBeOnTheScreen();
+    expect(await screen.findByText(name ? "sam_the_plumber isn’t available for this booking right now. You can carry on as usual." : "We could not add your favourite handyman to this booking. You can still post it as normal.")).toBeOnTheScreen();
     expect(screen.queryByText("With sam_the_plumber")).toBeNull();
     expect(screen.getByLabelText("Describe the problem")).toBeOnTheScreen();
   });
@@ -200,7 +203,7 @@ describe("booking again with a favourite", () => {
   it("flag off (list answers null): drops the chip the same way", async () => {
     api.list.mockResolvedValue(null);
     await book("/book/plumber?favourite=Fv000001");
-    expect(await screen.findByText(/isn’t available for this booking right now/)).toBeOnTheScreen();
+    expect(await screen.findByText(/We could not add your favourite/)).toBeOnTheScreen();
   });
 
   it("a 404 or trade_mismatch when posting drops the chip, books nothing and lets them try again", async () => {
@@ -222,6 +225,42 @@ describe("booking again with a favourite", () => {
     await tap(/^Find a plumber/);
     await waitFor(() => expect(jobs.post).toHaveBeenCalledTimes(2));
     expect(jobs.post.mock.calls[1][0]).not.toHaveProperty("preferredHandymanId");
+  });
+
+  it("a 404 on posting that is about something else (the favourite is still there) shows the real error and keeps the chip", async () => {
+    jobs.post.mockRejectedValueOnce(new ApiError(404, "not_found", "Address not found"));
+    await book("/book/plumber?favourite=Fv000001");
+    await screen.findByText("With sam_the_plumber");
+    await fireEvent.changeText(screen.getByLabelText("Describe the problem"), "A new leak in the bathroom.");
+    await tap("Continue");
+    await screen.findByRole("header", { name: "When do you need a plumber?" });
+    await fireEvent.press(await screen.findByRole("radio", { name: "9am – 12pm" }));
+    await tap("Continue");
+    await screen.findByRole("header", { name: "Where?" });
+    await tap("Continue");
+    await screen.findByRole("header", { name: /^Check/ });
+    await tap(/^Find a plumber/);
+    expect(await screen.findByText("Address not found")).toBeOnTheScreen();
+    expect(screen.getByText("With sam_the_plumber")).toBeOnTheScreen();
+    expect(screen.queryByText(/We could not add your favourite/)).toBeNull();
+  });
+
+  it("a 404 on posting when the list no longer has the favourite drops the chip", async () => {
+    jobs.post.mockRejectedValueOnce(new ApiError(404, "not_found", "Favourite not found"));
+    await book("/book/plumber?favourite=Fv000001");
+    await screen.findByText("With sam_the_plumber");
+    api.list.mockResolvedValue([]);
+    await fireEvent.changeText(screen.getByLabelText("Describe the problem"), "A new leak in the bathroom.");
+    await tap("Continue");
+    await screen.findByRole("header", { name: "When do you need a plumber?" });
+    await fireEvent.press(await screen.findByRole("radio", { name: "9am – 12pm" }));
+    await tap("Continue");
+    await screen.findByRole("header", { name: "Where?" });
+    await tap("Continue");
+    await screen.findByRole("header", { name: /^Check/ });
+    await tap(/^Find a plumber/);
+    expect(await screen.findByText(/isn’t available for this booking right now/)).toBeOnTheScreen();
+    expect(screen.queryByText("With sam_the_plumber")).toBeNull();
   });
 
   it("with no favourite param nothing about favourites is asked or shown", async () => {
@@ -281,6 +320,25 @@ describe("Favourites page", () => {
     expect(await screen.findByText("sam_the_plumber")).toBeOnTheScreen();
   });
 
+  it("keeps the loaded list and shows a small notice when a later reload fails", async () => {
+    await renderRouter(appRoutes, { initialUrl: "/favourites" });
+    await screen.findByText("sam_the_plumber");
+    api.list.mockRejectedValue(new ApiError(500, "server_error", "Something went wrong"));
+    await act(async () => router.push("/language"));
+    await act(async () => router.back());
+    expect(await screen.findByText("Couldn’t load your favourites")).toBeOnTheScreen();
+    expect(screen.getByText("sam_the_plumber")).toBeOnTheScreen();
+  });
+
+  it("while one removal is on its way the other rows wait", async () => {
+    api.list.mockResolvedValue([SAM, { ...SAM, id: "Fv000002", username: "newbie" }]);
+    api.remove.mockReturnValue(new Promise(() => {}));
+    await renderRouter(appRoutes, { initialUrl: "/favourites" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Remove sam_the_plumber from favourites" }));
+    expect(screen.getByRole("button", { name: "Remove newbie from favourites" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Book again with newbie: Plumber" })).toBeDisabled();
+  });
+
   it("says it isn't available when the server has favourites off", async () => {
     api.list.mockResolvedValue(null);
     await renderRouter(appRoutes, { initialUrl: "/favourites" });
@@ -301,6 +359,16 @@ describe("Profile's Favourites row", () => {
     await renderRouter(appRoutes, { initialUrl: "/profile" });
     await fireEvent.press(await screen.findByRole("link", { name: "Your favourite handymen" }));
     expect(screen).toHavePathname("/favourites");
+  });
+
+  it("keeps the row when a later focus fails to load, and has it at once when favourites are opened", async () => {
+    await renderRouter(appRoutes, { initialUrl: "/profile" });
+    await screen.findByRole("link", { name: "Your favourite handymen" });
+    api.list.mockRejectedValue(new ApiError(500, "server_error", "Something went wrong"));
+    await act(async () => router.push("/language"));
+    await act(async () => router.back());
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("link", { name: "Your favourite handymen" })).toBeOnTheScreen();
   });
 
   it.each([

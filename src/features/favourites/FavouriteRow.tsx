@@ -10,7 +10,7 @@ import { favouriteRating, favouriteTrades } from "./favouriteText";
  * One saved handyman: username, trade(s), rating (average and count only, "New" with none), a "Book again" button per trade
  * and a quiet "Remove". No full name, licence number or history: the server doesn't send them.
  */
-export function FavouriteRow({ favourite: f, busy, onBook, onRemove }: { favourite: Favourite; busy: boolean; onBook: (trade: Favourite["trades"][number]) => void; onRemove: () => void }) {
+export function FavouriteRow({ favourite: f, busy, locked = false, onBook, onRemove }: { favourite: Favourite; busy: boolean; locked?: boolean; onBook: (trade: Favourite["trades"][number]) => void; onRemove: () => void }) {
   const { t } = useT();
   return (
     <Card>
@@ -32,10 +32,10 @@ export function FavouriteRow({ favourite: f, busy, onBook, onRemove }: { favouri
             variant="secondary"
             height="compact"
             onPress={() => onBook(trade)}
-            disabled={busy}
+            disabled={busy || locked}
           />
         ))}
-        <Button label={t("favs.remove")} accessibilityLabel={t("favs.removeA11y", { name: f.username })} variant="secondary" height="compact" onPress={onRemove} disabled={busy} loading={busy} />
+        <Button label={t("favs.remove")} accessibilityLabel={t("favs.removeA11y", { name: f.username })} variant="secondary" height="compact" onPress={onRemove} disabled={busy || locked} loading={busy} />
       </View>
     </Card>
   );
