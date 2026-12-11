@@ -5,7 +5,8 @@ import { useSessionActions } from "@/auth/SessionProvider";
 import { AppText, Button, Card, SkeletonCard, StatusPill } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
-import { tradeName } from "@/features/jobs/jobFormat.en";
+import { tradeName } from "@/features/jobs/jobFormat";
+import { useT } from "@/i18n";
 import { ratingText } from "@/features/jobs/RatingLine";
 import { useLiveData } from "@/features/jobs/useLiveData";
 import { space } from "@/theme";
@@ -36,6 +37,7 @@ function LicenceLine({ licence }: { licence: HandymanSummary["licences"][number]
  */
 export function HandymanStatsCard() {
   const { getAccessToken } = useSessionActions();
+  const { t } = useT();
   const load = useCallback((signal: AbortSignal) => handymanApi.summary(getAccessToken(), signal), [getAccessToken]);
   const { state, reload } = useLiveData(load, undefined, { signals: "any" });
 
@@ -45,8 +47,8 @@ export function HandymanStatsCard() {
     if ((state.error as { httpStatus?: number } | undefined)?.httpStatus === 403) return null;
     return (
       <Card>
-        <Notice title="Couldn’t load your stats">{authErrorMessage(state.error)}</Notice>
-        <Button label="Try again" variant="secondary" onPress={reload} />
+        <Notice title={t("handyman.stats.cantLoad")}>{authErrorMessage(state.error)}</Notice>
+        <Button label={t("common.tryAgain")} variant="secondary" onPress={reload} />
       </Card>
     );
   }
@@ -54,21 +56,21 @@ export function HandymanStatsCard() {
   return (
     <Card>
       <AppText variant="md" weight={600} accessibilityRole="header">
-        Your stats
+        {t("handyman.stats.title")}
       </AppText>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: space[3] }}>
-        <AppText tone="textMuted">Jobs completed</AppText>
+        <AppText tone="textMuted">{t("handyman.stats.jobs")}</AppText>
         <AppText variant="lg" weight={700}>
           {jobsCompleted}
         </AppText>
       </View>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space[3] }}>
-        <AppText tone="textMuted">Your rating</AppText>
+        <AppText tone="textMuted">{t("handyman.stats.rating")}</AppText>
         <AppText weight={600}>{ratingText(rating)}</AppText>
       </View>
       {licences.length === 0 ? (
         <AppText variant="sm" tone="textMuted">
-          No licences yet.
+          {t("handyman.stats.none")}
         </AppText>
       ) : (
         licences.map((l) => <LicenceLine key={l.trade} licence={l} />)

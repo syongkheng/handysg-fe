@@ -12,13 +12,25 @@ const FILE_TYPES = [...PHOTO_TYPES, "application/pdf"];
 const TYPE_BY_EXTENSION: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", pdf: "application/pdf" };
 
 export const FILE_MESSAGES = {
-  missing: "Add a photo or file of your licence.",
-  type: "Choose a JPG, PNG or PDF file.",
-  photoType: "That photo couldn’t be turned into a JPG or PNG. Choose another photo, or a file.",
-  tooBig: "Choose a file of 10 MB or smaller.",
-  empty: "That file is empty. Choose another one.",
-  unreadable: "Couldn’t open that. Try again, or choose another one.",
-} as const;
+  get missing() {
+    return t("handyman.file.missing");
+  },
+  get type() {
+    return t("handyman.file.type");
+  },
+  get photoType() {
+    return t("handyman.file.photoType");
+  },
+  get tooBig() {
+    return t("handyman.file.tooBig");
+  },
+  get empty() {
+    return t("handyman.file.empty");
+  },
+  get unreadable() {
+    return t("handyman.file.unreadable");
+  },
+};
 
 /** A licence file that has been picked and is ready to send. */
 export interface LicenceFile {

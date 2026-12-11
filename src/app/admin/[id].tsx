@@ -8,7 +8,7 @@ import { ReviewActions } from "@/features/admin/ReviewActions";
 import { Suspension } from "@/features/admin/Suspension";
 import { useAdminApplication } from "@/features/admin/useAdminApplication";
 import { Notice } from "@/features/auth/Notice";
-import { APPLICATION_STATUS } from "@/features/handyman/applicationStatus";
+import { applicationStatusEn } from "@/features/handyman/applicationStatus";
 import { Detail } from "@/features/handyman/Detail";
 import { formatDate, formatPostedAt, tradeName } from "@/features/jobs/jobFormat.en";
 import { space } from "@/theme";
@@ -49,7 +49,7 @@ function Application({ id, revealEnd }: { id: string; revealEnd: () => void }) {
   }
 
   const a = loaded.application;
-  const status = APPLICATION_STATUS[a.status];
+  const status = applicationStatusEn(a.status);
   return (
     <>
       {failure ? (

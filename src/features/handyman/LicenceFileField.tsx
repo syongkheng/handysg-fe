@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { AppText, Button, TextLink } from "@/components";
+import { useT } from "@/i18n";
 import { radius, space, useTheme } from "@/theme";
 import { formatFileSize, pickLicenceDocument, pickLicencePhoto, type LicenceFile, type PickResult } from "./licenceFile";
 
@@ -23,6 +24,7 @@ export function LicenceFileField({
   disabled?: boolean;
 }) {
   const { color } = useTheme();
+  const { t } = useT();
   const [picking, setPicking] = useState(false);
 
   async function pick(from: () => Promise<PickResult>) {
@@ -39,7 +41,7 @@ export function LicenceFileField({
   return (
     <View style={{ gap: space[1] }}>
       <AppText variant="sm" weight={600}>
-        Licence document
+        {t("handyman.file.title")}
       </AppText>
       {file ? (
         <View
@@ -63,20 +65,20 @@ export function LicenceFileField({
               {formatFileSize(file.size)}
             </AppText>
           </View>
-          <TextLink label="Remove" accessibilityLabel="Remove licence file" disabled={disabled} onPress={() => onChange(undefined)} />
+          <TextLink label={t("handyman.file.remove")} accessibilityLabel={t("handyman.file.removeFile")} disabled={disabled} onPress={() => onChange(undefined)} />
         </View>
       ) : (
         <View style={{ flexDirection: "row", gap: space[3] }}>
           <View style={{ flex: 1 }}>
-            <Button label="Choose photo" variant="secondary" height="compact" disabled={disabled || picking} onPress={() => void pick(pickLicencePhoto)} />
+            <Button label={t("handyman.file.choosePhoto")} variant="secondary" height="compact" disabled={disabled || picking} onPress={() => void pick(pickLicencePhoto)} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button label="Choose file" variant="secondary" height="compact" disabled={disabled || picking} onPress={() => void pick(pickLicenceDocument)} />
+            <Button label={t("handyman.file.chooseFile")} variant="secondary" height="compact" disabled={disabled || picking} onPress={() => void pick(pickLicenceDocument)} />
           </View>
         </View>
       )}
       <AppText variant="xs" tone={error ? "danger" : "textMuted"} accessibilityLiveRegion={error ? "polite" : "none"}>
-        {error ?? "One JPG, PNG or PDF, up to 10 MB."}
+        {error ?? t("handyman.file.hint")}
       </AppText>
     </View>
   );

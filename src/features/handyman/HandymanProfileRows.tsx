@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useSession } from "@/auth/SessionProvider";
 import { useRequireAuth } from "@/auth/useRequireAuth";
-import { TRADES } from "@/features/home/trades.en";
+import { TRADES } from "@/features/home/trades";
+import { useT } from "@/i18n";
 import { LinkRow } from "@/features/settings/LinkRow";
 import { SettingsGroup } from "@/features/settings/SettingsGroup";
 import { space } from "@/theme";
@@ -22,6 +23,7 @@ import { useHandymanApplications } from "./useHandymanApplications";
 export function HandymanProfileRows() {
   const session = useSession();
   const router = useRouter();
+  const { t } = useT();
   const requireAuth = useRequireAuth();
   const state = useHandymanApplications();
   if (session.status === "signedIn" && session.user.type !== "CUSTOMER") return null;
@@ -39,14 +41,14 @@ export function HandymanProfileRows() {
   if (suspended) {
     rows = null;
   } else if (others.length > 0) {
-    rows = others.map(({ trade, status }) => <LinkRow key={trade.id} label={`${trade.name} application`} value={APPLICATION_STATUS[status].label} onPress={open} />);
+    rows = others.map(({ trade, status }) => <LinkRow key={trade.id} label={t("handyman.rows.application", { trade: trade.name })} value={APPLICATION_STATUS[status].label} onPress={open} />);
   } else if (approved.length > 0) {
-    rows = openTrades(applications).length > 0 ? <LinkRow label="Apply for another trade" onPress={open} /> : null;
+    rows = openTrades(applications).length > 0 ? <LinkRow label={t("handyman.rows.another")} onPress={open} /> : null;
   } else if (session.status === "guest" || state.status === "done") {
     // Invite only when we know there's no application: never while loading, or after a failed load.
-    rows = <LinkRow label="Apply to be a handyman" onPress={open} />;
+    rows = <LinkRow label={t("handyman.rows.applyTo")} onPress={open} />;
   } else {
-    rows = <LinkRow label="Handyman application" value={state.status === "error" ? "Couldn’t load" : undefined} onPress={open} />;
+    rows = <LinkRow label={t("handyman.rows.handymanApp")} value={state.status === "error" ? t("handyman.rows.cantLoad") : undefined} onPress={open} />;
   }
 
   return (
@@ -64,7 +66,7 @@ export function HandymanProfileRows() {
           ))}
         </View>
       ) : null}
-      {rows ? <SettingsGroup title="Handyman">{rows}</SettingsGroup> : null}
+      {rows ? <SettingsGroup title={t("handyman.rows.group")}>{rows}</SettingsGroup> : null}
     </>
   );
 }
