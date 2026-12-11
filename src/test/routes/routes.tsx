@@ -28,6 +28,9 @@ import ForgotPasswordScreen from "@/app/(auth)/forgot-password/index";
 import ForgotPasswordCodeScreen from "@/app/(auth)/forgot-password/code";
 import ForgotPasswordNewScreen from "@/app/(auth)/forgot-password/new";
 import ChangePasswordScreen from "@/app/account/password";
+import SignInMethodsScreen from "@/app/account/sign-in-methods";
+import SocialSignUpScreen from "@/app/(auth)/social/signup";
+import SocialLinkScreen from "@/app/(auth)/social/link";
 import ExportScreen from "@/app/account/export";
 import DeleteAccountScreen from "@/app/account/delete";
 import BookScreen from "@/app/book/[trade]";
@@ -70,7 +73,10 @@ export const appRoutes = {
   "(auth)/forgot-password/index": ForgotPasswordScreen,
   "(auth)/forgot-password/code": ForgotPasswordCodeScreen,
   "(auth)/forgot-password/new": ForgotPasswordNewScreen,
+  "(auth)/social/signup": SocialSignUpScreen,
+  "(auth)/social/link": SocialLinkScreen,
   "account/password": ChangePasswordScreen,
+  "account/sign-in-methods": SignInMethodsScreen,
   "account/export": ExportScreen,
   "account/delete": DeleteAccountScreen,
   "book/[trade]": BookScreen,

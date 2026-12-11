@@ -13,6 +13,7 @@ import { AppVersion } from "@/features/settings/AppVersion";
 import { LinkRow } from "@/features/settings/LinkRow";
 import { SettingsGroup } from "@/features/settings/SettingsGroup";
 import { languageRowValue } from "@/features/settings/languages";
+import { anyProvider, useProviders } from "@/features/social/providers";
 import { useT } from "@/i18n";
 import { space } from "@/theme";
 
@@ -48,6 +49,9 @@ export default function ProfileScreen() {
   const addressCount = addresses.status === "done" ? (addresses.addresses.length === 0 ? t("settings.noneYet") : t("settings.addressesSaved", { count: addresses.addresses.length })) : undefined;
   // Favourites exist only when the server has them on (a 404, an error or an older server means no row).
   const favourites = useFavourites({ quiet: true });
+  const providers = useProviders();
+  // Only where there is something to manage: sign-in with Google or Apple is on, or this account has no password.
+  const showSignInMethods = anyProvider(providers) || (session.status === "signedIn" && session.user.hasPassword === false);
   const favouritesOn = favourites.status === "done" && favourites.items !== null;
   const applications = useHandymanApplications();
   const access = applications.status === "done" ? handymanAccess(applications.applications) : "none";
@@ -80,6 +84,7 @@ export default function ProfileScreen() {
       ) : null}
       <SettingsGroup title={t("settings.security")}>
         <LinkRow label={t("settings.changePassword")} href="/account/password" />
+        {showSignInMethods ? <LinkRow label={t("social.methods.bar")} href="/account/sign-in-methods" /> : null}
       </SettingsGroup>
       <SettingsGroup title={t("settings.yourData")}>
         <LinkRow label={t("settings.exportData")} href="/account/export" />

@@ -4,7 +4,8 @@ import { View } from "react-native";
 import { accountApi } from "@/api/account";
 import { ApiError } from "@/api/ApiError";
 import { authApi } from "@/api/auth";
-import { useSessionActions } from "@/auth/SessionProvider";
+import { socialApi, type SocialToken } from "@/api/social";
+import { useSession, useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, Button, Card, Icon, Screen, TextField, TextLink } from "@/components";
 import { LiveJobsWarning } from "@/features/account/LiveJobsWarning";
 import { DangerDialog } from "@/features/account/DangerDialog";
@@ -14,6 +15,8 @@ import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { OtpInput, OTP_LENGTH } from "@/features/auth/OtpInput";
 import { StepHeader } from "@/features/auth/StepHeader";
+import { DeleteProof } from "@/features/social/DeleteProof";
+import { socialErrorMessage } from "@/features/social/socialErrors";
 import { t as tg, useT } from "@/i18n";
 import { size, space, useTheme } from "@/theme";
 
@@ -34,6 +37,9 @@ export default function DeleteAccountScreen() {
   const settings = useSettingsParent();
   const { t } = useT();
   const { getAccessToken, signOut } = useSessionActions();
+  const session = useSession();
+  // No password (Google or Apple only): a fresh sign-in, or just the emailed code, takes the password's place.
+  const noPassword = session.status === "signedIn" && session.user.hasPassword === false;
   const [phase, setPhase] = useState<Phase>("review");
   const [dialog, setDialog] = useState(false);
   const [password, setPassword] = useState("");
@@ -64,6 +70,21 @@ export default function DeleteAccountScreen() {
       setPhase("code");
     } catch (e) {
       setError(e instanceof ApiError && e.code === "incorrect_password" ? t("account.del.wrongPassword") : authErrorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendCodeWithoutPassword(token?: SocialToken) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      const ch = await socialApi.startDeletionSocial(token, getAccessToken());
+      setChallenge({ id: ch.challengeId, sentTo: ch.sentTo });
+      setCooldown(RESEND_COOLDOWN_SECONDS);
+      setPhase("code");
+    } catch (e) {
+      setError(socialErrorMessage(e, token?.provider ?? "google"));
     } finally {
       setBusy(false);
     }
@@ -153,7 +174,9 @@ export default function DeleteAccountScreen() {
           </>
         ) : null}
 
-        {phase === "password" ? (
+        {phase === "password" && noPassword ? <DeleteProof onStart={sendCodeWithoutPassword} busy={busy} error={error} /> : null}
+
+        {phase === "password" && !noPassword ? (
           <>
             <StepHeader icon="lock" title={t("account.del.confirmYou")}>
               {t("account.del.confirmYouBody")}
