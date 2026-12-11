@@ -126,7 +126,7 @@ function DateOfBirthForm() {
  * choice. The server decides; this only warns.
  */
 function ConfirmDate({ iso, onConfirm, onCancel }: { iso: string; onConfirm: () => void; onCancel: () => void }) {
-  const { t, tn } = useT();
+  const { t } = useT();
   const date = formatDateOfBirth(iso);
   const age = ageInYears(iso);
   const common = { visible: true, armDelayMs: CONFIRM_ARM_MS, onConfirm, onCancel };

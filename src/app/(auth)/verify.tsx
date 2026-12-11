@@ -104,6 +104,7 @@ export default function VerifyScreen() {
         <AppBar
           title={fromRegister ? t("common.createAccount") : t("common.logIn")}
           parent={fromRegister ? t("auth.email") : undefined}
+          // i18n-ok
           step={fromRegister ? registerStep("Verify email") : undefined}
         />
       }

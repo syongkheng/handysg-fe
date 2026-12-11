@@ -40,7 +40,7 @@ export function ResetDraftProvider({ children }: { children: ReactNode }) {
 
 export function useResetDraft(): DraftContext {
   const ctx = useContext(Ctx);
-  if (!ctx) throw new Error("useResetDraft must be used inside the (auth) layout");
+  if (!ctx) throw new Error("useResetDraft must be used inside the (auth) layout"); // i18n-ok
   return ctx;
 }
 

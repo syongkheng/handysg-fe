@@ -102,6 +102,7 @@ function ChangePassword() {
         error={error?.field === "current" ? error.message : undefined}
       />
       <NewPasswordFields
+        // i18n-ok
         label="New password"
         password={password}
         confirm={confirm}

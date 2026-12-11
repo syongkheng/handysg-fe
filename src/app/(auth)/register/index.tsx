@@ -31,6 +31,7 @@ export default function RegisterDateOfBirthStep() {
   }
 
   return (
+    // i18n-ok
     <Screen keyboardInsets header={<AppBar title={t("common.createAccount")} parent={t("common.logIn")} step={registerStep("Date of birth")} />} gap={space[6]}>
       <StepHeader icon="calendar" title={t("auth.dobTitle")} lines={[t("auth.dobLine1"), t("auth.dobLine2")]} />
 

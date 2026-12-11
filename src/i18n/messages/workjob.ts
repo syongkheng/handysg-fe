@@ -440,7 +440,7 @@ export const workjob = defineMessages({
     "workjob.left.backToOpen": "Kembali ke kerja terbuka",
     "workjob.left.withdrewTitle": "Anda telah menarik balik tawaran anda",
     "workjob.left.withdrewMsg": "Pelanggan tidak akan melihatnya lagi. Anda tidak boleh menawarkan lagi untuk kerja ini.",
-    "workjob.left.goToWork": "Ke Kerja",
+    "workjob.left.goToWork": "Pergi ke Cari kerja",
     "workjob.left.gaveUpTitle": "Anda telah melepaskan kerja ini",
     "workjob.left.gaveUpMsg": "Kerja ini kembali kepada tukang lain. Terima kasih kerana memaklumkan pelanggan.",
     "workjob.left.closedTitle": "Kerja ditutup",

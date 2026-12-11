@@ -105,6 +105,6 @@ export function MyJobsProvider({ children }: { children: ReactNode }) {
 /** The customer's jobs, from the provider around the tabs. */
 export function useMyJobs(): MyJobs {
   const value = useContext(MyJobsContext);
-  if (!value) throw new Error("useMyJobs must be used inside MyJobsProvider");
+  if (!value) throw new Error("useMyJobs must be used inside MyJobsProvider"); // i18n-ok
   return value;
 }

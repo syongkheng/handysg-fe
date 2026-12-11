@@ -60,6 +60,6 @@ export function HandymanJobsProvider({ access, children }: { access: HandymanAcc
 /** The handyman's jobs, from the provider around the tabs. */
 export function useHandymanJobs(): HandymanJobs {
   const value = useContext(HandymanJobsContext);
-  if (!value) throw new Error("useHandymanJobs must be used inside HandymanJobsProvider");
+  if (!value) throw new Error("useHandymanJobs must be used inside HandymanJobsProvider"); // i18n-ok
   return value;
 }

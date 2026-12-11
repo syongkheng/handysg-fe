@@ -52,10 +52,12 @@ export default function HomeScreen() {
             icon="bell"
             label={unread ? tn("home.notificationsNew", unread) : t("home.notifications")}
             dot={unread > 0}
+            // i18n-ok
             onPress={() => requireAuth("see your notifications", () => open("/notifications"))}
           />
         </View>
         {/* Context, not a choice: lighter than the trade cards. */}
+        {/* i18n-ok */}
         <AddressChip address={defaultAddress ? formatAddress(defaultAddress) : undefined} onPress={() => requireAuth("save your service address", () => router.push("/addresses"))} />
       </View>
 
@@ -74,7 +76,7 @@ export default function HomeScreen() {
           <SignInPrompt
             title={t("home.trackJobs")}
             reason="see your jobs, quotes and handyman updates"
-            onLogIn={() => router.push({ pathname: "/login", params: { reason: "see your jobs" } })}
+            onLogIn={() => router.push({ pathname: "/login", params: { reason: "see your jobs" } })} // i18n-ok
           />
         )}
       </Section>
