@@ -34,7 +34,7 @@ export function MembershipCard({ role }: { role: MemberRole }) {
       onPress={() => router.push({ pathname: "/membership", params: { role: role.toLowerCase() } })}
       style={({ pressed }) => [{ minHeight: size.row, borderRadius: radius.lg, overflow: "hidden", padding: space[4], flexDirection: "row", alignItems: "center", gap: space[4] }, pressScale(pressed)]}
     >
-      <HeroBackdrop accent={accent} glowX="18%" glowY="50%" />
+      <HeroBackdrop accent={accent} glowX="18%" glowY="50%" glow={0.28} />
       <ProgressRing size={72} stroke={6} fraction={pct / 100} accent={accent} percent={pct} label={t("membership.progressA11y", { tier: side.next ? tierName(side.next.tier) : tierName(side.tier) })} valueText={progressText(side)}>
         <TierEmblem tier={side.tier} size={40} />
       </ProgressRing>
@@ -47,7 +47,7 @@ export function MembershipCard({ role }: { role: MemberRole }) {
             {roleLabel(role)}
           </AppText>
         </View>
-        <AppText variant="2xl" weight={700} tone="heroText">
+        <AppText variant="2xl" weight={700} tone="heroText" maxFontSizeMultiplier={1.3} adjustsFontSizeToFit numberOfLines={1}>
           {tierName(side.tier)}
         </AppText>
         <AppText variant="sm" tone="heroTextMuted">

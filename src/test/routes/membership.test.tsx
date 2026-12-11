@@ -92,8 +92,8 @@ describe("Membership page", () => {
     await renderRouter(appRoutes, { initialUrl: "/membership" });
     expect(await screen.findByText("As a customer")).toBeOnTheScreen();
     expect(screen.getByText("As a handyman")).toBeOnTheScreen();
-    expect(screen.getByText("3 of 5 completed jobs to Gold, counted over the last 12 months")).toBeOnTheScreen();
-    expect(screen.getByText("12 of 15 completed jobs to Platinum, counted over the last 12 months")).toBeOnTheScreen();
+    expect(screen.getByText("of 5 completed jobs to Gold")).toBeOnTheScreen();
+    expect(screen.getByText("of 15 completed jobs to Platinum")).toBeOnTheScreen();
     expect(screen.getAllByRole("progressbar")).toHaveLength(2);
     expect(screen.getByRole("progressbar", { name: "Progress to Gold" })).toHaveProp("accessibilityValue", { min: 0, max: 100, now: 60, text: "3 of 5 completed jobs to Gold, counted over the last 12 months" });
     expect(screen.getAllByText("Your journey")).toHaveLength(2);

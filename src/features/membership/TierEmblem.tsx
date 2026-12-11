@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { View } from "react-native";
 import Svg, { Circle, Path, Polygon, Rect } from "react-native-svg";
 import type { Tier } from "@/api/membership";
@@ -20,7 +21,7 @@ export const metalOf = (color: ThemeColors, tier: Tier): string =>
  * Gold a crown, Platinum a gem, Black+ a star burst. Decorative (hidden from screen readers): the name and "Level 3 of 5"
  * next to it carry the meaning. `locked` draws it in the hero track colour, dim, for a level not reached yet.
  */
-export function TierEmblem({ tier, size, locked = false }: { tier: Tier; size: number; locked?: boolean }) {
+export const TierEmblem = memo(function TierEmblem({ tier, size, locked = false }: { tier: Tier; size: number; locked?: boolean }) {
   const { color } = useTheme();
   const metal = metalOf(color, tier);
   const fill = locked ? color.heroTrack : metal;
@@ -65,4 +66,4 @@ export function TierEmblem({ tier, size, locked = false }: { tier: Tier; size: n
     </Svg>
     </View>
   );
-}
+});

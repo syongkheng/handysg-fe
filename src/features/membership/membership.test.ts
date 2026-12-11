@@ -90,7 +90,7 @@ describe("the tier stays private", () => {
 
   it("no job, offer, favourite, handyman or chat code imports membership", () => {
     const root = join(process.cwd(), "src/features");
-    const offenders = ["jobs", "offers", "favourites", "work", "chat", "booking"]
+    const offenders = ["jobs", "offers", "favourites", "work", "chat", "booking", "handyman"]
       .flatMap((d) => read(join(root, d)))
       .filter((f) => /membership/i.test(fs.readFileSync(f, "utf8")));
     expect(offenders).toEqual([]);

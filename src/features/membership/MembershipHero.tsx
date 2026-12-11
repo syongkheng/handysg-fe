@@ -50,13 +50,15 @@ export function MembershipHero({ side }: { side: MembershipSide }) {
           </AppText>
         </View>
       ) : (
-        <AppText variant="lg" weight={600} tone="heroText">
-          {t("membership.topLevel")}
-        </AppText>
+        <>
+          <AppText variant="lg" weight={600} tone="heroText">
+            {t("membership.topLevel")}
+          </AppText>
+          <AppText variant="sm" tone="heroTextMuted" style={{ textAlign: "center" }}>
+            {text}
+          </AppText>
+        </>
       )}
-      <AppText variant="sm" tone="heroTextMuted" style={{ textAlign: "center" }}>
-        {text}
-      </AppText>
       <AppText variant="sm" tone="heroTextMuted" style={{ textAlign: "center" }}>
         {t("membership.since", { date: formatDate(side.since) })}
       </AppText>
