@@ -10,9 +10,10 @@ import { ApplyForm } from "@/features/handyman/ApplyForm";
 import { openTrades } from "@/features/handyman/applyRules";
 import { groupByTrade } from "@/features/handyman/tradeLicences";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
-import { TRADES, type TradeId } from "@/features/home/trades.en";
-import { tradeName } from "@/features/jobs/jobFormat.en";
+import { TRADES, type TradeId } from "@/features/home/trades";
+import { tradeName } from "@/features/jobs/jobFormat";
 import { HeldJobs } from "@/features/work/HeldJobs";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /**
@@ -21,13 +22,14 @@ import { space } from "@/theme";
  */
 export default function HandymanScreen() {
   const session = useSession();
+  const { t } = useT();
   // Keyed by account, so nothing typed or shown carries over to another one.
   if (session.status === "signedIn" && session.user.type === "CUSTOMER") return <CustomerApplications key={session.user.publicId} />;
   return (
-    <Screen keyboardInsets header={<HandymanBar title="Apply to be a handyman" />} gap={space[6]}>
+    <Screen keyboardInsets header={<HandymanBar title={t("handyman.page.applyTo")} />} gap={space[6]}>
       <SignedInOnly reason="apply to be a handyman">
-        <Notice tone="info" title="Customer accounts only">
-          Only customer accounts can apply to be a handyman.
+        <Notice tone="info" title={t("handyman.page.customersOnly")}>
+          {t("handyman.rule.customersOnly")}
         </Notice>
       </SignedInOnly>
     </Screen>
@@ -35,26 +37,29 @@ export default function HandymanScreen() {
 }
 
 function SuspendedNotice({ applications }: { applications: readonly HandymanApplication[] }) {
+  const { t } = useT();
   const suspended = applications.find((a) => a.suspended);
   if (!suspended) return null;
   return (
-    <Notice tone="warning" title="Your handyman access is suspended">
-      {suspended.suspendReason ? <AppText variant="sm">{`Reason from HandySG: “${suspended.suspendReason}”`}</AppText> : null}
-      <AppText variant="sm">You can’t take or work on jobs for now. You can still book help as a customer.</AppText>
+    <Notice tone="warning" title={t("handyman.page.suspended")}>
+      {suspended.suspendReason ? <AppText variant="sm">{t("handyman.page.suspendReason", { reason: suspended.suspendReason })}</AppText> : null}
+      <AppText variant="sm">{t("handyman.page.suspendedBody")}</AppText>
     </Notice>
   );
 }
 
 function HandymanBar({ title }: { title: string }) {
-  return <AppBar title={title} parent="Profile" fallbackHref="/profile" />;
+  const { t } = useT();
+  return <AppBar title={title} parent={t("nav.profile")} fallbackHref="/profile" />;
 }
 
 function CustomerApplications() {
+  const { t } = useT();
   const state = useHandymanApplications();
   const applications = state.status === "done" ? state.applications : undefined;
   // Opened as /handyman?renew=plumber from a licence's page: straight to its renewal form.
   const { renew } = useLocalSearchParams<{ renew?: string }>();
-  const renewTrade = TRADES.find((t) => t.id.toLowerCase() === String(renew ?? "").toLowerCase())?.id;
+  const renewTrade = TRADES.find((tr) => tr.id.toLowerCase() === String(renew ?? "").toLowerCase())?.id;
   /** Set while the form is open; `trade` is the one "Apply again" or "Renew licence" was pressed for. */
   const [form, setForm] = useState<{ trade?: TradeId; renew?: boolean } | undefined>(renewTrade ? { trade: renewTrade, renew: true } : undefined);
   /** The last submission the server refused with a 409. */
@@ -65,7 +70,7 @@ function CustomerApplications() {
   // Not for a renewal, whose 409 has its own words (outside the window, or nothing to renew).
   const held = !conflict?.renew && applications?.some((a) => a.trade === conflict?.trade && (a.status === "PENDING" || a.status === "APPROVED"));
 
-  const barTitle = applications && form ? (form.renew && form.trade ? `Renew your ${tradeName(form.trade).toLowerCase()} licence` : "Apply to be a handyman") : "Handyman applications";
+  const barTitle = applications && form ? (form.renew && form.trade ? t("handyman.renewYour", { trade: tradeName(form.trade).toLowerCase() }) : t("handyman.page.applyTo")) : t("handyman.page.applications");
 
   function openForm(trade?: TradeId, renewing = false) {
     setConflict(undefined);
@@ -77,16 +82,16 @@ function CustomerApplications() {
       {/* Worded once the reloaded answer says whether that trade is in fact held. */}
       {conflict && applications ? (
         held ? (
-          <Notice tone="info" title="You’ve already applied for this trade" />
+          <Notice tone="info" title={t("handyman.page.alreadyApplied")} />
         ) : (
-          <Notice title="Couldn’t send your application">{conflict.message}</Notice>
+          <Notice title={t("handyman.cantSend")}>{conflict.message}</Notice>
         )
       ) : null}
-      {state.status === "loading" ? <AppText tone="textMuted">Loading your applications…</AppText> : null}
+      {state.status === "loading" ? <AppText tone="textMuted">{t("handyman.page.loadingApps")}</AppText> : null}
       {state.status === "error" ? (
         <>
-          <Notice title="Couldn’t load your applications">{state.message}</Notice>
-          <Button label="Try again" variant="secondary" onPress={state.reload} />
+          <Notice title={t("handyman.page.cantLoadApps")}>{state.message}</Notice>
+          <Button label={t("common.tryAgain")} variant="secondary" onPress={state.reload} />
         </>
       ) : null}
       {applications && form ? (
@@ -126,7 +131,7 @@ function CustomerApplications() {
               />
             );
           })}
-          {openTrades(applications).length > 0 ? <Button label="Apply for another trade" onPress={() => openForm()} /> : null}
+          {openTrades(applications).length > 0 ? <Button label={t("handyman.rows.another")} onPress={() => openForm()} /> : null}
         </>
       ) : null}
     </Screen>

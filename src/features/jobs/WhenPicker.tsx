@@ -73,7 +73,7 @@ export function WhenPicker({
         <Frame framed={framed}>
           <View style={{ gap: space[2] }}>
             <AppText variant="xs" overline tone="textMuted">
-              Day
+              {t("book.day")}
             </AppText>
             {/* Framed: the row scrolls right to the card's edges (it isn't cut at the card's padding). */}
             <ScrollView

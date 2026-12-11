@@ -22,24 +22,25 @@ import { QuoteForm } from "@/features/work/QuoteForm";
 import { confirmCopy, nextStep, STEP_LABEL, type ConfirmedAction } from "@/features/work/stepActions";
 import { useRecheckAccess } from "@/features/work/useRecheckAccess";
 import { refreshAvailableCount } from "@/features/work/useAvailableCount";
-import { ENOUGH_OFFERS_TEXT, etaText, offerErrorMessage, WITHDRAW_MESSAGE, WITHDRAW_TITLE } from "@/features/work/offerText";
+import { enoughOffersText, etaText, offerErrorMessage, withdrawMessage, withdrawTitle } from "@/features/work/offerText";
 import { WorkGate } from "@/features/work/WorkGate";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { isFinished } from "@/features/jobs/jobFormat";
 import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
 import { isSharingSupported } from "@/features/tracking/nativeLocation";
 import { TravelSharingNotice } from "@/features/tracking/TravelSharingNotice";
-import { t } from "@/i18n";
+import { useT } from "@/i18n";
 import { useTravelSharing } from "@/features/tracking/useTravelSharing";
 import { useGoBack } from "@/hooks/useGoBack";
 import { space } from "@/theme";
 
 function JobFrame({ children, footer, scrollRef }: { children: ReactNode; footer?: ReactNode; scrollRef?: Ref<ScrollViewInstance> }) {
-  const from = useOpenedFrom("Work", "/work");
+  const { t } = useT();
+  const from = useOpenedFrom(t("nav.work"), "/work");
   return (
     <Screen
       scrollRef={scrollRef}
-      header={<AppBar title="Job" {...from} />}
+      header={<AppBar title={t("workjob.title")} {...from} />}
       gap={space[6]}
       edges={footer ? ["left", "right"] : undefined}
       footer={footer}
@@ -68,29 +69,24 @@ type Busy = "accept" | "pass" | "release" | "offer" | "withdraw" | ConfirmedActi
 /** Questions about the open job or giving up: not a step the job's own actions allow. */
 const isLocalAsk = (c: Busy) => c === "accept" || c === "pass" || c === "release" || c === "offer" || c === "withdraw";
 
-const FAILED: Record<Busy, string> = {
-  accept: "Couldn’t accept the job",
-  pass: "Couldn’t hide the job",
-  release: "Couldn’t give up the job",
-  offer: "Couldn’t send your offer",
-  withdraw: "Couldn’t withdraw your offer",
-  ON_THE_WAY: "Couldn’t tell the customer",
-  ARRIVED: "Couldn’t tell the customer",
-  START: "Couldn’t start the work",
-  DONE: "Couldn’t mark it done",
-  CUSTOMER_NOT_HOME: "Couldn’t close the job",
+const FAILED_KEY: Record<Busy, "workjob.failed.accept" | "workjob.failed.pass" | "workjob.failed.release" | "workjob.failed.offer" | "workjob.failed.withdraw" | "workjob.failed.tell" | "workjob.failed.start" | "workjob.failed.done" | "workjob.failed.close"> = {
+  accept: "workjob.failed.accept",
+  pass: "workjob.failed.pass",
+  release: "workjob.failed.release",
+  offer: "workjob.failed.offer",
+  withdraw: "workjob.failed.withdraw",
+  ON_THE_WAY: "workjob.failed.tell",
+  ARRIVED: "workjob.failed.tell",
+  START: "workjob.failed.start",
+  DONE: "workjob.failed.done",
+  CUSTOMER_NOT_HOME: "workjob.failed.close",
 };
-
-const ETA_OPTIONS = ETA_MINUTES.map((m) => ({ value: m, label: `${m} min` }));
-const CLOSED_OFFER_NOTE: Record<string, string> = {
-  WITHDRAWN: "You withdrew your offer. You can’t offer on this job again.",
-  DECLINED: "The customer declined your offer.",
-  NOT_CHOSEN: "The customer chose another handyman.",
-  CHOSEN: "You were chosen for this job.",
-};
-const OFFER_ETA_OPTIONS = OFFER_ETA_MINUTES.map((m) => ({ value: m, label: etaText(m) }));
 
 function WorkJob({ id }: { id: string }) {
+  const { t } = useT();
+  const ETA_OPTIONS = ETA_MINUTES.map((m) => ({ value: m, label: t("workjob.minutes", { m }) }));
+  const OFFER_ETA_OPTIONS = OFFER_ETA_MINUTES.map((m) => ({ value: m, label: etaText(m) }));
+  const closedOfferNote = { WITHDRAWN: t("workjob.closedOffer.WITHDRAWN"), DECLINED: t("workjob.closedOffer.DECLINED"), NOT_CHOSEN: t("workjob.closedOffer.NOT_CHOSEN"), CHOSEN: t("workjob.closedOffer.CHOSEN") } as Record<string, string>;
   const { getAccessToken } = useSessionActions();
   /** Someone else got it as we tried, or we gave it up: nothing left to do here. */
   const [left, setLeft] = useState<{ title: string; message: string; back: string; /** I held it, so I can still report it. */ held?: boolean }>();
@@ -132,10 +128,10 @@ function WorkJob({ id }: { id: string }) {
       await send();
     } catch (e) {
       if (e instanceof ApiError && (e.code === "job_taken" || e.code === "job_unavailable")) {
-        setLeft({ title: "This job is no longer open", message: e.message, back: "Back to open jobs" });
+        setLeft({ title: t("workjob.left.noLongerOpen"), message: e.message, back: t("workjob.left.backToOpen") });
         refreshAvailableCount();
       } else {
-        setError({ title: FAILED[action], message: action === "offer" || action === "withdraw" ? offerErrorMessage(e) : authErrorMessage(e) });
+        setError({ title: t(FAILED_KEY[action]), message: action === "offer" || action === "withdraw" ? offerErrorMessage(e) : authErrorMessage(e) });
         if (e instanceof ApiError && (e.httpStatus === 409 || e.httpStatus === 404)) void refresh();
       }
     } finally {
@@ -176,21 +172,21 @@ function WorkJob({ id }: { id: string }) {
     run("withdraw", async () => {
       await handymanJobsApi.withdrawOffer(id, getAccessToken());
       refreshAvailableCount();
-      setLeft({ title: "You withdrew your offer", message: "The customer won’t see it any more. You can’t offer on this job again.", back: "Go to Work" });
+      setLeft({ title: t("workjob.left.withdrewTitle"), message: t("workjob.left.withdrewMsg"), back: t("workjob.left.goToWork") });
     });
 
   const giveUp = (reason: ReleaseReason, note?: string) =>
     run("release", async () => {
       await handymanJobsApi.release(id, reason, note, getAccessToken());
       refreshAvailableCount();
-      setLeft({ title: "You gave up this job", message: "It’s back with other handymen. Thanks for letting the customer know.", back: "Go to Work", held: true });
+      setLeft({ title: t("workjob.left.gaveUpTitle"), message: t("workjob.left.gaveUpMsg"), back: t("workjob.left.goToWork"), held: true });
     });
   const confirmed = (action: ConfirmedAction) =>
     run(action, async () => {
       const token = getAccessToken();
       if (action === "CUSTOMER_NOT_HOME") {
         await handymanJobsApi.release(id, "CUSTOMER_NOT_HOME", undefined, token);
-        setLeft({ title: "Job closed", message: "You closed it because no one was home. The customer is told why.", back: "Go to Work", held: true });
+        setLeft({ title: t("workjob.left.closedTitle"), message: t("workjob.left.closedMsg"), back: t("workjob.left.goToWork"), held: true });
       } else if (action === "ON_THE_WAY") await travel.setOff(async () => apply(await handymanJobsApi.onTheWay(id, eta, getAccessToken())));
       else if (action === "ARRIVED") apply(await handymanJobsApi.arrived(id, token));
       else if (action === "START") apply(await handymanJobsApi.start(id, token));
@@ -212,7 +208,7 @@ function WorkJob({ id }: { id: string }) {
   if (state.status === "loading") {
     return (
       <JobFrame scrollRef={scroll}>
-        <AppText tone="textMuted">Loading the job…</AppText>
+        <AppText tone="textMuted">{t("jobs.loading")}</AppText>
       </JobFrame>
     );
   }
@@ -221,15 +217,15 @@ function WorkJob({ id }: { id: string }) {
     return frame(
       gone ? (
         <>
-          <Notice tone="info" title="Job not available">
-            This job is no longer available to you.
+          <Notice tone="info" title={t("workjob.gone.title")}>
+            {t("workjob.gone.body")}
           </Notice>
-          <Button label="Go to Work" onPress={leave} />
+          <Button label={t("workjob.left.goToWork")} onPress={leave} />
         </>
       ) : (
         <>
-          <Notice title="Couldn’t load the job">{authErrorMessage(state.error)}</Notice>
-          <Button label="Try again" variant="secondary" onPress={reload} />
+          <Notice title={t("jobs.cantLoadJob")}>{authErrorMessage(state.error)}</Notice>
+          <Button label={t("common.tryAgain")} variant="secondary" onPress={reload} />
         </>
       ),
     );
@@ -269,8 +265,8 @@ function WorkJob({ id }: { id: string }) {
       <>
         {stale}
         {formClosed ? (
-          <Notice tone="info" title="The job changed">
-            Your quote form was closed, as this job can’t take a quote now.
+          <Notice tone="info" title={t("panel.time.changedTitle")}>
+            {t("workjob.formClosed")}
           </Notice>
         ) : null}
         {bar || givingUp ? null : failure}
@@ -306,9 +302,9 @@ function WorkJob({ id }: { id: string }) {
           <TimeProposal job={job} side="HANDYMAN" other={t("panel.theCustomer")} onAnswer={(answer, proposalId) => act((token) => handymanJobsApi.answerTime(id, answer, proposalId, token))} />
           <RatingSection who={t("panel.theCustomer")} myRating={job.myRating} canRate={job.actions.includes("RATE")} onRate={(stars) => act((token) => handymanJobsApi.rate(id, stars, token))} />
         </AssignedJob>
-        {!quoting && canQuote && !quoteFirst ? <Button label={job.quote ? "Revise quote" : "Send a quote"} variant="secondary" onPress={startQuote} disabled={!!busy} /> : null}
+        {!quoting && canQuote && !quoteFirst ? <Button label={job.quote ? t("workjob.reviseQuote") : t("workjob.sendAQuote")} variant="secondary" onPress={startQuote} disabled={!!busy} /> : null}
         {!quoting && job.actions.includes("CUSTOMER_NOT_HOME") ? (
-          <Button label="Customer not home" variant="warning" onPress={() => setConfirming("CUSTOMER_NOT_HOME")} disabled={!!busy} loading={busy === "CUSTOMER_NOT_HOME"} />
+          <Button label={t("workjob.notHome")} variant="warning" onPress={() => setConfirming("CUSTOMER_NOT_HOME")} disabled={!!busy} loading={busy === "CUSTOMER_NOT_HOME"} />
         ) : null}
         {givingUp ? failure : null}
         {!quoting && job.actions.includes("RELEASE") ? <GiveUpPanel
@@ -325,7 +321,7 @@ function WorkJob({ id }: { id: string }) {
           title={copy?.title ?? ""}
           message={copy?.message ?? ""}
           confirmLabel={copy?.confirmLabel ?? ""}
-          cancelLabel="Not yet"
+          cancelLabel={t("workjob.notYet")}
           onConfirm={() => asking && void confirmed(asking)}
           onCancel={() => setConfirming(undefined)}
         />
@@ -337,15 +333,15 @@ function WorkJob({ id }: { id: string }) {
         {step === "ON_THE_WAY" ? (
           <View style={{ gap: space[2] }}>
             <AppText variant="xs" tone="textMuted">
-              When will you get there? (optional)
+              {t("workjob.whenGetThere")}
             </AppText>
-            <FilterChips label="Arrival estimate" options={ETA_OPTIONS} value={eta} onChange={(m) => setEta((was) => (was === m ? undefined : m))} disabled={!!busy} />
+            <FilterChips label={t("workjob.arrivalEstimate")} options={ETA_OPTIONS} value={eta} onChange={(m) => setEta((was) => (was === m ? undefined : m))} disabled={!!busy} />
           </View>
         ) : null}
         {step ? (
           <Button label={STEP_LABEL[step]} onPress={() => setConfirming(step)} disabled={!!busy} loading={busy === step} />
         ) : (
-          <Button label="Send quote" onPress={startQuote} disabled={!!busy} />
+          <Button label={t("workjob.sendQuote")} onPress={startQuote} disabled={!!busy} />
         )}
       </BottomBar>
     ) : undefined;
@@ -362,7 +358,7 @@ function WorkJob({ id }: { id: string }) {
   const enough = offers && !offered && job.enoughOffers === true;
   // My offer on this job is already closed (withdrawn, declined, not chosen): no way to offer again.
   const closedOffer = offers && job.offer && job.offer.status !== "ACTIVE" ? job.offer.status : undefined;
-  const closedNote = closedOffer ? CLOSED_OFFER_NOTE[closedOffer] : undefined;
+  const closedNote = closedOffer ? closedOfferNote[closedOffer] : undefined;
   const canOffer = offers && !offered && !enough && !closedOffer;
   const urgent = job.urgency === "URGENT";
   const needsEta = urgent && !offerEta;
@@ -377,21 +373,21 @@ function WorkJob({ id }: { id: string }) {
       {closedNote ? <Notice tone="info">{closedNote}</Notice> : null}
       {offered ? (
         <>
-          <Notice tone="info" title="You offered. Waiting for the customer.">
-            {`${myEta ? `You said you can be there in about ${etaText(myEta)}. ` : ""}The customer chooses from the offers they get. You can send or change your quote under My offers.`}
+          <Notice tone="info" title={t("workjob.offered.title")}>
+            {myEta ? t("workjob.offered.bodyEta", { eta: etaText(myEta) }) : t("workjob.offered.body")}
           </Notice>
-          <Button label="Withdraw offer" variant="warning" onPress={() => setConfirming("withdraw")} disabled={!!busy} loading={busy === "withdraw"} />
+          <Button label={t("workjob.withdrawOffer")} variant="warning" onPress={() => setConfirming("withdraw")} disabled={!!busy} loading={busy === "withdraw"} />
         </>
       ) : null}
-      {!offered && job.actions.includes("PASS") ? <Button label="Not for me" variant="secondary" onPress={() => setConfirming("pass")} disabled={!!busy} loading={busy === "pass"} /> : null}
+      {!offered && job.actions.includes("PASS") ? <Button label={t("workjob.notForMe")} variant="secondary" onPress={() => setConfirming("pass")} disabled={!!busy} loading={busy === "pass"} /> : null}
       <DangerDialog
         visible={confirming === "offer"}
         tone="primary"
         armDelayMs={CONFIRM_ARM_MS}
-        title="Offer to do this job?"
-        message={`${urgent && offerEta ? `You’ll say you can be there in about ${etaText(offerEta)}. ` : ""}The customer sees your username, licence type, rating and jobs done, then chooses. Nothing is locked to you until they choose you. You can withdraw until then, but you can’t offer on this job again.`}
-        confirmLabel="Yes, offer"
-        cancelLabel="Not yet"
+        title={t("workjob.offerDlg.title")}
+        message={urgent && offerEta ? t("workjob.offerDlg.msgEta", { eta: etaText(offerEta) }) : t("workjob.offerDlg.msg")}
+        confirmLabel={t("workjob.offerDlg.yes")}
+        cancelLabel={t("workjob.notYet")}
         onConfirm={() => void offer()}
         onCancel={() => setConfirming(undefined)}
       />
@@ -399,10 +395,10 @@ function WorkJob({ id }: { id: string }) {
         visible={confirming === "withdraw"}
         tone="warning"
         armDelayMs={CONFIRM_ARM_MS}
-        title={WITHDRAW_TITLE}
-        message={WITHDRAW_MESSAGE}
-        confirmLabel="Yes, withdraw"
-        cancelLabel="Keep offer"
+        title={withdrawTitle()}
+        message={withdrawMessage()}
+        confirmLabel={t("workjob.withdrawDlg.yes")}
+        cancelLabel={t("workjob.keepOffer")}
         onConfirm={() => void withdraw()}
         onCancel={() => setConfirming(undefined)}
       />
@@ -410,10 +406,10 @@ function WorkJob({ id }: { id: string }) {
         visible={confirming === "accept"}
         tone="primary"
         armDelayMs={CONFIRM_ARM_MS}
-        title="Accept this job?"
-        message={`The customer will see your name${job.trade === "LOCKSMITH" ? "" : " and licence number"}. The job is locked to you.`}
-        confirmLabel="Yes, accept"
-        cancelLabel="Not yet"
+        title={t("workjob.acceptDlg.title")}
+        message={job.trade === "LOCKSMITH" ? t("workjob.acceptDlg.msgLocksmith") : t("workjob.acceptDlg.msg")}
+        confirmLabel={t("workjob.acceptDlg.yes")}
+        cancelLabel={t("workjob.notYet")}
         onConfirm={() => void accept()}
         onCancel={() => setConfirming(undefined)}
       />
@@ -421,10 +417,10 @@ function WorkJob({ id }: { id: string }) {
         visible={confirming === "pass"}
         tone="warning"
         armDelayMs={CONFIRM_ARM_MS}
-        title="Hide this job?"
-        message="You won’t see it in your open jobs again. Other handymen still can."
-        confirmLabel="Hide job"
-        cancelLabel="Keep it"
+        title={t("workjob.passDlg.title")}
+        message={t("workjob.passDlg.msg")}
+        confirmLabel={t("workjob.passDlg.yes")}
+        cancelLabel={t("workjob.keepIt")}
         onConfirm={() => void pass()}
         onCancel={() => setConfirming(undefined)}
       />
@@ -436,19 +432,19 @@ function WorkJob({ id }: { id: string }) {
           {canOffer && urgent ? (
             <View style={{ gap: space[2] }}>
               <AppText variant="xs" tone="textMuted">
-                When can you get there?
+                {t("workjob.whenCanYou")}
               </AppText>
-              <FilterChips label="Arrival estimate" options={OFFER_ETA_OPTIONS} value={offerEta} onChange={setOfferEta} disabled={!!busy} />
+              <FilterChips label={t("workjob.arrivalEstimate")} options={OFFER_ETA_OPTIONS} value={offerEta} onChange={setOfferEta} disabled={!!busy} />
             </View>
           ) : null}
-          <Button label="Offer to do this job" onPress={() => setConfirming("offer")} disabled={enough || !!busy || needsEta} loading={busy === "offer"} />
+          <Button label={t("workjob.offerToDo")} onPress={() => setConfirming("offer")} disabled={enough || !!busy || needsEta} loading={busy === "offer"} />
           {enough ? (
             <AppText variant="sm" tone="textMuted">
-              {ENOUGH_OFFERS_TEXT}
+              {enoughOffersText()}
             </AppText>
           ) : needsEta ? (
             <AppText variant="sm" tone="textMuted">
-              Choose when you can get there first.
+              {t("workjob.chooseWhenFirst")}
             </AppText>
           ) : null}
         </BottomBar>
@@ -456,7 +452,7 @@ function WorkJob({ id }: { id: string }) {
     ) : job.actions.includes("ACCEPT") ? (
       <BottomBar>
         {failure}
-        <Button label="Accept job" onPress={() => setConfirming("accept")} disabled={!!busy} loading={busy === "accept"} />
+        <Button label={t("workjob.acceptJob")} onPress={() => setConfirming("accept")} disabled={!!busy} loading={busy === "accept"} />
       </BottomBar>
     ) : undefined,
   );

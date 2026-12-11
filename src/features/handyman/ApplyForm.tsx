@@ -7,8 +7,9 @@ import { AppText, Button, TextField, TextLink } from "@/components";
 import { OptionCard } from "@/features/account/OptionCard";
 import { Notice } from "@/features/auth/Notice";
 import { StepHeader } from "@/features/auth/StepHeader";
-import { TRADES, type TradeId } from "@/features/home/trades.en";
-import { tradeName } from "@/features/jobs/jobFormat.en";
+import { TRADES, type TradeId } from "@/features/home/trades";
+import { tradeName } from "@/features/jobs/jobFormat";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 import { applyErrors, checkApplication, closedReason, LICENCE_BY_TRADE, openTrades, renewClosedReason, type ApplyErrors } from "./applyRules";
 import type { LicenceFile } from "./licenceFile";
@@ -48,6 +49,7 @@ export function ApplyForm({
   onConflict: (trade: TradeId, message: string) => void;
 }) {
   const { getAccessToken } = useSessionActions();
+  const { t } = useT();
   const [trade, setTrade] = useState<TradeId | undefined>(initialTrade);
   const [drafts, setDrafts] = useState<Partial<Record<TradeId, Draft>>>({});
   const [errors, setErrors] = useState<ApplyErrors>({});
@@ -57,18 +59,18 @@ export function ApplyForm({
   const licence = trade ? LICENCE_BY_TRADE[trade] : undefined;
   // A refresh can close the picked trade: let go of it, so its card says why instead. Not while
   // sending, when that is probably this very application arriving.
-  const closedFor = (t: TradeId) => (renew ? renewClosedReason(applications, t) : closedReason(applications, t));
+  const closedFor = (id: TradeId) => (renew ? renewClosedReason(applications, id) : closedReason(applications, id));
   if (trade && !busy && closedFor(trade)) {
     setTrade(undefined);
     setErrors({});
   }
   /** Only a rejected or expired application's own number is filled in; a file never is: a new one each time. */
-  const draftOf = (t: TradeId | undefined, from = drafts): Draft =>
-    (t && from[t]) || { licenceNo: applications.find((a) => a.trade === t && (a.status === "REJECTED" || a.status === "EXPIRED"))?.licenceNo ?? "" };
+  const draftOf = (id: TradeId | undefined, from = drafts): Draft =>
+    (id && from[id]) || { licenceNo: applications.find((a) => a.trade === id && (a.status === "REJECTED" || a.status === "EXPIRED"))?.licenceNo ?? "" };
   const renewing = renew && !!initialTrade;
   const lockedReason = renewing ? renewClosedReason(applications, initialTrade) : undefined;
   const { licenceNo, file } = draftOf(trade);
-  const edit = (t: TradeId, changes: Partial<Draft>) => setDrafts((current) => ({ ...current, [t]: { ...draftOf(t, current), ...changes } }));
+  const edit = (id: TradeId, changes: Partial<Draft>) => setDrafts((current) => ({ ...current, [id]: { ...draftOf(id, current), ...changes } }));
 
   function chooseTrade(next: TradeId) {
     setTrade(next);
@@ -98,30 +100,30 @@ export function ApplyForm({
     <>
       {renewing ? (
         <>
-          <StepHeader icon="shield" title={`Renew your ${tradeName(initialTrade).toLowerCase()} licence`}>
-            Give your full name and your renewed licence.
+          <StepHeader icon="shield" title={t("handyman.renewYour", { trade: tradeName(initialTrade).toLowerCase() })}>
+            {t("handyman.renewBody")}
           </StepHeader>
-          <AppText tone="textMuted">Your current licence keeps working until it expires.</AppText>
+          <AppText tone="textMuted">{t("handyman.currentWorks")}</AppText>
           {lockedReason ? <Notice tone="info" title={lockedReason} /> : null}
         </>
       ) : (
-        <StepHeader icon="shield" title="Your trade">
-          Pick the one trade you’re applying for and give your full name. Plumbers and electricians also give their licence.
+        <StepHeader icon="shield" title={t("handyman.yourTrade")}>
+          {t("handyman.yourTradeBody")}
         </StepHeader>
       )}
 
       {renewing ? null : (
         <View style={{ gap: space[2] }}>
-          <View accessibilityRole="radiogroup" accessibilityLabel="Trade" style={{ gap: space[3] }}>
-            {TRADES.map((t) => {
-              const closed = closedReason(applications, t.id);
+          <View accessibilityRole="radiogroup" accessibilityLabel={t("handyman.trade")} style={{ gap: space[3] }}>
+            {TRADES.map((tr) => {
+              const closed = closedReason(applications, tr.id);
               return (
                 <OptionCard
-                  key={t.id}
-                  title={t.name}
-                  hint={closed ?? (LICENCE_BY_TRADE[t.id] === "NONE" ? "No licence needed" : `${LICENCE_BY_TRADE[t.id]} licence needed`)}
-                  selected={trade === t.id}
-                  onPress={() => chooseTrade(t.id)}
+                  key={tr.id}
+                  title={tr.name}
+                  hint={closed ?? (LICENCE_BY_TRADE[tr.id] === "NONE" ? t("handyman.noLicence") : t("handyman.licenceNeeded", { type: LICENCE_BY_TRADE[tr.id] }))}
+                  selected={trade === tr.id}
+                  onPress={() => chooseTrade(tr.id)}
                   disabled={busy || !!closed}
                 />
               );
@@ -137,7 +139,7 @@ export function ApplyForm({
 
       {trade ? (
         <TextField
-          label={licence === "NONE" ? "Full name" : "Full name (as on your licence)"}
+          label={licence === "NONE" ? t("handyman.fullName") : t("handyman.fullNameLicence")}
           value={realName}
           onChangeText={(value) => {
             setRealName(value);
@@ -150,14 +152,14 @@ export function ApplyForm({
           textContentType="name"
           editable={!busy}
           error={errors.realName}
-          helper="HandySG staff who review your application will see it."
+          helper={t("handyman.nameHelper")}
         />
       ) : null}
 
       {trade && licence && licence !== "NONE" ? (
         <>
           <TextField
-            label={`${licence} licence number`}
+            label={t("handyman.licenceNo", { type: licence })}
             value={licenceNo}
             onChangeText={(value) => {
               edit(trade, { licenceNo: value });
@@ -183,17 +185,17 @@ export function ApplyForm({
         </>
       ) : null}
 
-      {errors.form ? <Notice title="Couldn’t send your application">{errors.form}</Notice> : null}
+      {errors.form ? <Notice title={t("handyman.cantSend")}>{errors.form}</Notice> : null}
       {/* Not awaited by the press: the button's loading state covers the request. */}
       <Button
-        label={renewing ? "Submit renewal" : "Submit application"}
+        label={renewing ? t("handyman.submitRenewal") : t("handyman.submitApp")}
         onPress={() => void submit()}
         loading={busy}
         disabled={renewing ? !!lockedReason : openTrades(applications).length === 0}
       />
       {onBack ? (
         <View style={{ alignItems: "center" }}>
-          <TextLink label={renewing ? "Back" : "Back to my applications"} onPress={onBack} disabled={busy} />
+          <TextLink label={renewing ? t("common.back") : t("handyman.backToApps")} onPress={onBack} disabled={busy} />
         </View>
       ) : null}
     </>

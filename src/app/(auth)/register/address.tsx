@@ -13,6 +13,7 @@ import { registerStep } from "@/features/auth/RegisterDraft";
 import { StepHeader } from "@/features/auth/StepHeader";
 import { useCloseAuthFlow } from "@/features/auth/useCloseAuthFlow";
 import { usePostalLookup } from "@/features/auth/usePostalLookup";
+import { t as tg, useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
 
 type Field = "postalCode" | "line1" | "line2" | "floor" | "unit";
@@ -30,6 +31,7 @@ const EMPTY: AddressForm = { postalCode: "", line1: "", line2: "", floor: "", un
  */
 export default function RegisterAddressStep() {
   const { color } = useTheme();
+  const { t } = useT();
   const close = useCloseAuthFlow();
   const { getAccessToken } = useSessionActions();
   const signedIn = useSession().status === "signedIn";
@@ -38,7 +40,7 @@ export default function RegisterAddressStep() {
   // Editing a saved address (from Your addresses): ?id=<public id>. The form is filled in once it loads.
   const editId = params.id;
   const [a, setA] = useState<AddressForm>(EMPTY);
-  const [label, setLabel] = useState("Home");
+  const [label, setLabel] = useState(() => tg("account.form.home"));
   const [loadState, setLoadState] = useState<"ready" | "loading" | "missing" | "error">(editId ? "loading" : "ready");
   const [savedPostal, setSavedPostal] = useState<string>();
   const [savedLabel, setSavedLabel] = useState("");
@@ -115,13 +117,13 @@ export default function RegisterAddressStep() {
     setBusy(true);
     setServerError(undefined);
     try {
-      const name = label.trim() || "Home";
+      const name = label.trim() || t("account.form.home");
       if (editId) await authApi.updateAddress(editId, address, name, getAccessToken());
       else await authApi.addAddress(address, getAccessToken(), name);
       close();
     } catch (e) {
       if (e instanceof ApiError && e.fieldName?.startsWith("address.")) {
-        setServerError({ field: e.fieldName.slice("address.".length) as Field, message: "Check this field." });
+        setServerError({ field: e.fieldName.slice("address.".length) as Field, message: t("account.form.checkField") });
       } else {
         setServerError({ message: authErrorMessage(e) });
       }
@@ -134,7 +136,7 @@ export default function RegisterAddressStep() {
     <Screen keyboardInsets
       header={
         <AppBar
-          title={editId ? "Edit address" : fromRegister ? "Create account" : "Add an address"}
+          title={editId ? t("account.form.edit") : fromRegister ? t("common.createAccount") : t("account.addr.add")}
           action="close"
           onBack={close}
           step={fromRegister ? registerStep("Address") : undefined}
@@ -145,50 +147,50 @@ export default function RegisterAddressStep() {
       {/* Signed in already: no swiping back to the code or email steps. */}
       <Stack.Screen options={{ gestureEnabled: false }} />
       {fromRegister ? (
-        <Notice tone="success" title="Email verified">
-          Your account is ready. Add your address now, or skip it and add it when you book.
+        <Notice tone="success" title={t("account.form.emailVerified")}>
+          {t("account.form.accountReady")}
         </Notice>
       ) : null}
       {editId ? (
-        <StepHeader icon="pin" title="Edit this address">
-          Jobs you’ve already posted keep the address they were posted with.
+        <StepHeader icon="pin" title={t("account.form.editThis")}>
+          {t("account.form.editBody")}
         </StepHeader>
       ) : (
-        <StepHeader icon="pin" title="Where do you need help?">
-          An address in Singapore. You can add more later.
+        <StepHeader icon="pin" title={t("account.form.where")}>
+          {t("account.form.whereBody")}
         </StepHeader>
       )}
 
-      {loadState === "loading" ? <AppText tone="textMuted">Loading the address…</AppText> : null}
-      {loadState === "missing" ? <Notice title="Address not found">It may have been removed. Go back and try again.</Notice> : null}
-      {loadState === "error" ? <Notice title="Couldn’t load the address">Check your connection, then go back and try again.</Notice> : null}
+      {loadState === "loading" ? <AppText tone="textMuted">{t("account.form.loading")}</AppText> : null}
+      {loadState === "missing" ? <Notice title={t("account.form.notFound")}>{t("account.form.notFoundBody")}</Notice> : null}
+      {loadState === "error" ? <Notice title={t("account.form.cantLoad")}>{t("account.form.cantLoadBody")}</Notice> : null}
 
       {loadState === "ready" ? (
         <View style={{ gap: space[4] }}>
           <TextField
-            label="Name"
-            placeholder="e.g. Home, Office, Mum’s place"
+            label={t("account.form.name")}
+            placeholder={t("account.form.namePh")}
             value={label}
             onChangeText={setLabel}
             maxLength={40}
-            helper="So you can tell your addresses apart."
+            helper={t("account.form.nameHelp")}
           />
 
           <TextField
-            label="Postal code"
+            label={t("account.form.postal")}
             value={a.postalCode}
-            onChangeText={(t) => set({ postalCode: t.replace(/\D/g, "").slice(0, 6) })}
+            onChangeText={(text) => set({ postalCode: text.replace(/\D/g, "").slice(0, 6) })}
             keyboardType="number-pad"
             autoComplete="postal-code"
             textContentType="postalCode"
             maxLength={6}
             error={shown("postalCode")}
-            helper={a.postalCode === savedPostal ? "Change the postal code to look up a different address." : lookupHelper(lookup, matches.length)}
+            helper={a.postalCode === savedPostal ? t("account.form.postalSaved") : lookupHelper(lookup, matches.length)}
             autoFocus={!a.postalCode}
           />
 
           {matches.length > 1 ? (
-            <View accessibilityRole="radiogroup" accessibilityLabel="Matching addresses" style={{ gap: space[2] }}>
+            <View accessibilityRole="radiogroup" accessibilityLabel={t("account.form.matching")} style={{ gap: space[2] }}>
               {matches.map((m) => {
                 const selected = a.line1 === m.line1.toUpperCase() && (!m.building || a.line2 === m.building);
                 return (
@@ -220,10 +222,10 @@ export default function RegisterAddressStep() {
           ) : null}
 
           <TextField
-            label="Address line 1"
-            placeholder="e.g. 123 ANG MO KIO AVENUE 3"
+            label={t("account.form.line1")}
+            placeholder={t("account.form.line1Ph")}
             value={a.line1}
-            onChangeText={(t) => set({ line1: t.toUpperCase() })}
+            onChangeText={(text) => set({ line1: text.toUpperCase() })}
             autoCapitalize="characters"
             autoComplete="street-address"
             textContentType="streetAddressLine1"
@@ -232,27 +234,27 @@ export default function RegisterAddressStep() {
           />
 
           <TextField
-            label="Address line 2 (optional)"
-            placeholder="Building or estate name"
+            label={t("account.form.line2")}
+            placeholder={t("account.form.line2Ph")}
             value={a.line2}
-            onChangeText={(t) => set({ line2: t })}
+            onChangeText={(text) => set({ line2: text })}
             textContentType="streetAddressLine2"
             maxLength={100}
             error={shown("line2")}
           />
 
-          <Checkbox label="Landed property (house)" checked={a.landed} onChange={(landed) => set({ landed })} />
+          <Checkbox label={t("account.form.landed")} checked={a.landed} onChange={(landed) => set({ landed })} />
 
           <View style={{ gap: space[1] }}>
             <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[2] }}>
               <View style={{ flex: 1 }}>
                 <TextField
-                  label={a.landed ? "Floor (optional)" : "Floor"}
+                  label={a.landed ? t("account.form.floorOpt") : t("account.form.floor")}
                   placeholder="05"
                   value={a.floor}
-                  onChangeText={(t) =>
+                  onChangeText={(text) =>
                     set({
-                      floor: t
+                      floor: text
                         .toUpperCase()
                         .replace(/[^0-9B]/g, "")
                         .slice(0, 3),
@@ -265,12 +267,12 @@ export default function RegisterAddressStep() {
               </View>
               <View style={{ flex: 1 }}>
                 <TextField
-                  label={a.landed ? "Unit (optional)" : "Unit"}
+                  label={a.landed ? t("account.form.unitOpt") : t("account.form.unit")}
                   placeholder="123"
                   value={a.unit}
-                  onChangeText={(t) =>
+                  onChangeText={(text) =>
                     set({
-                      unit: t
+                      unit: text
                         .toUpperCase()
                         .replace(/[^0-9A-Z]/g, "")
                         .slice(0, 6),
@@ -284,24 +286,24 @@ export default function RegisterAddressStep() {
             </View>
             <AppText variant="xs" tone="textMuted">
               {a.floor && a.unit
-              ? `Shown to your handyman as #${padFloor(a.floor)}-${a.unit}`
+              ? t("account.form.shownAs", { floor: padFloor(a.floor), unit: a.unit })
               : a.landed
-                ? "Optional for landed property. Fill in both if your home has one."
-                : "As in #05-123: floor 05, unit 123."}
+                ? t("account.form.landedHint")
+                : t("account.form.flatHint")}
             </AppText>
           </View>
 
         </View>
       ) : null}
 
-      <Notice tone="info" title="Who sees your address">
-        Only the handyman who accepts your job, and only until the job is done. It’s stored encrypted.
+      <Notice tone="info" title={t("account.addr.whoSees")}>
+        {t("account.addr.whoSeesBody")}
       </Notice>
 
-      {serverError && !serverError.field ? <Notice title="Couldn’t save your address">{serverError.message}</Notice> : null}
+      {serverError && !serverError.field ? <Notice title={t("account.form.cantSave")}>{serverError.message}</Notice> : null}
       <View style={{ gap: space[2] }}>
         <Button
-          label={editId ? "Save changes" : fromRegister ? "Save and finish" : "Save address"}
+          label={editId ? t("account.form.saveChanges") : fromRegister ? t("account.form.saveFinish") : t("account.form.save")}
           onPress={onSubmit}
           loading={busy}
           disabled={loadState !== "ready"}
@@ -310,7 +312,7 @@ export default function RegisterAddressStep() {
         {/* Optional: the account already works. Home's "Add your address" chip asks again later. */}
         {editId ? null : (
           <View style={{ alignItems: "center" }}>
-            <TextLink label="I’ll add my address later" onPress={close} disabled={busy} />
+            <TextLink label={t("account.form.later")} onPress={close} disabled={busy} />
           </View>
         )}
       </View>
@@ -328,12 +330,12 @@ function validate(a: {
   landed: boolean;
 }): Partial<Record<Field, string>> {
   const e: Partial<Record<Field, string>> = {};
-  if (!POSTAL_CODE_PATTERN.test(a.postalCode)) e.postalCode = "Enter the 6-digit postal code.";
-  if (!a.line1.trim()) e.line1 = "Enter the block or house number and street.";
+  if (!POSTAL_CODE_PATTERN.test(a.postalCode)) e.postalCode = tg("account.form.errPostal");
+  if (!a.line1.trim()) e.line1 = tg("account.form.errLine1");
   // A flat needs both. Landed property may leave both out, but if one is filled in, so must the other.
   if (!a.landed || a.floor || a.unit) {
-    if (!a.floor || !FLOOR_PATTERN.test(a.floor)) e.floor = "Enter the floor, e.g. 05.";
-    if (!a.unit || !UNIT_PATTERN.test(a.unit)) e.unit = "Enter the unit, e.g. 123.";
+    if (!a.floor || !FLOOR_PATTERN.test(a.floor)) e.floor = tg("account.form.errFloor");
+    if (!a.unit || !UNIT_PATTERN.test(a.unit)) e.unit = tg("account.form.errUnit");
   }
   return e;
 }
@@ -341,14 +343,14 @@ function validate(a: {
 function lookupHelper(lookup: ReturnType<typeof usePostalLookup>, count: number): string | undefined {
   switch (lookup.status) {
     case "loading":
-      return "Looking up this postal code…";
+      return tg("account.form.looking");
     case "error":
-      return "Couldn't look up the address. Type it in below.";
+      return tg("account.form.lookErr");
     case "done":
-      if (!lookup.result.available) return "Address lookup is unavailable. Type it in below.";
-      if (count === 0) return "We couldn't find this postal code. Check it, or type the address below.";
-      return count === 1 ? "Address filled in from OneMap. Edit it if needed." : "Pick your building below.";
+      if (!lookup.result.available) return tg("account.form.lookOff");
+      if (count === 0) return tg("account.form.lookNone");
+      return count === 1 ? tg("account.form.lookOne") : tg("account.form.lookMany");
     default:
-      return "We'll fill in the street for you.";
+      return tg("account.form.lookIdle");
   }
 }

@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { ApiError } from "@/api/ApiError";
 import { fileUrl } from "@/api/client";
 import { jobsApi, type CustomerJob, type JobPhoto } from "@/api/jobs";
+import { useT } from "@/i18n";
 import { useSessionActions } from "@/auth/SessionProvider";
 import { AppText, Card, Section } from "@/components";
 import { Notice } from "@/features/auth/Notice";
 import { offersToReview } from "@/features/offers/offerText";
-import { PHOTO_PRIVACY } from "./BookingPhotos";
 import { PhotoTiles } from "./PhotoTiles";
 import { PhotoViewer } from "./PhotoViewer";
 import { UploadNotice } from "./UploadNotice";
@@ -21,6 +21,7 @@ export const shownPhotos = (photos: readonly JobPhoto[]) => photos.map((p) => ({
  */
 export function JobPhotos({ job, onJob, refresh }: { job: CustomerJob; onJob: (job: CustomerJob) => void; refresh: () => void }) {
   const { getAccessToken } = useSessionActions();
+  const { t } = useT();
   // Not while offers wait: the server refuses (409 job_has_offers) until they are all declined.
   const editable = job.status === "OPEN" && offersToReview(job) === 0;
   const [limits, setLimits] = useState<{ max: number; maxBytes: number }>();
@@ -51,7 +52,7 @@ export function JobPhotos({ job, onJob, refresh }: { job: CustomerJob; onJob: (j
 
   async function added(result: AddResult) {
     upload.dismiss();
-    setProblem(result.problem ? { title: "Some photos couldn’t be used", message: result.problem } : undefined);
+    setProblem(result.problem ? { title: t("photos.someCouldnt"), message: result.problem } : undefined);
     await upload.send(job.id, result.photos, job.photoCount);
   }
   const add = useAddPhotos({ room: (limits?.max ?? 0) - photos.length, maxBytes: limits?.maxBytes ?? 0, onResult: added, disabled: !limits || sending || removing });
@@ -63,7 +64,7 @@ export function JobPhotos({ job, onJob, refresh }: { job: CustomerJob; onJob: (j
     try {
       onJob(await jobsApi.removePhoto(job.id, photoId, getAccessToken()));
     } catch (e) {
-      setProblem({ title: "Couldn’t remove the photo", message: photoErrorMessage(e) });
+      setProblem({ title: t("photos.cantRemove"), message: photoErrorMessage(e) });
       if (e instanceof ApiError && (e.httpStatus === 409 || e.httpStatus === 404)) refresh();
     } finally {
       setRemoving(false);
@@ -72,15 +73,15 @@ export function JobPhotos({ job, onJob, refresh }: { job: CustomerJob; onJob: (j
 
   const shown = shownPhotos(photos);
   return (
-    <Section title="Photos">
+    <Section title={t("photos.title")}>
       <Card>
         <PhotoTiles photos={shown} max={limits?.max} onOpen={setViewing} onExpired={refresh} onAdd={canAdd ? add.start : undefined} adding={sending || add.busy} />
         {add.sheet}
         <AppText variant="xs" tone="textMuted">
-          {editable ? PHOTO_PRIVACY : job.status === "DONE" || job.status === "COMPLETED" || job.status === "CANCELLED" ? "Handymen can’t see these photos now." : "The handyman who accepted can see these until the job is marked done."}
+          {editable ? t("photos.privacy") : job.status === "DONE" || job.status === "COMPLETED" || job.status === "CANCELLED" ? t("photos.cantSeeNow") : t("photos.acceptedCanSee")}
         </AppText>
       </Card>
-      {removing ? <AppText tone="textMuted">Removing the photo…</AppText> : null}
+      {removing ? <AppText tone="textMuted">{t("photos.removing")}</AppText> : null}
       {problem ? <Notice title={problem.title}>{problem.message}</Notice> : null}
       {/* Once the job can't take photos there's nothing to try again. */}
       {editable || sending ? <UploadNotice state={upload.state} onRetry={() => void upload.retry()} onDismiss={upload.dismiss} /> : null}

@@ -1,7 +1,8 @@
 import { ApiError } from "@/api/ApiError";
 import type { HandymanApplication, LicenceType } from "@/api/handyman";
 import { authErrorMessage } from "@/features/auth/authErrors";
-import { TRADES, type Trade, type TradeId } from "@/features/home/trades.en";
+import { TRADES, type Trade, type TradeId } from "@/features/home/trades";
+import { t } from "@/i18n";
 import { countLetters } from "./letters";
 import { licenceOf, renewalOf } from "./tradeLicences";
 import { FILE_MESSAGES } from "./licenceFile";
@@ -14,14 +15,14 @@ export const LICENCE_BY_TRADE: Record<TradeId, LicenceType> = { PLUMBER: "PUB", 
  * for, or the server says they may apply again.
  */
 export function closedReason(applications: readonly HandymanApplication[], trade: TradeId): string | undefined {
-  if (applications.some((a) => a.suspended)) return "Not available while your handyman access is suspended";
+  if (applications.some((a) => a.suspended)) return t("handyman.rule.suspended");
   const a = licenceOf(applications, trade);
   if (!a || a.canReapply) return undefined;
-  if (a.renewalPending) return "Renewal already in progress";
-  if (a.status === "PENDING") return "Application already in progress";
-  if (a.status === "APPROVED") return "Already approved";
+  if (a.renewalPending) return t("handyman.rule.renewalProgress");
+  if (a.status === "PENDING") return t("handyman.rule.appProgress");
+  if (a.status === "APPROVED") return t("handyman.rule.approved");
   // Rejected or expired, yet not allowed to try again (a suspended profile).
-  return "You can’t apply for this trade at the moment";
+  return t("handyman.rule.cantApply");
 }
 
 /**
@@ -29,11 +30,11 @@ export function closedReason(applications: readonly HandymanApplication[], trade
  * licence, or a rejected renewal may be sent again. The server enforces the window; this only decides what is offered.
  */
 export function renewClosedReason(applications: readonly HandymanApplication[], trade: TradeId): string | undefined {
-  if (applications.some((a) => a.suspended)) return "Not available while your handyman access is suspended";
+  if (applications.some((a) => a.suspended)) return t("handyman.rule.suspended");
   const main = licenceOf(applications, trade);
-  if (main?.renewalPending) return "Renewal already in progress";
+  if (main?.renewalPending) return t("handyman.rule.renewalProgress");
   if (main?.canRenew || renewalOf(applications, trade)?.canReapply) return undefined;
-  return "You can’t renew this licence yet";
+  return t("handyman.rule.cantRenew");
 }
 
 /** The trades that can be applied for now. */
@@ -65,27 +66,27 @@ export interface ApplyErrors {
   form?: string;
 }
 
-const CHOOSE_TRADE = "Choose a trade.";
-const ENTER_NAME = "Enter your full name.";
-const NAME_LENGTH = `Use ${REAL_NAME_MIN} to ${REAL_NAME_MAX} characters.`;
-const NAME_CHARACTERS = "That name has characters that can’t be used. Type it again.";
-const NAME_LETTERS = `Enter your full name, with at least ${REAL_NAME_MIN} letters.`;
+const CHOOSE_TRADE = () => t("handyman.rule.chooseTrade");
+const ENTER_NAME = () => t("handyman.rule.enterName");
+const NAME_LENGTH = () => t("handyman.rule.nameLength", { min: String(REAL_NAME_MIN), max: String(REAL_NAME_MAX) });
+const NAME_CHARACTERS = () => t("handyman.rule.nameChars");
+const NAME_LETTERS = () => t("handyman.rule.nameLetters", { min: String(REAL_NAME_MIN) });
 
 function nameProblem(realName: string): string | undefined {
   const name = realName.trim();
-  if (!name) return ENTER_NAME;
-  if (NOT_IN_A_NAME.test(name)) return NAME_CHARACTERS;
+  if (!name) return ENTER_NAME();
+  if (NOT_IN_A_NAME.test(name)) return NAME_CHARACTERS();
   const length = [...name].length;
-  if (length < REAL_NAME_MIN || length > REAL_NAME_MAX) return NAME_LENGTH;
-  return countLetters(name) < REAL_NAME_MIN ? NAME_LETTERS : undefined;
+  if (length < REAL_NAME_MIN || length > REAL_NAME_MAX) return NAME_LENGTH();
+  return countLetters(name) < REAL_NAME_MIN ? NAME_LETTERS() : undefined;
 }
 
-const enterNumber = (licence: LicenceType) => `Enter your ${licence} licence number.`;
-const NUMBER_TOO_LONG = `Use ${LICENCE_NO_MAX} characters or fewer.`;
+const enterNumber = (licence: LicenceType) => t("handyman.rule.enterNumber", { licence });
+const NUMBER_TOO_LONG = () => t("handyman.rule.numTooLong", { max: String(LICENCE_NO_MAX) });
 
 /** Checks the form before anything is sent. An empty result means it can go. */
 export function checkApplication(trade: TradeId | undefined, realName: string, licenceNo: string, hasFile: boolean): ApplyErrors {
-  if (!trade) return { trade: CHOOSE_TRADE };
+  if (!trade) return { trade: CHOOSE_TRADE() };
   const licence = LICENCE_BY_TRADE[trade];
   const errors: ApplyErrors = {};
   const name = nameProblem(realName);
@@ -93,7 +94,7 @@ export function checkApplication(trade: TradeId | undefined, realName: string, l
   if (licence === "NONE") return errors;
   const number = licenceNo.trim();
   if (!number) errors.licenceNo = enterNumber(licence);
-  else if (number.length > LICENCE_NO_MAX) errors.licenceNo = NUMBER_TOO_LONG;
+  else if (number.length > LICENCE_NO_MAX) errors.licenceNo = NUMBER_TOO_LONG();
   if (!hasFile) errors.licenceFile = FILE_MESSAGES.missing;
   return errors;
 }
@@ -105,22 +106,22 @@ export function checkApplication(trade: TradeId | undefined, realName: string, l
 export function applyErrors(e: unknown, trade: TradeId): ApplyErrors {
   if (!(e instanceof ApiError)) return { form: authErrorMessage(e) };
   const licence = LICENCE_BY_TRADE[trade];
-  if (e.fieldName === "trade") return { trade: CHOOSE_TRADE };
+  if (e.fieldName === "trade") return { trade: CHOOSE_TRADE() };
   if (e.fieldName === "realName") {
-    if (e.typeOfError === "mandatory") return { realName: ENTER_NAME };
-    return { realName: e.typeOfError === "length" ? NAME_LENGTH : NAME_CHARACTERS };
+    if (e.typeOfError === "mandatory") return { realName: ENTER_NAME() };
+    return { realName: e.typeOfError === "length" ? NAME_LENGTH() : NAME_CHARACTERS() };
   }
   if (e.fieldName === "licenceNo" && licence !== "NONE") {
     if (e.typeOfError === "mandatory") return { licenceNo: enterNumber(licence) };
-    if (e.typeOfError === "length") return { licenceNo: NUMBER_TOO_LONG };
-    return { licenceNo: "Check your licence number." };
+    if (e.typeOfError === "length") return { licenceNo: NUMBER_TOO_LONG() };
+    return { licenceNo: t("handyman.rule.checkNumber") };
   }
   if (e.fieldName === "licenceFile" && licence !== "NONE") {
     if (e.typeOfError === "mandatory") return { licenceFile: FILE_MESSAGES.missing };
     if (e.typeOfError === "length") return { licenceFile: FILE_MESSAGES.tooBig };
     return { licenceFile: FILE_MESSAGES.type };
   }
-  if (e.code.startsWith("invalid_request")) return { form: "HandySG couldn’t accept your application. Check your details and try again." };
-  if (e.code === "forbidden_access") return { form: "Only customer accounts can apply to be a handyman." };
+  if (e.code.startsWith("invalid_request")) return { form: t("handyman.rule.refused") };
+  if (e.code === "forbidden_access") return { form: t("handyman.rule.customersOnly") };
   return { form: authErrorMessage(e) };
 }

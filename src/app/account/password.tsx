@@ -10,12 +10,14 @@ import { NewPasswordFields, newPasswordReady } from "@/features/auth/NewPassword
 import { Notice } from "@/features/auth/Notice";
 import { StepHeader } from "@/features/auth/StepHeader";
 import { useGoBack } from "@/hooks/useGoBack";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /** Change password, from Profile. The server signs out every other device and sends this one new tokens. */
 export default function ChangePasswordScreen() {
+  const { t } = useT();
   return (
-    <Screen header={<AppBar title="Change password" parent="Profile" fallbackHref="/profile" />} gap={space[6]} keyboardInsets>
+    <Screen header={<AppBar title={t("account.pw.bar")} parent={t("nav.profile")} fallbackHref="/profile" />} gap={space[6]} keyboardInsets>
       <SignedInOnly reason="change your password">
         <ChangePassword />
       </SignedInOnly>
@@ -28,6 +30,7 @@ type Field = "current" | "new";
 function ChangePassword() {
   const { getAccessToken, renewTokens } = useSessionActions();
   const leave = useGoBack("/profile");
+  const { t } = useT();
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -51,10 +54,10 @@ function ChangePassword() {
       setDone(true);
     } catch (e) {
       if (e instanceof ApiError && e.code === "incorrect_password") {
-        setError({ field: "current", message: "That isn’t your current password. Please try again." });
+        setError({ field: "current", message: t("account.pw.currentWrong") });
         currentRef.current?.focus();
       } else if (e instanceof ApiError && e.code === "password_unchanged") {
-        setError({ field: "new", message: "Please choose a password that’s different from your current one." });
+        setError({ field: "new", message: t("account.pw.unchanged") });
       } else if (e instanceof ApiError && e.fieldName === "newPassword") {
         setError({ field: "new", message: e.message });
       } else {
@@ -69,22 +72,22 @@ function ChangePassword() {
   if (done) {
     return (
       <>
-        <Notice tone="success" title="Password changed">
-          You’re still signed in here. Your other devices will be signed out, which can take up to 15 minutes.
+        <Notice tone="success" title={t("account.pw.changed")}>
+          {t("account.pw.changedBody")}
         </Notice>
-        <Button label="Done" onPress={leave} />
+        <Button label={t("common.done")} onPress={leave} />
       </>
     );
   }
 
   return (
     <>
-      <StepHeader icon="lock" title="Choose a new password">
-        Changing it signs you out on your other devices.
+      <StepHeader icon="lock" title={t("account.pw.chooseNew")}>
+        {t("account.pw.chooseNewBody")}
       </StepHeader>
       <TextField
         ref={currentRef}
-        label="Current password"
+        label={t("account.pw.current")}
         value={current}
         onChangeText={(v) => {
           setCurrent(v);
@@ -111,8 +114,8 @@ function ChangePassword() {
         editable={!busy}
         onSubmit={() => void save()}
       />
-      {error && !error.field ? <Notice title="Couldn’t change your password">{error.message}</Notice> : null}
-      <Button label="Change password" onPress={() => void save()} loading={busy} disabled={!ready} />
+      {error && !error.field ? <Notice title={t("auth.cantChange")}>{error.message}</Notice> : null}
+      <Button label={t("account.pw.bar")} onPress={() => void save()} loading={busy} disabled={!ready} />
     </>
   );
 }

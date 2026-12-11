@@ -9,23 +9,25 @@ import { StaleNote } from "@/features/jobs/StaleNote";
 import { useHandymanJobs } from "./HandymanJobsProvider";
 import { useRecheckAccess } from "@/features/work/useRecheckAccess";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /** The jobs this handyman holds, then the ones that are over. */
 export function MyWorkList() {
   // Shared with the Active job panel: the tab bar loads these once.
   const state = useHandymanJobs();
+  const { t } = useT();
   const { refresh, reload } = state;
 
   useRegisterRefresh(refresh);
   useRecheckAccess(state.status === "error" ? state.error : undefined);
 
-  if (state.status === "loading") return <SkeletonList label="Loading your work" />;
+  if (state.status === "loading") return <SkeletonList label={t("workjob.mywork.loading")} />;
   if (state.status === "error") {
     return (
       <>
-        <Notice title="Couldn’t load your work">{authErrorMessage(state.error)}</Notice>
-        <Button label="Try again" variant="secondary" onPress={reload} />
+        <Notice title={t("workjob.mywork.cantLoad")}>{authErrorMessage(state.error)}</Notice>
+        <Button label={t("common.tryAgain")} variant="secondary" onPress={reload} />
       </>
     );
   }
@@ -34,12 +36,12 @@ export function MyWorkList() {
     <>
       {state.stale ? <StaleNote onRetry={refresh} /> : null}
       {jobs.length === 0 ? (
-        <EmptyState icon="briefcase" title="No jobs yet">
-          Jobs you accept show up here.
+        <EmptyState icon="briefcase" title={t("workjob.mywork.noJobs")}>
+          {t("workjob.mywork.noJobsBody")}
         </EmptyState>
       ) : null}
-      <Group title="Active" jobs={jobs.filter((j) => !isFinished(j.status))} />
-      <Group title="Past" jobs={jobs.filter((j) => isFinished(j.status))} />
+      <Group title={t("workjob.mywork.active")} jobs={jobs.filter((j) => !isFinished(j.status))} />
+      <Group title={t("workjob.mywork.past")} jobs={jobs.filter((j) => isFinished(j.status))} />
     </>
   );
 }

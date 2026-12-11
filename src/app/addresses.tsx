@@ -10,6 +10,7 @@ import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { StepHeader } from "@/features/auth/StepHeader";
 import { formatAddress } from "@/features/jobs/jobFormat";
+import { useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
 
 /**
@@ -18,8 +19,9 @@ import { radius, size, space, useTheme } from "@/theme";
  * address appears here when it closes. Opened from Home's address chip and from Profile.
  */
 export default function AddressesScreen() {
+  const { t } = useT();
   return (
-    <Screen header={<AppBar title="Your addresses" fallbackHref="/" />} gap={space[6]}>
+    <Screen header={<AppBar title={t("account.addr.title")} fallbackHref="/" />} gap={space[6]}>
       <SignedInOnly reason="manage your addresses">
         <Addresses />
       </SignedInOnly>
@@ -30,6 +32,7 @@ export default function AddressesScreen() {
 function Addresses() {
   const router = useRouter();
   const { getAccessToken } = useSessionActions();
+  const { t } = useT();
   const list = useAddresses();
   const [saving, setSaving] = useState<string>();
   const [error, setError] = useState<string>();
@@ -48,12 +51,12 @@ function Addresses() {
     }
   }
 
-  if (list.status === "loading") return <AppText tone="textMuted">Loading your addresses…</AppText>;
+  if (list.status === "loading") return <AppText tone="textMuted">{t("account.addr.loading")}</AppText>;
   if (list.status === "error") {
     return (
       <>
-        <Notice title="Couldn’t load your addresses">{list.message}</Notice>
-        <Button label="Try again" variant="secondary" onPress={list.reload} />
+        <Notice title={t("account.addr.cantLoad")}>{list.message}</Notice>
+        <Button label={t("common.tryAgain")} variant="secondary" onPress={list.reload} />
       </>
     );
   }
@@ -61,13 +64,13 @@ function Addresses() {
   if (list.addresses.length === 0) {
     return (
       <>
-        <StepHeader icon="pin" title="No saved addresses yet">
-          Add the places you’d like help at, like home or your parents’ place. You pick one each time you book.
+        <StepHeader icon="pin" title={t("account.addr.none")}>
+          {t("account.addr.noneBody")}
         </StepHeader>
-        <Notice tone="info" title="Who sees your address">
-          Only the handyman who accepts your job, and only until the job is done. It’s stored encrypted.
+        <Notice tone="info" title={t("account.addr.whoSees")}>
+          {t("account.addr.whoSeesBody")}
         </Notice>
-        <Button label="Add an address" onPress={add} />
+        <Button label={t("account.addr.add")} onPress={add} />
       </>
     );
   }
@@ -75,9 +78,9 @@ function Addresses() {
   return (
     <>
       <View style={{ gap: space[2] }}>
-        <AppText tone="textMuted">Your default address is shown on Home and picked first when you book. Tap another to make it the default, or the pencil to edit or delete it.</AppText>
+        <AppText tone="textMuted">{t("account.addr.intro")}</AppText>
       </View>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Default address" style={{ gap: space[3] }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={t("account.addr.defaultGroup")} style={{ gap: space[3] }}>
         {list.addresses.map((a) => (
           <AddressCard
             key={a.id}
@@ -88,8 +91,8 @@ function Addresses() {
           />
         ))}
       </View>
-      {error ? <Notice title="Couldn’t change your default">{error}</Notice> : null}
-      <Button label="Add a new address" variant="secondary" onPress={add} />
+      {error ? <Notice title={t("account.addr.cantChangeDefault")}>{error}</Notice> : null}
+      <Button label={t("account.addr.addNew")} variant="secondary" onPress={add} />
     </>
   );
 }
@@ -100,13 +103,14 @@ function Addresses() {
  */
 function AddressCard({ address: a, busy, onPress, onEdit }: { address: SavedAddress; busy: boolean; onPress: () => void; onEdit: () => void }) {
   const { color } = useTheme();
+  const { t } = useT();
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: a.isDefault, busy }}
       aria-checked={a.isDefault}
-      accessibilityLabel={`${a.label}, ${formatAddress(a)}${a.isDefault ? ", default" : ""}`}
-      accessibilityHint={a.isDefault ? undefined : "Makes this your default address"}
+      accessibilityLabel={t("account.addr.line", { label: a.label, address: formatAddress(a), suffix: a.isDefault ? `, ${t("account.addr.defaultSuffix")}` : "" })}
+      accessibilityHint={a.isDefault ? undefined : t("account.addr.makesDefault")}
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: "row",
@@ -134,7 +138,7 @@ function AddressCard({ address: a, busy, onPress, onEdit }: { address: SavedAddr
       <View style={{ flex: 1, gap: space[1] }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
           <AppText weight={600}>{a.label}</AppText>
-          {a.isDefault ? <StatusPill label="Default" tone="info" /> : null}
+          {a.isDefault ? <StatusPill label={t("account.addr.default")} tone="info" /> : null}
         </View>
         <AppText>{formatAddress(a)}</AppText>
         {a.line2 ? (
@@ -142,9 +146,9 @@ function AddressCard({ address: a, busy, onPress, onEdit }: { address: SavedAddr
             {a.line2}
           </AppText>
         ) : null}
-        <AppText variant="sm" tone="textMuted">{`Singapore ${a.postalCode}`}</AppText>
+        <AppText variant="sm" tone="textMuted">{t("account.addr.sg", { postal: a.postalCode })}</AppText>
       </View>
-      <EditPencil label={`Edit ${a.label}`} onPress={onEdit} dropped={space[1]} />
+      <EditPencil label={t("account.addr.edit", { label: a.label })} onPress={onEdit} dropped={space[1]} />
     </Pressable>
   );
 }

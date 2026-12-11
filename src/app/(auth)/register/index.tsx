@@ -1,12 +1,13 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { AppBar, Button, Screen } from "@/components";
-import { isAdult, readDateOfBirth, UNDER_AGE_MESSAGE } from "@/features/age/dateOfBirth";
+import { isAdult, readDateOfBirth, underAgeMessage } from "@/features/age/dateOfBirth";
 import { DateOfBirthField } from "@/features/age/DateOfBirthField";
 import { registerStep, useRegisterDraft } from "@/features/auth/RegisterDraft";
 import { StartAtLogin } from "@/features/auth/StartAtLogin";
 import { StepHeader } from "@/features/auth/StepHeader";
 import { UsernameRow } from "@/features/auth/UsernameRow";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /**
@@ -16,6 +17,7 @@ import { space } from "@/theme";
 export default function RegisterDateOfBirthStep() {
   const router = useRouter();
   const { draft, update } = useRegisterDraft();
+  const { t } = useT();
   const [tried, setTried] = useState(false);
 
   if (!draft.username) return <StartAtLogin />;
@@ -29,8 +31,8 @@ export default function RegisterDateOfBirthStep() {
   }
 
   return (
-    <Screen keyboardInsets header={<AppBar title="Create account" parent="Log in" step={registerStep("Date of birth")} />} gap={space[6]}>
-      <StepHeader icon="calendar" title="What’s your date of birth?" lines={["HandySG is for people aged 18 and over.", "Don’t worry, we keep it encrypted."]} />
+    <Screen keyboardInsets header={<AppBar title={t("common.createAccount")} parent={t("common.logIn")} step={registerStep("Date of birth")} />} gap={space[6]}>
+      <StepHeader icon="calendar" title={t("auth.dobTitle")} lines={[t("auth.dobLine1"), t("auth.dobLine2")]} />
 
       <UsernameRow username={draft.username} onChange={() => router.back()} />
 
@@ -40,11 +42,11 @@ export default function RegisterDateOfBirthStep() {
           setTried(false);
           update({ dateOfBirth });
         }}
-        error={tried ? (error ?? (underAge ? UNDER_AGE_MESSAGE : undefined)) : undefined}
+        error={tried ? (error ?? (underAge ? underAgeMessage() : undefined)) : undefined}
         autoFocus
       />
 
-      <Button label="Continue" onPress={onContinue} />
+      <Button label={t("common.continue")} onPress={onContinue} />
     </Screen>
   );
 }

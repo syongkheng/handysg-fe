@@ -5,15 +5,11 @@ import { AppText, Button, Card, Section, TextField } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { OptionCard } from "@/features/account/OptionCard";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /** "Customer not home" has its own button, once arrived. */
-const REASONS: readonly { value: ReleaseReason; title: string; hint: string }[] = [
-  { value: "CANT_MAKE_IT", title: "I can’t make it", hint: "Something came up" },
-  { value: "NOT_AS_DESCRIBED", title: "The job isn’t as described", hint: "It needs something else" },
-  { value: "TOO_FAR", title: "It’s too far", hint: "I can’t get there" },
-  { value: "OTHER", title: "Something else", hint: "Add a note if it helps" },
-];
+const REASONS = ["CANT_MAKE_IT", "NOT_AS_DESCRIBED", "TOO_FAR", "OTHER"] as const satisfies readonly ReleaseReason[];
 
 /** Giving up an accepted job before work starts: a reason (nothing preselected), then a confirmation. */
 export function GiveUpPanel({
@@ -28,35 +24,36 @@ export function GiveUpPanel({
   busy: boolean;
   onGiveUp: (reason: ReleaseReason, note: string | undefined) => void;
 }) {
+  const { t } = useT();
   const [reason, setReason] = useState<ReleaseReason>();
   const [note, setNote] = useState("");
   const [confirming, setConfirming] = useState(false);
 
-  if (!open) return <Button label="Give up this job" variant="warning" onPress={() => onOpenChange(true)} disabled={busy} />;
+  if (!open) return <Button label={t("workjob.give.btn")} variant="warning" onPress={() => onOpenChange(true)} disabled={busy} />;
 
   return (
-    <Section title="Why are you giving it up?">
-      <AppText tone="textMuted">The customer will see your reason and any note you add.</AppText>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Reason" style={{ gap: space[3] }}>
+    <Section title={t("workjob.give.title")}>
+      <AppText tone="textMuted">{t("workjob.give.see")}</AppText>
+      <View accessibilityRole="radiogroup" accessibilityLabel={t("workjob.give.reason")} style={{ gap: space[3] }}>
         {REASONS.map((r) => (
-          <OptionCard key={r.value} title={r.title} hint={r.hint} selected={reason === r.value} onPress={() => setReason(r.value)} disabled={busy} />
+          <OptionCard key={r} title={t(`workjob.give.${r}`)} hint={t(`workjob.give.${r}.hint`)} selected={reason === r} onPress={() => setReason(r)} disabled={busy} />
         ))}
       </View>
       <Card>
         <TextField
-          label="Note (optional)"
+          label={t("workjob.note")}
           value={note}
           onChangeText={(t) => setNote(t.slice(0, HANDYMAN_NOTE_MAX))}
           multiline
           rows={2}
           maxLength={HANDYMAN_NOTE_MAX}
           editable={!busy}
-          helper={`The customer can read this. Please leave out phone numbers and addresses. ${note.length}/${HANDYMAN_NOTE_MAX}`}
+          helper={t("workjob.give.helper", { length: String(note.length), max: String(HANDYMAN_NOTE_MAX) })}
         />
       </Card>
-      <Button label="Give up job" variant="warning" onPress={() => setConfirming(true)} disabled={!reason} loading={busy} />
+      <Button label={t("workjob.give.submit")} variant="warning" onPress={() => setConfirming(true)} disabled={!reason} loading={busy} />
       <Button
-        label="Keep this job"
+        label={t("workjob.give.keepBtn")}
         variant="secondary"
         onPress={() => {
           onOpenChange(false);
@@ -68,10 +65,10 @@ export function GiveUpPanel({
         visible={confirming}
         tone="warning"
         armDelayMs={CONFIRM_ARM_MS}
-        title="Give up this job?"
-        message="It goes back to open jobs for other handymen, and you won’t see it again. The customer sees your reason and note."
-        confirmLabel="Yes, give it up"
-        cancelLabel="Keep job"
+        title={t("workjob.give.dlgTitle")}
+        message={t("workjob.give.dlgMsg")}
+        confirmLabel={t("workjob.give.dlgYes")}
+        cancelLabel={t("workjob.give.dlgKeep")}
         onConfirm={() => {
           setConfirming(false);
           if (reason) onGiveUp(reason, note.trim() || undefined);

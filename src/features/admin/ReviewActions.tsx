@@ -7,7 +7,8 @@ import { useSessionActions } from "@/auth/SessionProvider";
 import { AppText, Button, Card, Checkbox, Section, TextField } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { OptionCard } from "@/features/account/OptionCard";
-import { EMPTY_DATE, formatDateOfBirth as longDate, type DateParts } from "@/features/age/dateOfBirth";
+import { EMPTY_DATE, formatDateOfBirth, type DateParts } from "@/features/age/dateOfBirth";
+import { inEnglish } from "@/i18n";
 import { DateOfBirthField } from "@/features/age/DateOfBirthField";
 import { Notice } from "@/features/auth/Notice";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
@@ -15,6 +16,8 @@ import { EXPIRY_REFUSED, readExpiryDate } from "@/features/handyman/licenceExpir
 import { TRADES } from "@/features/home/trades.en";
 import { tradeName } from "@/features/jobs/jobFormat.en";
 import { space } from "@/theme";
+
+const longDate = (iso: string) => inEnglish(() => formatDateOfBirth(iso));
 
 type Decision = "approve" | "reject";
 

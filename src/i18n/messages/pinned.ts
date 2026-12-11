@@ -1,0 +1,53 @@
+import { defineMessages } from "../types";
+
+/** The active job panel above the tab bar. Keys start with `pinned.`. */
+export const pinned = defineMessages({
+  en: {
+    "pinned.needsAttention": "Needs your attention",
+    "pinned.opensJob": "Opens the job.",
+    "pinned.moreWork": { one: "{count} more active job. Opens your work.", other: "{count} more active jobs. Opens your work." },
+    "pinned.moreJobs": { one: "{count} more active job. Opens your jobs.", other: "{count} more active jobs. Opens your jobs." },
+    "pinned.plusMore": "+{n} more",
+    "pinned.mustAnswer": "The customer suggested a new time",
+    "pinned.yourBooking": "Your booking",
+    "pinned.activeJob": "Active job",
+    "pinned.yourJob": "Your job",
+    "pinned.yourJobInProgress": "Your job in progress",
+  },
+  zh: {
+    "pinned.needsAttention": "需要您处理",
+    "pinned.opensJob": "打开工单。",
+    "pinned.moreWork": { one: "另有 {count} 个进行中的工单。打开您的接单。", other: "另有 {count} 个进行中的工单。打开您的接单。" },
+    "pinned.moreJobs": { one: "另有 {count} 个进行中的工单。打开您的工单。", other: "另有 {count} 个进行中的工单。打开您的工单。" },
+    "pinned.plusMore": "另有 {n} 个",
+    "pinned.mustAnswer": "客户建议了新的时间",
+    "pinned.yourBooking": "您的预约",
+    "pinned.activeJob": "进行中的工单",
+    "pinned.yourJob": "您的工单",
+    "pinned.yourJobInProgress": "您进行中的工单",
+  },
+  ms: {
+    "pinned.needsAttention": "Perlukan perhatian anda",
+    "pinned.opensJob": "Membuka kerja.",
+    "pinned.moreWork": { one: "{count} lagi kerja aktif. Membuka kerja anda.", other: "{count} lagi kerja aktif. Membuka kerja anda." },
+    "pinned.moreJobs": { one: "{count} lagi kerja aktif. Membuka senarai kerja anda.", other: "{count} lagi kerja aktif. Membuka senarai kerja anda." },
+    "pinned.plusMore": "+{n} lagi",
+    "pinned.mustAnswer": "Pelanggan mencadangkan masa baharu",
+    "pinned.yourBooking": "Tempahan anda",
+    "pinned.activeJob": "Kerja aktif",
+    "pinned.yourJob": "Kerja anda",
+    "pinned.yourJobInProgress": "Kerja anda sedang berjalan",
+  },
+  ta: {
+    "pinned.needsAttention": "உங்கள் கவனம் தேவை",
+    "pinned.opensJob": "வேலையைத் திறக்கும்.",
+    "pinned.moreWork": { one: "மேலும் {count} செயலில் உள்ள வேலை. உங்கள் பணியைத் திறக்கும்.", other: "மேலும் {count} செயலில் உள்ள வேலைகள். உங்கள் பணியைத் திறக்கும்." },
+    "pinned.moreJobs": { one: "மேலும் {count} செயலில் உள்ள வேலை. உங்கள் வேலைகளைத் திறக்கும்.", other: "மேலும் {count} செயலில் உள்ள வேலைகள். உங்கள் வேலைகளைத் திறக்கும்." },
+    "pinned.plusMore": "+{n} மேலும்",
+    "pinned.mustAnswer": "வாடிக்கையாளர் புதிய நேரத்தைப் பரிந்துரைத்தார்",
+    "pinned.yourBooking": "உங்கள் முன்பதிவு",
+    "pinned.activeJob": "செயலில் உள்ள வேலை",
+    "pinned.yourJob": "உங்கள் வேலை",
+    "pinned.yourJobInProgress": "நடைபெறும் உங்கள் வேலை",
+  },
+});

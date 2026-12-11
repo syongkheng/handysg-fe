@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Image, View, type ImageResizeMode, type ImageStyle, type StyleProp } from "react-native";
 import { Button, Icon } from "@/components";
+import { useT } from "@/i18n";
 import { space, useTheme } from "@/theme";
 
 /** A photo to show: one just picked (its local address) or one on a job (a short-lived link). */
@@ -31,6 +32,7 @@ export function RemotePhoto({
   style: StyleProp<ImageStyle>;
 }) {
   const { color } = useTheme();
+  const { t } = useT();
   const [src, setSrc] = useState(photo.url);
   const [failed, setFailed] = useState<string>();
   const [asked, setAsked] = useState(false);
@@ -41,12 +43,12 @@ export function RemotePhoto({
   if (broken && photo.url === src) {
     return (
       <View style={[style as object, { alignItems: "center", justifyContent: "center", gap: space[3] }]}>
-        <View accessible accessibilityLabel={`${label} couldn’t be loaded`}>
+        <View accessible accessibilityLabel={t("photos.loadFailed", { label })}>
           <Icon name="alert" color={color.textMuted} />
         </View>
         {retryable ? (
           <Button
-            label="Try again"
+            label={t("common.tryAgain")}
             variant="secondary"
             height="compact"
             onPress={() => {

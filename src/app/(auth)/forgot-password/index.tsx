@@ -7,6 +7,7 @@ import { USERNAME_PATTERN } from "@/features/auth/passwordRules";
 import { RESET_STEPS, useResetDraft } from "@/features/auth/ResetDraft";
 import { resetRequests } from "@/features/auth/resetRequests";
 import { StepHeader } from "@/features/auth/StepHeader";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /**
@@ -17,6 +18,7 @@ import { space } from "@/theme";
 export default function ForgotPasswordScreen() {
   const router = useRouter();
   const { draft, update } = useResetDraft();
+  const { t } = useT();
   const params = useLocalSearchParams<{ username?: string }>();
   const prefill = typeof params.username === "string" && USERNAME_PATTERN.test(params.username) ? params.username : "";
 
@@ -28,7 +30,7 @@ export default function ForgotPasswordScreen() {
   async function sendCode() {
     if (inFlight.current) return;
     const name = username.trim();
-    if (!name) return setError("Please enter your username.");
+    if (!name) return setError(t("auth.enterUsernamePlease"));
     inFlight.current = true;
     setBusy(true);
     setError(undefined);
@@ -53,15 +55,15 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <Screen header={<AppBar title="Reset password" parent="Log in" fallbackHref="/login" step={{ current: 1, total: RESET_STEPS }} />} gap={space[6]} keyboardInsets>
-      <StepHeader icon="lock" title="Forgot your password?">
-        Tell us your username and we’ll email a 6-digit code so you can set a new one.
+    <Screen header={<AppBar title={t("auth.resetPassword")} parent={t("common.logIn")} fallbackHref="/login" step={{ current: 1, total: RESET_STEPS }} />} gap={space[6]} keyboardInsets>
+      <StepHeader icon="lock" title={t("auth.forgotTitle")}>
+        {t("auth.forgotBody")}
       </StepHeader>
       <TextField
-        label="Username"
+        label={t("auth.username")}
         value={username}
-        onChangeText={(t) => {
-          setUsername(t);
+        onChangeText={(text) => {
+          setUsername(text);
           setError(undefined);
         }}
         autoCapitalize="none"
@@ -74,7 +76,7 @@ export default function ForgotPasswordScreen() {
         error={error}
         autoFocus={!prefill}
       />
-      <Button label="Email me a code" onPress={() => void sendCode()} loading={busy} />
+      <Button label={t("auth.emailCode")} onPress={() => void sendCode()} loading={busy} />
     </Screen>
   );
 }

@@ -1,5 +1,6 @@
 import { View } from "react-native";
 import { AppText, Icon } from "@/components";
+import { useT } from "@/i18n";
 import { size, space, useTheme } from "@/theme";
 import { PASSWORD_RULES } from "./passwordRules";
 
@@ -9,15 +10,16 @@ import { PASSWORD_RULES } from "./passwordRules";
  */
 export function PasswordChecklist({ password }: { password: string }) {
   const { color } = useTheme();
+  const { t } = useT();
   return (
-    <View accessibilityLabel="Password requirements" style={{ gap: space[1] }}>
+    <View accessibilityLabel={t("auth.pwRequirements")} style={{ gap: space[1] }}>
       {PASSWORD_RULES.map((rule) => {
         const met = rule.test(password);
         return (
           <View
             key={rule.id}
             accessible
-            accessibilityLabel={`${rule.label}, ${met ? "done" : "not yet"}`}
+            accessibilityLabel={t("auth.pwRule", { rule: rule.label, state: met ? t("auth.pwDone") : t("auth.pwNotYet") })}
             style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}
           >
             <Icon name={met ? "checkCircle" : "circle"} size={size.iconSm} color={met ? color.success : color.borderStrong} />

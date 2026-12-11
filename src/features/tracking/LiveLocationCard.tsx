@@ -2,6 +2,7 @@ import { View } from "react-native";
 import type { CustomerJob } from "@/api/jobs";
 import { AppText, Card } from "@/components";
 import { Notice } from "@/features/auth/Notice";
+import { useT } from "@/i18n";
 import { ageText } from "./ageText";
 import { LiveMap } from "./LiveMap";
 import { mapAvailable } from "./mapStyle";
@@ -11,11 +12,13 @@ import { space } from "@/theme";
 /** "Where is X": the handyman's position while they are on the way. Gone when the job isn't on the way. */
 export function LiveLocationCard({ job, who }: { job: CustomerJob; who: string }) {
   const state = useTravelLocation(job.id);
+  const { t } = useT();
+  const title = t("tracking.where", { who });
   if (state.status === "loading") return null;
   if (state.status === "error") {
     return (
-      <Notice tone="info" title={`Where is ${who}`}>
-        We can’t check right now. We’ll keep trying while you’re on this page.
+      <Notice tone="info" title={title}>
+        {t("tracking.cantCheck")}
       </Notice>
     );
   }
@@ -25,15 +28,15 @@ export function LiveLocationCard({ job, who }: { job: CustomerJob; who: string }
 
   if (kind === "NOT_SHARING") {
     return (
-      <Notice tone="info" title={`Where is ${who}`}>
-        {`${who} isn’t sharing their location right now.`}
+      <Notice tone="info" title={title}>
+        {t("tracking.notSharing", { who })}
       </Notice>
     );
   }
   if (kind === "LOST") {
     return (
-      <Notice tone="info" title={`Where is ${who}`}>
-        {where.ageSeconds === undefined ? `Waiting for ${who}’s location…` : `We’ve lost ${who}’s location. They’re still on the way.`}
+      <Notice tone="info" title={title}>
+        {where.ageSeconds === undefined ? t("tracking.waiting", { who }) : t("tracking.lost", { who })}
       </Notice>
     );
   }
@@ -41,10 +44,10 @@ export function LiveLocationCard({ job, who }: { job: CustomerJob; who: string }
   // LIVE and STALE carry a position.
   const stale = kind === "STALE";
   const when = where.ageSeconds === undefined ? undefined : ageText(where.ageSeconds);
-  const line = when ? (stale ? `Last seen ${when}` : `Updated ${when}`) : stale ? "Last seen a little while ago" : "Updated just now";
+  const line = when ? (stale ? t("tracking.lastSeen", { when }) : t("tracking.updated", { when })) : stale ? t("tracking.lastSeenVague") : t("tracking.updatedNow");
   return (
-    <Card accessible accessibilityLabel={`Where is ${who}. ${line}.`}>
-      <AppText weight={600} accessibilityRole="header">{`Where is ${who}`}</AppText>
+    <Card accessible accessibilityLabel={t("tracking.cardLabel", { title, line })}>
+      <AppText weight={600} accessibilityRole="header">{title}</AppText>
       {where.lat !== undefined && where.lng !== undefined && mapAvailable() ? (
         <LiveMap lat={where.lat} lng={where.lng} accuracyM={where.accuracyM} stale={stale} />
       ) : null}
@@ -54,7 +57,7 @@ export function LiveLocationCard({ job, who }: { job: CustomerJob; who: string }
         </AppText>
         {stale ? (
           <AppText variant="xs" tone="textMuted">
-            The map shows where they were last seen. They’re still on the way.
+            {t("tracking.mapStale")}
           </AppText>
         ) : null}
       </View>

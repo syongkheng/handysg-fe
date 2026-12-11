@@ -2,6 +2,7 @@ import { View } from "react-native";
 import type { CustomerOffer } from "@/api/offers";
 import type { TradeId } from "@/features/home/trades";
 import { AppText, Button, Card, Icon, StatusPill } from "@/components";
+import { useT } from "@/i18n";
 import { size, space, useTheme } from "@/theme";
 import { jobsDoneText, licenceBadge, offerEta, offerQuoteLine, offerRating } from "./offerText";
 
@@ -30,11 +31,13 @@ export function OfferCard({
   onDecline: () => void;
 }) {
   const { color } = useTheme();
+  const { t, tn } = useT();
   const { handyman: h } = offer;
   const badge = licenceBadge(h.licenceType, trade);
   const eta = offerEta(offer.etaMinutes);
   const rated = h.rating.count > 0 && h.rating.average !== null;
   const unread = offer.unreadMessages;
+  const messageLabel = unread > 0 ? t("offers.messageNameUnread", { name: h.username, unread }) : t("offers.messageName", { name: h.username });
   return (
     <Card testID={`offer-${offer.id}`}>
       <View style={{ gap: space[1] }}>
@@ -53,7 +56,7 @@ export function OfferCard({
           <View style={{ flexDirection: "row", alignItems: "center", gap: space[1] }}>
             <Icon name="checkCircle" size={size.iconSm} color={color.success} />
             <AppText variant="xs" weight={600} tone="success" style={{ flex: 1 }}>
-              Name checked against licence
+              {t("offers.nameChecked")}
             </AppText>
           </View>
         ) : null}
@@ -68,12 +71,12 @@ export function OfferCard({
       <AppText weight={600} tone={offer.quote ? "text" : "textMuted"}>
         {offerQuoteLine(offer.quote)}
       </AppText>
-      <Button label={`Choose ${h.username}`} onPress={onChoose} disabled={disabled} loading={busy} />
+      <Button label={t("offers.choose", { name: h.username })} onPress={onChoose} disabled={disabled} loading={busy} />
       <View style={{ flexDirection: "row", gap: space[3], alignItems: "center" }}>
         <View style={{ flex: 1 }}>
           <Button
-            label={unread > 0 ? `Message ${h.username}, ${unread} new` : `Message ${h.username}`}
-            accessibilityLabel={unread > 0 ? `Message ${h.username}, ${unread} new` : `Message ${h.username}`}
+            label={messageLabel}
+            accessibilityLabel={messageLabel}
             variant="secondary"
             height="compact"
             onPress={onMessage}
@@ -81,10 +84,10 @@ export function OfferCard({
           />
         </View>
         <View style={{ flex: 1 }}>
-          <Button label="Decline" accessibilityLabel={`Decline ${h.username}`} variant="warning" height="compact" onPress={onDecline} disabled={disabled} />
+          <Button label={t("offers.decline")} accessibilityLabel={t("offers.declineName", { name: h.username })} variant="warning" height="compact" onPress={onDecline} disabled={disabled} />
         </View>
       </View>
-      {unread > 0 ? <StatusPill label={`${unread} new ${unread === 1 ? "message" : "messages"}`} tone="warning" icon="message" /> : null}
+      {unread > 0 ? <StatusPill label={tn("jobpage.row.newMessages", unread)} tone="warning" icon="message" /> : null}
     </Card>
   );
 }

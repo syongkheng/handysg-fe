@@ -31,7 +31,7 @@ import { TimeProposal } from "@/features/jobs/TimeProposal";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { VisitBanner } from "@/features/jobs/VisitBanner";
 import { WhenPicker, type WhenValue } from "@/features/jobs/WhenPicker";
-import { EDIT_BLOCKED_NOTE, offersOn } from "@/features/offers/offerText";
+import { editBlockedNote, offersOn } from "@/features/offers/offerText";
 import { OffersSection } from "@/features/offers/OffersSection";
 import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
 import { JobPhotos } from "@/features/photos/JobPhotos";
@@ -350,7 +350,7 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
       <CollapsibleSection title={t("jobs.details")} expanded={detailsOpen} locked={!!editing} onToggle={() => setDetailsChoice(!detailsOpen)}>
         {holdsOffers ? (
           <AppText variant="xs" tone="textMuted">
-            {EDIT_BLOCKED_NOTE}
+            {editBlockedNote()}
           </AppText>
         ) : null}
         <EditableSection title={t("jobs.theProblem")} canEdit={editable && !editing} onEdit={() => startEdit("description")}>

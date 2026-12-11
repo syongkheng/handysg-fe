@@ -101,6 +101,7 @@ export function AppBar({ title, parent, action = "back", fallbackHref = "/", onB
  * the previous step's width and grows to this one, which reads as moving forward.
  */
 function StepProgress({ current, total }: { current: number; total: number }) {
+  const { t } = useT();
   const { color } = useTheme();
   const [progress] = useState(() => new Animated.Value(Math.max(current - 1, 0) / total));
 
@@ -114,7 +115,7 @@ function StepProgress({ current, total }: { current: number; total: number }) {
   return (
     <View
       accessibilityRole="progressbar"
-      accessibilityLabel={`Step ${current} of ${total}`}
+      accessibilityLabel={t("common.stepOf", { current, total })}
       accessibilityValue={{ min: 0, max: total, now: current }}
       style={{ height: space[1], backgroundColor: color.border }}
     >

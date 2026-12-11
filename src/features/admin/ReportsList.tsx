@@ -3,6 +3,7 @@ import { adminJobsApi, ADMIN_JOB_LIST_LIMIT } from "@/api/adminJobs";
 import type { ReportStatus } from "@/api/reports";
 import { AppText, FilterChips, StatusPill } from "@/components";
 import { formatWhen, tradeName } from "@/features/jobs/jobFormat.en";
+import { inEnglish } from "@/i18n";
 import { categoryTitle } from "@/features/report/categories";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { AdminLoadState } from "./AdminLoadState";
@@ -24,7 +25,7 @@ export function AdminReportsList({ filter, onFilter }: { filter: ReportStatus; o
       <AdminLoadState list what="reports" loaded={!!data} failure={failure} reload={reload} />
       {data?.length === 0 ? <AppText tone="textMuted">{`No ${filter.toLowerCase()} reports.`}</AppText> : null}
       {data?.map((r) => {
-        const title = categoryTitle(r.category, r.reporterRole);
+        const title = inEnglish(() => categoryTitle(r.category, r.reporterRole));
         const meta = `${tradeName(r.trade)} job · from the ${r.reporterRole.toLowerCase()}, ${personName(r.reporter)} · ${formatWhen(r.createdAt)}`;
         const pill = reportPill(r.status);
         return (

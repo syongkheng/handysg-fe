@@ -16,6 +16,7 @@ import { Detail } from "@/features/handyman/Detail";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { formatPostedAt, tradeName } from "@/features/jobs/jobFormat.en";
 import { visibleText } from "@/features/jobs/visibleText";
+import { inEnglish } from "@/i18n";
 import { categoryTitle } from "@/features/report/categories";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { space } from "@/theme";
@@ -45,7 +46,7 @@ function Report({ id }: { id: string }) {
       <View style={{ gap: space[3] }}>
         <StatusPill label={pill.label} tone={pill.tone} icon={pill.icon} />
         <AppText variant="2xl" accessibilityRole="header">
-          {categoryTitle(data.category, data.reporterRole)}
+          {inEnglish(() => categoryTitle(data.category, data.reporterRole))}
         </AppText>
         <AppText tone="textMuted">{`${tradeName(data.trade)} job · sent ${formatPostedAt(data.createdAt)}`}</AppText>
       </View>

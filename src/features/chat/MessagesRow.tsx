@@ -1,11 +1,13 @@
 import { View } from "react-native";
 import { AppText, Icon, PressableCard, StatusPill } from "@/components";
+import { useT } from "@/i18n";
 import { size, space, useTheme } from "@/theme";
 
 /** The way into a job's chat: one row, with how many messages are new. */
 export function MessagesRow({ label, unread, onPress }: { label: string; unread: number; onPress: () => void }) {
   const { color } = useTheme();
-  const fresh = unread > 0 ? `${unread} new` : undefined;
+  const { t } = useT();
+  const fresh = unread > 0 ? t("chat.nNew", { n: unread }) : undefined;
   return (
     <PressableCard
       accessibilityRole="button"

@@ -8,11 +8,12 @@ import { useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, BottomBar, Button, Screen, TextField } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
-import { formatWhen, type JobSide } from "@/features/jobs/jobFormat.en";
+import { formatWhen, type JobSide } from "@/features/jobs/jobFormat";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { useLiveData } from "@/features/jobs/useLiveData";
 import { visibleText } from "@/features/jobs/visibleText";
 import { useOpenedFrom } from "@/features/notify/useOpenedFrom";
+import { useT } from "@/i18n";
 import { useTheme, radius, size, space } from "@/theme";
 import { QUICK_REPLIES, withReply } from "./quickReplies";
 import { mergePage, withSent, type Thread } from "./thread";
@@ -38,14 +39,15 @@ export function ChatFrame({
   onContentSizeChange?: () => void;
 }) {
   const mine = side === "HANDYMAN";
-  const from = useOpenedFrom("Job", { pathname: mine ? "/work/[id]" : "/job/[id]", params: { id: jobId } });
+  const { t } = useT();
+  const from = useOpenedFrom(t("workjob.title"), { pathname: mine ? "/work/[id]" : "/job/[id]", params: { id: jobId } });
   return (
     // Around the header too, so the keyboard's height is measured from the top of the screen.
     <KeyboardAvoidingView behavior="padding" enabled={Platform.OS !== "web"} style={{ flex: 1 }}>
       <Screen
         scrollRef={scrollRef}
         onContentSizeChange={onContentSizeChange}
-        header={<AppBar title="Messages" {...from} />}
+        header={<AppBar title={t("chat.title")} {...from} />}
         edges={footer ? ["left", "right"] : undefined}
         footer={footer}
         footerFlush
@@ -61,6 +63,7 @@ export function ChatFrame({
 export function Chat({ side, jobId, offerId }: { side: JobSide; jobId: string; /** The customer's chat with one offeror, before anyone is chosen. */ offerId?: string }) {
   const { getAccessToken } = useSessionActions();
   const router = useRouter();
+  const { t } = useT();
   const other = side === "HANDYMAN" ? "customer" : "handyman";
   const held = useRef<Thread | undefined>(undefined);
   /** Something new to show: go to the end once it has been laid out. */
@@ -81,7 +84,7 @@ export function Chat({ side, jobId, offerId }: { side: JobSide; jobId: string; /
     },
     [side, jobId, offerId, getAccessToken],
   );
-  const { state, refresh, reload } = useLiveData(load, (t) => (t.canSend ? CHAT_POLL_MS : CHAT_CLOSED_POLL_MS), { signals: jobId });
+  const { state, refresh, reload } = useLiveData(load, (thread) => (thread.canSend ? CHAT_POLL_MS : CHAT_CLOSED_POLL_MS), { signals: jobId });
 
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -103,10 +106,10 @@ export function Chat({ side, jobId, offerId }: { side: JobSide; jobId: string; /
     } catch (e) {
       // The draft stays, to send again.
       if (e instanceof ApiError && e.code === "chat_closed") {
-        setError("This chat has closed, so your message wasn’t sent.");
+        setError(t("chat.closedSent"));
         void refresh();
       } else if (e instanceof ApiError && e.code === "too_many_requests") {
-        setError("You’ve sent a lot of messages. Please try again a little later.");
+        setError(t("chat.tooMany"));
       } else {
         setError(authErrorMessage(e));
       }
@@ -131,28 +134,28 @@ export function Chat({ side, jobId, offerId }: { side: JobSide; jobId: string; /
   const seeOffers = side === "CUSTOMER" && !offerId;
   const offersNote = (
     <>
-      <Notice tone="info" title="No messages here">
-        If a handyman offered on your job, their messages are with their offer on the job page.
+      <Notice tone="info" title={t("chat.noneHereTitle")}>
+        {t("chat.noneHereBody")}
       </Notice>
-      <Button label="See your offers" onPress={() => router.replace({ pathname: "/job/[id]", params: { id: jobId, to: "offers" } })} />
+      <Button label={t("chat.seeOffers")} onPress={() => router.replace({ pathname: "/job/[id]", params: { id: jobId, to: "offers" } })} />
     </>
   );
 
-  if (state.status === "loading") return frame(<AppText tone="textMuted">Loading your messages…</AppText>);
+  if (state.status === "loading") return frame(<AppText tone="textMuted">{t("chat.loading")}</AppText>);
   if (state.status === "error") {
     const status = state.error instanceof ApiError ? state.error.httpStatus : 0;
     return frame(
       seeOffers && status === 404 ? (
         offersNote
       ) : status === 404 || status === 400 || status === 403 ? (
-        <Notice tone="info" title="Messages not available">
-          {status === 403 ? authErrorMessage(state.error) : "You can no longer see the messages for this job."}
+        <Notice tone="info" title={t("chat.unavailableTitle")}>
+          {status === 403 ? authErrorMessage(state.error) : t("chat.unavailableBody")}
         </Notice>
       ) : (
         <>
-          <Notice title="Couldn’t load your messages">{authErrorMessage(state.error)}</Notice>
+          <Notice title={t("chat.cantLoad")}>{authErrorMessage(state.error)}</Notice>
           <Button
-            label="Try again"
+            label={t("common.tryAgain")}
             variant="secondary"
             onPress={() => {
               held.current = undefined;
@@ -167,21 +170,21 @@ export function Chat({ side, jobId, offerId }: { side: JobSide; jobId: string; /
   const { canSend } = state.data;
   const messages = withSent(state.data, sent);
   if (seeOffers && !canSend && state.data.messages.length === 0 && sent.length === 0) return frame(offersNote);
-  const closed = error ? <Notice title="Message not sent">{error}</Notice> : null;
+  const closed = error ? <Notice title={t("chat.notSent")}>{error}</Notice> : null;
 
   return frame(
     <>
-      <AppText variant="xs" tone="textMuted">{offerId ? "About your job, between you and a handyman who offered. You haven’t chosen anyone yet." : `About this job, between you and the ${other}.`}</AppText>
+      <AppText variant="xs" tone="textMuted">{offerId ? t("chat.aboutOffer") : other === "customer" ? t("chat.aboutJobCustomer") : t("chat.aboutJobHandyman")}</AppText>
       {state.stale ? <StaleNote onRetry={refresh} /> : null}
       {messages.length === 0 ? (
-        <AppText tone="textMuted">{canSend ? "No messages yet. Say hello, or sort out the details of the visit." : "There are no messages for this job."}</AppText>
+        <AppText tone="textMuted">{canSend ? t("chat.emptyCanSend") : t("chat.emptyClosed")}</AppText>
       ) : (
-        messages.map((message) => <Bubble key={message.id} message={message} from={message.mine ? "You" : other === "customer" ? "Customer" : "Handyman"} />)
+        messages.map((message) => <Bubble key={message.id} message={message} from={message.mine ? t("chat.you") : other === "customer" ? t("chat.customer") : t("chat.handyman")} />)
       )}
       {canSend ? null : (
         <>
-          <Notice tone="info" title="This chat is closed">
-            {messages.length ? "You can still read it, but no more messages can be sent." : "No messages can be sent on this job now."}
+          <Notice tone="info" title={t("chat.closedTitle")}>
+            {messages.length ? t("chat.closedRead") : t("chat.closedNone")}
           </Notice>
           {closed}
         </>
@@ -194,10 +197,10 @@ export function Chat({ side, jobId, offerId }: { side: JobSide; jobId: string; /
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: space[2] }}>
           <View style={{ flex: 1 }}>
             <TextField
-              label="Message"
+              label={t("chat.messageLabel")}
               value={draft}
-              onChangeText={(t) => {
-                setDraft(t.slice(0, MESSAGE_MAX));
+              onChangeText={(text) => {
+                setDraft(text.slice(0, MESSAGE_MAX));
                 setError(undefined);
               }}
               multiline
@@ -207,10 +210,10 @@ export function Chat({ side, jobId, offerId }: { side: JobSide; jobId: string; /
               editable={!sending}
             />
           </View>
-          <Button label="Send" height="compact" onPress={() => void send()} loading={sending} disabled={!visibleText(draft)} />
+          <Button label={t("chat.send")} height="compact" onPress={() => void send()} loading={sending} disabled={!visibleText(draft)} />
         </View>
         <AppText variant="xs" tone="textMuted">
-          {draft.length > MESSAGE_MAX - 100 ? `${draft.length}/${MESSAGE_MAX}` : "Please leave out phone numbers and addresses. We try to hide them."}
+          {draft.length > MESSAGE_MAX - 100 ? `${draft.length}/${MESSAGE_MAX}` : t("chat.noContacts")}
         </AppText>
       </BottomBar>
     ) : undefined,
@@ -223,12 +226,13 @@ export function Chat({ side, jobId, offerId }: { side: JobSide; jobId: string; /
  */
 function QuickReplies({ replies, disabled, onPick }: { replies: readonly string[]; disabled: boolean; onPick: (reply: string) => void }) {
   const { color } = useTheme();
+  const { t } = useT();
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="always"
-      accessibilityLabel="Quick replies"
+      accessibilityLabel={t("chat.quickReplies")}
       // The bar's side padding is the page's: the row runs to the screen's edges.
       style={{ marginHorizontal: -space[5], flexGrow: 0 }}
       contentContainerStyle={{ paddingHorizontal: space[5], gap: space[2] }}
@@ -237,7 +241,7 @@ function QuickReplies({ replies, disabled, onPick }: { replies: readonly string[
         <Pressable
           key={reply}
           accessibilityRole="button"
-          accessibilityLabel={`Add “${reply}” to your message`}
+          accessibilityLabel={t("chat.addReply", { reply })}
           disabled={disabled}
           onPress={() => onPick(reply)}
           style={({ pressed }) => ({
@@ -263,11 +267,12 @@ function QuickReplies({ replies, disabled, onPick }: { replies: readonly string[
 /** One message: mine on the right in primary-subtle, theirs on the left outlined. */
 function Bubble({ message, from }: { message: Message; from: string }) {
   const { color } = useTheme();
+  const { t } = useT();
   const when = formatWhen(message.at);
   return (
     <View
       accessible
-      accessibilityLabel={`${from}, ${when}: ${message.body}`}
+      accessibilityLabel={t("chat.bubble", { from, when, body: message.body })}
       style={{ alignSelf: message.mine ? "flex-end" : "flex-start", alignItems: message.mine ? "flex-end" : "flex-start", maxWidth: "85%", gap: space[1] }}
     >
       <View
@@ -285,7 +290,7 @@ function Bubble({ message, from }: { message: Message; from: string }) {
         <AppText>{message.body}</AppText>
       </View>
       <AppText variant="xs" tone="textMuted">
-        {`${from} · ${when}`}
+        {t("chat.bubbleMeta", { from, when })}
       </AppText>
     </View>
   );

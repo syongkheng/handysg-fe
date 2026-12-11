@@ -1,15 +1,13 @@
 import type { HandymanPreferences } from "@/api/preferences";
+import { t, tn } from "@/i18n";
 
 /** "Standby on · 3 districts", for the Work tab. */
 export function preferencesSummary({ onStandby, districts }: Pick<HandymanPreferences, "onStandby" | "districts">): string {
-  const where = districts.length === 0 ? "All districts" : `${districts.length} preferred ${districts.length === 1 ? "district" : "districts"}`;
-  return `Standby ${onStandby ? "on" : "off"} · ${where}`;
+  const where = districts.length === 0 ? t("workjob.prefs.allDistricts") : tn("workjob.prefs.preferredN", districts.length);
+  return t(onStandby ? "workjob.prefs.summaryOn" : "workjob.prefs.summaryOff", { where });
 }
 
 /** What standby means, word for word what the server does. */
-export const standbyMeaning = (alertEmailMinutes: number): readonly string[] => [
-  "HandySG emails you when an urgent job in your approved trades opens, in your preferred districts (all districts if none chosen).",
-  `At most one such email every ${alertEmailMinutes} minutes. It isn’t guaranteed, and the email names only the trade. There’s no standby fee or rate.`,
-];
+export const standbyMeaning = (alertEmailMinutes: number): readonly string[] => [t("workjob.prefs.meaning1"), t("workjob.prefs.meaning2", { minutes: String(alertEmailMinutes) })];
 
-export const DISTRICTS_MEANING = "Preferred districts never hide jobs. Available jobs in them are listed first, after urgent ones, and marked.";
+export const districtsMeaning = (): string => t("workjob.prefs.districtsMeaning");

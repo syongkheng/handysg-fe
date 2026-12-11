@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText, Button, IconButton } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
+import { useT } from "@/i18n";
 import { space, useTheme } from "@/theme";
 import { RemotePhoto, type ShownPhoto } from "./RemotePhoto";
 
@@ -30,6 +31,7 @@ export function PhotoViewer({
   confirmRemove?: boolean;
 }) {
   const { color } = useTheme();
+  const { t } = useT();
   const [confirming, setConfirming] = useState<string>();
   const shown = index === undefined ? undefined : Math.min(index, photos.length - 1);
   const photo = shown === undefined ? undefined : photos[shown];
@@ -39,7 +41,7 @@ export function PhotoViewer({
     if (gone) onClose();
   }, [gone, onClose]);
   if (shown === undefined || !photo) return null;
-  const label = `Photo ${shown + 1} of ${photos.length}`;
+  const label = t("photos.viewerTitle", { i: shown + 1, n: photos.length });
   const remove = () => {
     setConfirming(undefined);
     onClose();
@@ -53,7 +55,7 @@ export function PhotoViewer({
           <AppText variant="xl" weight={600} accessibilityRole="header" style={{ flex: 1 }}>
             {label}
           </AppText>
-          <IconButton icon="close" label="Close photo" onPress={onClose} />
+          <IconButton icon="close" label={t("photos.closePhoto")} onPress={onClose} />
         </View>
         <ScrollView key={photo.id} maximumZoomScale={4} minimumZoomScale={1} contentContainerStyle={{ flex: 1 }} style={{ flex: 1 }}>
           <RemotePhoto photo={photo} label={label} onExpired={onExpired} retryable resizeMode="contain" style={{ flex: 1, width: "100%" }} />
@@ -62,24 +64,24 @@ export function PhotoViewer({
           {photos.length > 1 ? (
             <View style={{ flexDirection: "row", gap: space[3] }}>
               <View style={{ flex: 1 }}>
-                <Button label="Previous" accessibilityLabel="Previous photo" variant="secondary" height="compact" disabled={shown === 0} onPress={() => onIndex(shown - 1)} />
+                <Button label={t("photos.previous")} accessibilityLabel={t("photos.previousPhoto")} variant="secondary" height="compact" disabled={shown === 0} onPress={() => onIndex(shown - 1)} />
               </View>
               <View style={{ flex: 1 }}>
-                <Button label="Next" accessibilityLabel="Next photo" variant="secondary" height="compact" disabled={shown === photos.length - 1} onPress={() => onIndex(shown + 1)} />
+                <Button label={t("photos.next")} accessibilityLabel={t("photos.nextPhoto")} variant="secondary" height="compact" disabled={shown === photos.length - 1} onPress={() => onIndex(shown + 1)} />
               </View>
             </View>
           ) : null}
-          {onRemove ? <Button label="Remove photo" variant="warning" height="compact" onPress={() => (confirmRemove ? setConfirming(photo.id) : remove())} /> : null}
+          {onRemove ? <Button label={t("photos.removePhoto")} variant="warning" height="compact" onPress={() => (confirmRemove ? setConfirming(photo.id) : remove())} /> : null}
         </View>
       </SafeAreaView>
       <DangerDialog
         visible={confirming === photo.id}
         tone="warning"
         armDelayMs={CONFIRM_ARM_MS}
-        title="Remove this photo?"
-        message="It’s deleted from the job. You can add another while the job is open."
-        confirmLabel="Yes, remove it"
-        cancelLabel="Keep photo"
+        title={t("photos.removeTitle")}
+        message={t("photos.removeMsg")}
+        confirmLabel={t("photos.yesRemove")}
+        cancelLabel={t("photos.keep")}
         onConfirm={remove}
         onCancel={() => setConfirming(undefined)}
       />

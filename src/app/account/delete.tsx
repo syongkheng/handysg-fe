@@ -14,21 +14,14 @@ import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { OtpInput, OTP_LENGTH } from "@/features/auth/OtpInput";
 import { StepHeader } from "@/features/auth/StepHeader";
+import { t as tg, useT } from "@/i18n";
 import { size, space, useTheme } from "@/theme";
 
 type Phase = "review" | "password" | "code" | "done";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
-const WHAT_GOES = [
-  "Your username, email, password and date of birth",
-  "Your saved addresses",
-  "The addresses, descriptions and photos of jobs you posted, and notes on your jobs and quotes",
-  "Messages you wrote, every message on jobs you posted, and what you wrote in problem reports",
-  "If you applied as a handyman: your full name, licence numbers and licence files, and your standby and preferred districts",
-  "Your notifications",
-  "Your sign-ins on every device",
-];
+const whatGoes = () => [tg("account.del.goes1"), tg("account.del.goes2"), tg("account.del.goes3"), tg("account.del.goes4"), tg("account.del.goes5"), tg("account.del.goes6"), tg("account.del.goes7")];
 
 /**
  * Delete account: review what's removed → a danger dialog to confirm → password → the 6-digit
@@ -39,6 +32,7 @@ export default function DeleteAccountScreen() {
   const router = useRouter();
   const { color } = useTheme();
   const settings = useSettingsParent();
+  const { t } = useT();
   const { getAccessToken, signOut } = useSessionActions();
   const [phase, setPhase] = useState<Phase>("review");
   const [dialog, setDialog] = useState(false);
@@ -51,13 +45,13 @@ export default function DeleteAccountScreen() {
 
   useEffect(() => {
     if (cooldown <= 0) return;
-    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
   }, [cooldown]);
 
   async function sendCode() {
     if (!password) {
-      setError("Enter your password.");
+      setError(t("account.del.enterPassword"));
       return;
     }
     setBusy(true);
@@ -69,7 +63,7 @@ export default function DeleteAccountScreen() {
       setCooldown(RESEND_COOLDOWN_SECONDS);
       setPhase("code");
     } catch (e) {
-      setError(e instanceof ApiError && e.code === "incorrect_password" ? "That password isn’t right." : authErrorMessage(e));
+      setError(e instanceof ApiError && e.code === "incorrect_password" ? t("account.del.wrongPassword") : authErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -100,7 +94,7 @@ export default function DeleteAccountScreen() {
     } catch (e) {
       setError(
         e instanceof ApiError && e.code === "otp_invalid"
-          ? "That code is wrong or has expired. Try again, or send a new one."
+          ? t("auth.otpWrong")
           : authErrorMessage(e),
       );
       setCode("");
@@ -111,45 +105,45 @@ export default function DeleteAccountScreen() {
 
   if (phase === "done") {
     return (
-      <Screen keyboardInsets header={<AppBar title="Account deleted" action="close" onBack={() => router.replace("/")} />} gap={space[6]}>
-        <StepHeader icon="checkCircle" title="Your account has been deleted">
-          Your personal data has been removed and you’ve been signed out on every device. We’ve emailed you a confirmation.
+      <Screen keyboardInsets header={<AppBar title={t("account.del.doneBar")} action="close" onBack={() => router.replace("/")} />} gap={space[6]}>
+        <StepHeader icon="checkCircle" title={t("account.del.doneTitle")}>
+          {t("account.del.doneBody")}
         </StepHeader>
-        <Button label="Back to Home" onPress={() => router.replace("/")} />
+        <Button label={t("account.del.backHome")} onPress={() => router.replace("/")} />
       </Screen>
     );
   }
 
   return (
-    <Screen keyboardInsets header={<AppBar title="Delete account" {...settings} />} gap={space[6]}>
+    <Screen keyboardInsets header={<AppBar title={t("account.deleteAccount")} {...settings} />} gap={space[6]}>
       <SignedInOnly>
         {phase === "review" ? (
           <>
-            <StepHeader icon="alert" title="Delete your account?">
-              This permanently removes your HandySG account. It can’t be undone.
+            <StepHeader icon="alert" title={t("account.del.reviewTitle")}>
+              {t("account.del.reviewBody")}
             </StepHeader>
             <Card>
-              <AppText weight={600}>What gets deleted</AppText>
-              {WHAT_GOES.map((item) => (
+              <AppText weight={600}>{t("account.del.whatGoes")}</AppText>
+              {whatGoes().map((item) => (
                 <View key={item} style={{ flexDirection: "row", gap: space[2], alignItems: "center" }}>
                   <Icon name="close" size={size.iconSm} color={color.danger} />
                   <AppText style={{ flex: 1 }}>{item}</AppText>
                 </View>
               ))}
               <AppText variant="xs" tone="textMuted">
-                Star ratings you gave and received stay, without your details. Your username and email are freed, so they can be used to sign up again.
+                {t("account.del.ratingsStay")}
               </AppText>
             </Card>
             <LiveJobsWarning />
-            <Notice tone="info" title="Want a copy first?">
-              <TextLink label="Export my data" variant="sm" onPress={() => router.push("/account/export")} />
+            <Notice tone="info" title={t("account.del.copyFirst")}>
+              <TextLink label={t("account.exportMy")} variant="sm" onPress={() => router.push("/account/export")} />
             </Notice>
-            <Button label="Delete my account" variant="danger" onPress={() => setDialog(true)} />
+            <Button label={t("account.del.deleteMy")} variant="danger" onPress={() => setDialog(true)} />
             <DangerDialog
               visible={dialog}
-              title="Are you sure?"
-              message="Your account and personal data will be permanently deleted. You’ll confirm with your password and a code sent to your email."
-              confirmLabel="Yes, continue"
+              title={t("account.del.sure")}
+              message={t("account.del.sureMsg")}
+              confirmLabel={t("account.del.yesContinue")}
               onCancel={() => setDialog(false)}
               onConfirm={() => {
                 setDialog(false);
@@ -161,14 +155,14 @@ export default function DeleteAccountScreen() {
 
         {phase === "password" ? (
           <>
-            <StepHeader icon="lock" title="Confirm it’s you">
-              Enter your password. We’ll then email you a 6-digit code to finish deleting your account.
+            <StepHeader icon="lock" title={t("account.del.confirmYou")}>
+              {t("account.del.confirmYouBody")}
             </StepHeader>
             <TextField
-              label="Password"
+              label={t("auth.password")}
               value={password}
-              onChangeText={(t) => {
-                setPassword(t);
+              onChangeText={(text) => {
+                setPassword(text);
                 setError(undefined);
               }}
               secureToggle
@@ -181,15 +175,15 @@ export default function DeleteAccountScreen() {
               error={error}
               autoFocus
             />
-            <Button label="Send code" variant="danger" onPress={sendCode} loading={busy} />
+            <Button label={t("common.sendCode")} variant="danger" onPress={sendCode} loading={busy} />
           </>
         ) : null}
 
         {phase === "code" && challenge ? (
           <>
-            <StepHeader icon="shield" title="Enter the code">
+            <StepHeader icon="shield" title={t("account.del.enterCode")}>
               <AppText tone="textMuted">
-                We sent a 6-digit code to <AppText weight={600}>{challenge.sentTo}</AppText>. Entering it deletes your account.
+                {t("auth.codeSentPre")}<AppText weight={600}>{challenge.sentTo}</AppText>{t("account.del.codePost")}
               </AppText>
             </StepHeader>
             <View style={{ gap: space[3] }}>
@@ -211,7 +205,7 @@ export default function DeleteAccountScreen() {
             </View>
             {/* No auto-submit here: deleting needs a deliberate tap on the red button. */}
             <Button
-              label="Delete my account permanently"
+              label={t("account.del.deletePerm")}
               variant="danger"
               onPress={deleteAccount}
               loading={busy}
@@ -220,10 +214,10 @@ export default function DeleteAccountScreen() {
             <View style={{ alignItems: "center" }}>
               {cooldown > 0 ? (
                 <AppText variant="sm" tone="textMuted">
-                  Didn’t get it? Send a new code in {cooldown}s
+                  {t("auth.didntGet", { n: String(cooldown) })}
                 </AppText>
               ) : (
-                <TextLink label="Send a new code" onPress={resend} />
+                <TextLink label={t("common.sendNewCode")} onPress={resend} />
               )}
             </View>
           </>

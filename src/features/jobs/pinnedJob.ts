@@ -1,5 +1,6 @@
 import type { HandymanJob } from "@/api/handymanJobs";
 import type { CustomerJob, JobStatus } from "@/api/jobs";
+import { t } from "@/i18n";
 import type { JobPill } from "./jobFormat";
 import { jobStatusPill, jobWaitingFor } from "./jobFormat";
 import { waitsOnCustomer } from "./needsYou";
@@ -33,7 +34,7 @@ export function pickPinned(jobs: readonly CustomerJob[]): Pinned | undefined {
 /** The card's pill: the job's own, unless a new time is the thing waiting for an answer. */
 export function cardPill(job: CustomerJob): JobPill {
   if (job.actions.includes("ACCEPT_TIME") && !job.actions.includes("APPROVE_QUOTE") && !job.actions.includes("CONFIRM_DONE")) {
-    return { label: "New time to answer", tone: "warning", icon: "calendar" };
+    return { label: t("jobpage.row.newTime"), tone: "warning", icon: "calendar" };
   }
   return jobStatusPill(job);
 }
@@ -58,13 +59,13 @@ export function handymanRank(job: Pick<HandymanJob, "actions" | "visitStatus" | 
 
 /** The panel's pill for the handyman's job: the job's own, unless a new time waits for their answer. */
 export function handymanPanelPill(job: HandymanJob): JobPill {
-  if (handymanMustAnswer(job)) return { label: "New time to answer", tone: "warning", icon: "calendar" };
+  if (handymanMustAnswer(job)) return { label: t("jobpage.row.newTime"), tone: "warning", icon: "calendar" };
   return jobStatusPill(job, "HANDYMAN");
 }
 
 /** What the handyman does next, in plain words. Never the address, the customer or a phone number. */
 export function handymanNext(job: HandymanJob): string | undefined {
-  if (handymanMustAnswer(job)) return "The customer suggested a new time";
+  if (handymanMustAnswer(job)) return t("pinned.mustAnswer");
   return jobWaitingFor(job, "HANDYMAN");
 }
 
@@ -100,6 +101,6 @@ export function pickPanel(customerJobs: readonly CustomerJob[], handymanJobs: re
 
 /** The small label above the title: which job this is, in the words of the role. */
 export function panelLabel(side: PanelJob["side"], both: boolean): string {
-  if (side === "CUSTOMER") return both ? "Your booking" : "Active job";
-  return both ? "Your job" : "Your job in progress";
+  if (side === "CUSTOMER") return both ? t("pinned.yourBooking") : t("pinned.activeJob");
+  return both ? t("pinned.yourJob") : t("pinned.yourJobInProgress");
 }

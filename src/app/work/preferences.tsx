@@ -6,14 +6,16 @@ import { useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, BottomBar, Button, Card, Checkbox, Screen, Section, TextLink } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
-import { DISTRICTS_MEANING, standbyMeaning } from "@/features/work/preferencesText";
+import { districtsMeaning, standbyMeaning } from "@/features/work/preferencesText";
 import { useRecheckAccess } from "@/features/work/useRecheckAccess";
 import { WorkGate } from "@/features/work/WorkGate";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 function Frame({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+  const { t } = useT();
   return (
-    <Screen header={<AppBar title="Standby and areas" parent="Work" fallbackHref="/work" />} gap={space[6]} edges={footer ? ["left", "right"] : undefined} footer={footer} footerFlush>
+    <Screen header={<AppBar title={t("workjob.prefs.title")} parent={t("nav.work")} fallbackHref="/work" />} gap={space[6]} edges={footer ? ["left", "right"] : undefined} footer={footer} footerFlush>
       {children}
     </Screen>
   );
@@ -35,6 +37,7 @@ type Choice = Pick<HandymanPreferences, "onStandby" | "districts">;
 const same = (a: Choice, b: Choice) => a.onStandby === b.onStandby && a.districts.join() === b.districts.join();
 
 function Preferences() {
+  const { t, tn } = useT();
   const { getAccessToken } = useSessionActions();
   const [saved, setSaved] = useState<HandymanPreferences>();
   /** What's been changed and not saved yet. */
@@ -63,9 +66,9 @@ function Preferences() {
     return frame(
       failure ? (
         <>
-          <Notice title="Couldn’t load your standby and areas">{authErrorMessage(failure)}</Notice>
+          <Notice title={t("workjob.prefs.cantLoad")}>{authErrorMessage(failure)}</Notice>
           <Button
-            label="Try again"
+            label={t("common.tryAgain")}
             variant="secondary"
             onPress={() => {
               setFailure(undefined);
@@ -74,7 +77,7 @@ function Preferences() {
           />
         </>
       ) : (
-        <AppText tone="textMuted">Loading…</AppText>
+        <AppText tone="textMuted">{t("common.loading")}</AppText>
       ),
     );
   }
@@ -111,20 +114,20 @@ function Preferences() {
     <Frame
       footer={
         <BottomBar>
-          {saveError ? <Notice title="Couldn’t save">{saveError}</Notice> : null}
-          {justSaved ? <Notice tone="success">Saved.</Notice> : null}
+          {saveError ? <Notice title={t("jobs.cantSave")}>{saveError}</Notice> : null}
+          {justSaved ? <Notice tone="success">{t("workjob.prefs.saved")}</Notice> : null}
           {dirty ? (
             <AppText variant="xs" tone="textMuted" accessibilityLiveRegion="polite">
-              Not saved yet.
+              {t("workjob.prefs.notSaved")}
             </AppText>
           ) : null}
-          <Button label="Save" onPress={() => void save()} disabled={!dirty} loading={saving} />
+          <Button label={t("common.save")} onPress={() => void save()} disabled={!dirty} loading={saving} />
         </BottomBar>
       }
     >
-      <Section title="Standby">
+      <Section title={t("workjob.prefs.standby")}>
         <Card>
-          <Checkbox label="Email me about urgent jobs" checked={choice.onStandby} onChange={(onStandby) => change({ onStandby })} disabled={saving} />
+          <Checkbox label={t("workjob.prefs.emailMe")} checked={choice.onStandby} onChange={(onStandby) => change({ onStandby })} disabled={saving} />
           {standbyMeaning(saved.alertEmailMinutes).map((line) => (
             <AppText key={line} variant="sm" tone="textMuted">
               {line}
@@ -132,20 +135,20 @@ function Preferences() {
           ))}
         </Card>
       </Section>
-      <Section title="Preferred districts">
+      <Section title={t("workjob.prefs.districts")}>
         <AppText variant="sm" tone="textMuted">
-          {DISTRICTS_MEANING}
+          {districtsMeaning()}
         </AppText>
         <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: space[3] }}>
-          <AppText weight={600}>{count === 0 ? "None chosen: all districts count" : `${count} chosen`}</AppText>
-          {count > 0 ? <TextLink label="Clear all" onPress={() => change({ districts: [] })} disabled={saving} /> : null}
+          <AppText weight={600}>{count === 0 ? t("workjob.prefs.noneChosen") : t("workjob.prefs.nChosen", { count })}</AppText>
+          {count > 0 ? <TextLink label={t("workjob.prefs.clearAll")} onPress={() => change({ districts: [] })} disabled={saving} /> : null}
         </View>
         <Card style={{ gap: space[2] }}>
           {saved.allDistricts.map((d) => (
             <Checkbox
               key={d.district}
-              label={`District ${d.district} · ${d.area}`}
-              hint={`Postal codes starting ${d.sectors.join(", ")}`}
+              label={t("workjob.prefs.district", { district: d.district, area: d.area })}
+              hint={t("workjob.prefs.postal", { sectors: d.sectors.join(", ") })}
               checked={choice.districts.includes(d.district)}
               onChange={(on) => toggle(d.district, on)}
               disabled={saving}

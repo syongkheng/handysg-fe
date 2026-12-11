@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import type { BannerContent } from "./bannerCopy";
 
 /** How long a banner stays, and how long it must have been up before another one may replace it. */
@@ -40,7 +41,7 @@ export const bannerTitle = (
   b: Pick<Banner, "kind" | "count" | "content">,
 ): string =>
   b.kind === "MESSAGE" && b.count > 1
-    ? `${b.count} new messages`
+    ? t("app.newMessages", { count: String(b.count) })
     : b.content.title;
 
 const sameThing = (a: Banner | undefined, jobId: string) => a?.jobId === jobId;

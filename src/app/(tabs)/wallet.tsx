@@ -1,5 +1,6 @@
 import { useSession } from "@/auth/SessionProvider";
 import { AppText, Screen } from "@/components";
+import { useT } from "@/i18n";
 import { GuestTab } from "@/features/auth/GuestTab";
 import { handymanAccess } from "@/features/handyman/access";
 import { EarningsView } from "@/features/handyman/EarningsView";
@@ -8,8 +9,9 @@ import { WalletNote } from "@/features/handyman/WalletNote";
 
 export default function WalletScreen() {
   const session = useSession();
+  const { t } = useT();
   const applications = useHandymanApplications();
-  if (session.status === "guest") return <GuestTab title="Wallet" reason="see your wallet" />;
+  if (session.status === "guest") return <GuestTab title={t("nav.wallet")} reason="see your wallet" />;
 
   // Handymen (approved, or with an expired approval and finished jobs) see their earnings; the
   // note stays for everyone else, and while we're still finding out who they are.
@@ -19,7 +21,7 @@ export default function WalletScreen() {
   return (
     <Screen edges={["top", "left", "right"]}>
       <AppText variant="2xl" accessibilityRole="header">
-        Wallet
+        {t("nav.wallet")}
       </AppText>
       {earns ? <EarningsView /> : <WalletNote />}
     </Screen>

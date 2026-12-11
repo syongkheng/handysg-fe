@@ -3,6 +3,7 @@ import { ApiError, CLIENT_ERROR } from "@/api/ApiError";
 import { jobsApi, type CustomerJob } from "@/api/jobs";
 import { useSessionActions } from "@/auth/SessionProvider";
 import { authErrorMessage } from "@/features/auth/authErrors";
+import { t } from "@/i18n";
 import type { PickedPhoto } from "@/features/handyman/licenceFile";
 
 export type UploadState =
@@ -14,11 +15,11 @@ export type UploadState =
 
 export function photoErrorMessage(e: unknown): string {
   if (e instanceof ApiError) {
-    if (e.code === "too_many_photos") return "This job already has as many photos as it can hold.";
-    if (e.code === "job_state_changed") return "Photos can only be changed while the job is open.";
-    if (e.code === "storage_unavailable") return "Photos can’t be saved right now. Please try again later.";
-    if (e.code === "too_many_requests") return "That’s a lot of photos in a short time. Please try again later.";
-    if (e.fieldName === "photo") return "HandySG couldn’t read that photo. Please choose another one.";
+    if (e.code === "too_many_photos") return t("photos.err.tooMany");
+    if (e.code === "job_state_changed") return t("photos.err.state");
+    if (e.code === "storage_unavailable") return t("photos.err.storage");
+    if (e.code === "too_many_requests") return t("photos.err.rate");
+    if (e.fieldName === "photo") return t("photos.err.read");
   }
   return authErrorMessage(e);
 }

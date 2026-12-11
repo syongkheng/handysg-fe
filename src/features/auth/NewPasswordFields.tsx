@@ -1,5 +1,6 @@
 import { View } from "react-native";
 import { TextField } from "@/components";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 import { PasswordChecklist } from "./PasswordChecklist";
 import { PASSWORD_MAX_LENGTH, passwordMeetsRules } from "./passwordRules";
@@ -30,6 +31,7 @@ export function NewPasswordFields({
   autoFocus?: boolean;
   onSubmit: () => void;
 }) {
+  const { t } = useT();
   const matches = confirm.length > 0 && confirm === password;
   // Only judge the confirmation once it's as long as the password, so it isn't red from the first character.
   const mismatch = !matches && confirm.length > 0 && confirm.length >= password.length;
@@ -47,7 +49,7 @@ export function NewPasswordFields({
       <View style={{ gap: space[3] }}>
         <TextField
           {...field}
-          label={label}
+          label={label === "Password" ? t("auth.password") : t("auth.newPassword")}
           value={password}
           onChangeText={onPassword}
           passwordRules="minlength: 8; maxlength: 64; required: upper; required: lower; required: digit; required: special;"
@@ -58,11 +60,11 @@ export function NewPasswordFields({
       </View>
       <TextField
         {...field}
-        label={label === "Password" ? "Confirm password" : "Confirm new password"}
+        label={label === "Password" ? t("auth.confirmPassword") : t("auth.confirmNew")}
         value={confirm}
         onChangeText={onConfirm}
-        error={mismatch ? "Passwords don't match" : undefined}
-        helper={matches ? "Passwords match" : undefined}
+        error={mismatch ? t("auth.noMatch") : undefined}
+        helper={matches ? t("auth.match") : undefined}
         returnKeyType="next"
         onSubmitEditing={onSubmit}
       />

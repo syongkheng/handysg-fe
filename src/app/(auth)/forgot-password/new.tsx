@@ -8,6 +8,7 @@ import { NewPasswordFields, newPasswordReady } from "@/features/auth/NewPassword
 import { Notice } from "@/features/auth/Notice";
 import { RESET_STEPS, useResetDraft } from "@/features/auth/ResetDraft";
 import { StepHeader } from "@/features/auth/StepHeader";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /**
@@ -18,6 +19,7 @@ import { space } from "@/theme";
 export default function ForgotPasswordNewScreen() {
   const router = useRouter();
   const { draft, update, clear } = useResetDraft();
+  const { t } = useT();
   const { resetToken } = draft;
 
   const [password, setPassword] = useState("");
@@ -63,15 +65,15 @@ export default function ForgotPasswordNewScreen() {
     }
   }
 
-  const header = <AppBar title="New password" parent="Reset password" fallbackHref="/forgot-password" step={{ current: 3, total: RESET_STEPS }} />;
+  const header = <AppBar title={t("auth.newPassword")} parent={t("auth.resetPassword")} fallbackHref="/forgot-password" step={{ current: 3, total: RESET_STEPS }} />;
 
   if (done) {
     return (
-      <Screen header={<AppBar title="Reset password" action="none" />} gap={space[6]}>
-        <StepHeader icon="checkCircle" title="Your password is changed">
-          Log in with the new one. Your devices have been signed out, which can take up to 15 minutes.
+      <Screen header={<AppBar title={t("auth.resetPassword")} action="none" />} gap={space[6]}>
+        <StepHeader icon="checkCircle" title={t("auth.passwordChanged")}>
+          {t("auth.passwordChangedBody")}
         </StepHeader>
-        <Button label="Back to log in" onPress={() => router.dismissTo("/login")} />
+        <Button label={t("auth.backToLogin")} onPress={() => router.dismissTo("/login")} />
       </Screen>
     );
   }
@@ -79,10 +81,10 @@ export default function ForgotPasswordNewScreen() {
   if (expired) {
     return (
       <Screen header={header} gap={space[6]}>
-        <StepHeader icon="lock" title="This step has expired">
-          For your safety the code only works for a short while. Start again and we’ll email you a new one.
+        <StepHeader icon="lock" title={t("auth.stepExpired")}>
+          {t("auth.stepExpiredBody")}
         </StepHeader>
-        <Button label="Start again" onPress={() => router.replace("/forgot-password")} />
+        <Button label={t("auth.startAgain")} onPress={() => router.replace("/forgot-password")} />
       </Screen>
     );
   }
@@ -91,8 +93,8 @@ export default function ForgotPasswordNewScreen() {
 
   return (
     <Screen header={header} gap={space[6]} keyboardInsets>
-      <StepHeader icon="lock" title="Set a new password">
-        Choose a new password. All your devices will be signed out.
+      <StepHeader icon="lock" title={t("auth.setNewTitle")}>
+        {t("auth.setNewBody")}
       </StepHeader>
 
       <NewPasswordFields
@@ -110,8 +112,8 @@ export default function ForgotPasswordNewScreen() {
         onSubmit={() => void submit()}
       />
 
-      {error && !error.field ? <Notice title="Couldn’t change your password">{error.message}</Notice> : null}
-      <Button label="Set new password" onPress={() => void submit()} loading={busy} disabled={!ready} />
+      {error && !error.field ? <Notice title={t("auth.cantChange")}>{error.message}</Notice> : null}
+      <Button label={t("auth.setNewBtn")} onPress={() => void submit()} loading={busy} disabled={!ready} />
     </Screen>
   );
 }

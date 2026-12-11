@@ -17,6 +17,7 @@ import { Notice } from "@/features/auth/Notice";
 import { Detail } from "@/features/handyman/Detail";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { formatFee, formatPostedAt, formatWhen, tradeName, whenLabel } from "@/features/jobs/jobFormat.en";
+import { inEnglish } from "@/i18n";
 import { categoryTitle } from "@/features/report/categories";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { space } from "@/theme";
@@ -72,7 +73,7 @@ function Job({ id }: { id: string }) {
           {data.reports.map((r) => {
             const p = reportPill(r.status);
             // Each side picks from its own wording, so the title and who sent it go together.
-            const title = categoryTitle(r.category, r.reporterRole);
+            const title = inEnglish(() => categoryTitle(r.category, r.reporterRole));
             const meta = `From the ${r.reporterRole === "HANDYMAN" ? "handyman" : "customer"} · ${formatWhen(r.createdAt)}`;
             return (
               <AdminRow key={r.id} title={title} meta={meta} label={`Report: ${title}. ${meta}. ${p.label}`} onPress={() => open({ pathname: "/admin/report/[id]", params: { id: r.id } })}>
