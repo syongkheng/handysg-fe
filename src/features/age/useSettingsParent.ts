@@ -1,5 +1,6 @@
 import type { Href } from "expo-router";
 import { useSession } from "@/auth/SessionProvider";
+import { useT } from "@/i18n";
 
 /**
  * Where the pages normally opened from Profile (legal pages, export, delete) lead back to. While
@@ -7,8 +8,9 @@ import { useSession } from "@/auth/SessionProvider";
  */
 export function useSettingsParent(): { parent: string; fallbackHref: Href } {
   const session = useSession();
+  const { t } = useT();
   if (session.status === "signedIn" && session.user.ageStatus !== "OK") {
-    return { parent: session.user.ageStatus === "BLOCKED" ? "Account locked" : "Date of birth", fallbackHref: "/date-of-birth" };
+    return { parent: session.user.ageStatus === "BLOCKED" ? t("account.accountLocked") : t("auth.dob"), fallbackHref: "/date-of-birth" };
   }
-  return { parent: "Profile", fallbackHref: "/profile" };
+  return { parent: t("nav.profile"), fallbackHref: "/profile" };
 }

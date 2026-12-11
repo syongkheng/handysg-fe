@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { authApi } from "@/api/auth";
 import { AppBar, Button, Screen, TextField, TextLink } from "@/components";
-import { readDateOfBirth, UNDER_AGE_MESSAGE } from "@/features/age/dateOfBirth";
+import { readDateOfBirth, underAgeMessage } from "@/features/age/dateOfBirth";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { EMAIL_PATTERN } from "@/features/auth/passwordRules";
@@ -59,7 +59,7 @@ export default function RegisterEmailStep() {
       if (e instanceof ApiError && e.code === "email_already_registered") setTaken(trimmed);
       else if (e instanceof ApiError && e.code === "username_taken")
         setProblem({ message: t("auth.usernameTaken", { username: draft.username }), fix: "username" });
-      else if (e instanceof ApiError && e.code === "under_age") setProblem({ message: UNDER_AGE_MESSAGE, fix: "dateOfBirth" });
+      else if (e instanceof ApiError && e.code === "under_age") setProblem({ message: underAgeMessage(), fix: "dateOfBirth" });
       else if (e instanceof ApiError && e.fieldName === "dateOfBirth") setProblem({ message: t("auth.checkDob"), fix: "dateOfBirth" });
       else setProblem({ message: authErrorMessage(e) });
     } finally {

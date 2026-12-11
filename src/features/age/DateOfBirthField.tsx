@@ -1,14 +1,13 @@
 import { View } from "react-native";
 import { AppText, TextField, type TextFieldProps } from "@/components";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 import type { DateParts } from "./dateOfBirth";
 
-const BIRTH = "Date of birth";
-
-const FIELDS: readonly { part: keyof DateParts; label: string; placeholder: string; digits: number; flex: number; autoComplete: TextFieldProps["autoComplete"] }[] = [
-  { part: "day", label: "Day", placeholder: "DD", digits: 2, flex: 1, autoComplete: "birthdate-day" },
-  { part: "month", label: "Month", placeholder: "MM", digits: 2, flex: 1, autoComplete: "birthdate-month" },
-  { part: "year", label: "Year", placeholder: "YYYY", digits: 4, flex: 1.5, autoComplete: "birthdate-year" },
+const FIELDS: readonly { part: keyof DateParts; label: "account.day" | "account.month" | "account.year"; placeholder: string; digits: number; flex: number; autoComplete: TextFieldProps["autoComplete"] }[] = [
+  { part: "day", label: "account.day", placeholder: "DD", digits: 2, flex: 1, autoComplete: "birthdate-day" },
+  { part: "month", label: "account.month", placeholder: "MM", digits: 2, flex: 1, autoComplete: "birthdate-month" },
+  { part: "year", label: "account.year", placeholder: "YYYY", digits: 4, flex: 1.5, autoComplete: "birthdate-year" },
 ];
 
 /**
@@ -20,7 +19,7 @@ export function DateOfBirthField({
   onChange,
   error,
   autoFocus = false,
-  label = BIRTH,
+  label: labelProp,
   editable = true,
   onFocus,
   onBlur,
@@ -34,6 +33,9 @@ export function DateOfBirthField({
   onFocus?: () => void;
   onBlur?: () => void;
 }) {
+  const { t } = useT();
+  const isBirth = labelProp === undefined;
+  const label = labelProp ?? t("auth.dob");
   return (
     <View accessibilityLabel={label} style={{ gap: space[2] }}>
       <AppText variant="sm" weight={600}>
@@ -43,13 +45,13 @@ export function DateOfBirthField({
         {FIELDS.map((f, i) => (
           <View key={f.part} style={{ flex: f.flex, minWidth: 0 }}>
             <TextField
-              label={f.label}
+              label={t(f.label)}
               placeholder={f.placeholder}
               value={value[f.part]}
               onChangeText={(t) => onChange({ ...value, [f.part]: t.replace(/\D/g, "").slice(0, f.digits) })}
               keyboardType="number-pad"
               inputMode="numeric"
-              autoComplete={label === BIRTH ? f.autoComplete : "off"}
+              autoComplete={isBirth ? f.autoComplete : "off"}
               editable={editable}
               onFocus={onFocus}
               onBlur={onBlur}

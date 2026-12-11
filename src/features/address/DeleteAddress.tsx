@@ -7,6 +7,7 @@ import { DangerDialog } from "@/features/account/DangerDialog";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
+import { useT } from "@/i18n";
 
 /**
  * "Delete address" on the edit form, behind a red confirmation. One already gone (404) counts as
@@ -14,6 +15,7 @@ import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
  */
 export function DeleteAddress({ id, label, disabled, onDeleted }: { id: string; label: string; disabled?: boolean; onDeleted: () => void }) {
   const { getAccessToken } = useSessionActions();
+  const { t } = useT();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -39,15 +41,15 @@ export function DeleteAddress({ id, label, disabled, onDeleted }: { id: string; 
 
   return (
     <>
-      {error ? <Notice title="Couldn’t delete the address">{error}</Notice> : null}
-      <Button label="Delete address" variant="secondary" onPress={() => setConfirming(true)} loading={busy} disabled={disabled} />
+      {error ? <Notice title={t("account.addr.delCant")}>{error}</Notice> : null}
+      <Button label={t("account.addr.delBtn")} variant="secondary" onPress={() => setConfirming(true)} loading={busy} disabled={disabled} />
       <DangerDialog
         visible={confirming}
         armDelayMs={CONFIRM_ARM_MS}
-        title={`Delete “${label}”?`}
-        message="This can’t be undone. Jobs you’ve already posted keep the address. If this is your default, your oldest other address takes over."
-        confirmLabel="Yes, delete"
-        cancelLabel="Keep address"
+        title={t("account.addr.delTitle", { label })}
+        message={t("account.addr.delMsg")}
+        confirmLabel={t("account.addr.delYes")}
+        cancelLabel={t("account.addr.delKeep")}
         onConfirm={() => void remove()}
         onCancel={() => setConfirming(false)}
       />

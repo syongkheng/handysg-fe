@@ -10,6 +10,7 @@ import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { StepHeader } from "@/features/auth/StepHeader";
 import { useGoBack } from "@/hooks/useGoBack";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /**
@@ -19,6 +20,7 @@ import { space } from "@/theme";
 export default function ExportScreen() {
   const { getAccessToken } = useSessionActions();
   const settings = useSettingsParent();
+  const { t } = useT();
   const leave = useGoBack(settings.fallbackHref);
   const [format, setFormat] = useState<ExportFormat>("READABLE");
   const [busy, setBusy] = useState(false);
@@ -38,42 +40,42 @@ export default function ExportScreen() {
   }
 
   return (
-    <Screen header={<AppBar title="Export my data" {...settings} />} gap={space[6]}>
+    <Screen header={<AppBar title={t("account.exportMy")} {...settings} />} gap={space[6]}>
       <SignedInOnly>
-        <StepHeader icon="mail" title="Get a copy of your data">
-          Everything HandySG stores about your account, as files sent to your email.
+        <StepHeader icon="mail" title={t("account.exp.title")}>
+          {t("account.exp.body")}
         </StepHeader>
 
         {done ? (
           <>
-            <Notice tone="success" title="Export requested">
-              {`We’re preparing your export and will email it to ${done.sentTo}. A large one may arrive as several emails. It can take a while, so check back later (and your spam folder).`}
+            <Notice tone="success" title={t("account.exp.requested")}>
+              {t("account.exp.requestedBody", { to: done.sentTo })}
             </Notice>
-            <Button label="Done" onPress={leave} />
+            <Button label={t("common.done")} onPress={leave} />
           </>
         ) : (
           <>
-            <View accessibilityRole="radiogroup" accessibilityLabel="File format" style={{ gap: space[3] }}>
+            <View accessibilityRole="radiogroup" accessibilityLabel={t("account.exp.format")} style={{ gap: space[3] }}>
               <OptionCard
-                title="Readable"
-                hint="Encrypted details, like your address, are decrypted so you can read them. Only this file is decrypted: we keep storing them encrypted."
+                title={t("account.exp.readable")}
+                hint={t("account.exp.readableHint")}
                 selected={format === "READABLE"}
                 onPress={() => setFormat("READABLE")}
               />
               <OptionCard
-                title="As HandySG stores it"
-                hint="Exactly what’s in our database. Encrypted details stay encrypted and can’t be read without our key."
+                title={t("account.exp.stored")}
+                hint={t("account.exp.storedHint")}
                 selected={format === "STORED"}
                 onPress={() => setFormat("STORED")}
               />
             </View>
 
-            <Notice tone="info" title="This can take a while">
-              We’ll email it to your verified email address when it’s ready. A large export may arrive as several emails. If you’ve requested one recently, you’ll need to wait a while before asking for another.
+            <Notice tone="info" title={t("account.exp.takeWhile")}>
+              {t("account.exp.takeWhileBody")}
             </Notice>
 
-            {error ? <Notice title="Couldn’t start the export">{error}</Notice> : null}
-            <Button label="Email my data" onPress={onExport} loading={busy} />
+            {error ? <Notice title={t("account.exp.cantStart")}>{error}</Notice> : null}
+            <Button label={t("account.exp.email")} onPress={onExport} loading={busy} />
           </>
         )}
       </SignedInOnly>

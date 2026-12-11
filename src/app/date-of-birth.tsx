@@ -15,6 +15,7 @@ import { StepHeader } from "@/features/auth/StepHeader";
 import { AgreementNotice } from "@/features/legal/AgreementNotice";
 import { LinkRow } from "@/features/settings/LinkRow";
 import { SettingsGroup } from "@/features/settings/SettingsGroup";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /** The second tap of a double tap on Continue must not confirm the date. */
@@ -30,29 +31,29 @@ export default function DateOfBirthScreen() {
   const session = useSession();
   const locked = session.status === "signedIn" && session.user.ageStatus === "BLOCKED";
   const { signOut } = useSessionActions();
+  const { t } = useT();
 
   return (
-    <Screen keyboardInsets header={<AppBar title={locked ? "Account locked" : "Date of birth"} action="none" />} gap={space[6]}>
+    <Screen keyboardInsets header={<AppBar title={locked ? t("account.accountLocked") : t("auth.dob")} action="none" />} gap={space[6]}>
       {locked ? (
         <>
-          <StepHeader icon="lock" title="Sorry, this account is locked">
-            HandySG is only for people aged 18 and over. Any unfinished jobs have been closed. You can still get a copy of your data, delete your
-            account or log out.
+          <StepHeader icon="lock" title={t("account.lockedTitle")}>
+            {t("account.lockedBody")}
           </StepHeader>
-          <SettingsGroup title="Legal">
-            <LinkRow label="Terms and Conditions" href="/terms" />
-            <LinkRow label="Privacy policy" href="/privacy" />
+          <SettingsGroup title={t("account.legal")}>
+            <LinkRow label={t("account.terms")} href="/terms" />
+            <LinkRow label={t("account.privacy")} href="/privacy" />
           </SettingsGroup>
         </>
       ) : (
         // Links to both legal pages sit above its Continue button.
         <DateOfBirthForm />
       )}
-      <SettingsGroup title="Your data">
-        <LinkRow label="Export my data" href="/account/export" />
-        <LinkRow label="Delete account" href="/account/delete" tone="danger" />
+      <SettingsGroup title={t("account.yourData")}>
+        <LinkRow label={t("account.exportMy")} href="/account/export" />
+        <LinkRow label={t("account.deleteAccount")} href="/account/delete" tone="danger" />
       </SettingsGroup>
-      <Button label="Log out" variant="secondary" onPress={signOut} />
+      <Button label={t("account.logOut")} variant="secondary" onPress={signOut} />
     </Screen>
   );
 }
@@ -60,6 +61,7 @@ export default function DateOfBirthScreen() {
 /** Asked once. The date is read back before it is sent, because it can't be changed afterwards. */
 function DateOfBirthForm() {
   const router = useRouter();
+  const { t } = useT();
   const { getAccessToken, updateUser } = useSessionActions();
   const [value, setValue] = useState(EMPTY_DATE);
   const [error, setError] = useState<string>();
@@ -83,7 +85,7 @@ function DateOfBirthForm() {
       try {
         // Already given (on another device, or an answer that never arrived): catch up with the account.
         if (e instanceof ApiError && e.httpStatus === 409) return updateUser(await authApi.me(getAccessToken()));
-        if (e instanceof ApiError && e.fieldName === "dateOfBirth") setError("Please check the day, month and year.");
+        if (e instanceof ApiError && e.fieldName === "dateOfBirth") setError(t("account.dobCheck"));
         else setProblem(authErrorMessage(e));
       } catch (again) {
         setProblem(authErrorMessage(again));
@@ -97,8 +99,8 @@ function DateOfBirthForm() {
     <>
       <StepHeader
         icon="calendar"
-        title="Oops, we’re missing your date of birth"
-        lines={["HandySG is for people aged 18 and over, so we need it once before you carry on.", "Don’t worry, we keep it encrypted."]}
+        title={t("account.dobMissing")}
+        lines={[t("account.dobMissing1"), t("auth.dobLine2")]}
       />
       <DateOfBirthField
         value={value}
@@ -108,10 +110,10 @@ function DateOfBirthForm() {
         }}
         error={error}
       />
-      {problem ? <Notice title="We couldn’t save that just yet">{problem}</Notice> : null}
+      {problem ? <Notice title={t("account.dobSaveFail")}>{problem}</Notice> : null}
       <View style={{ gap: space[4] }}>
         <AgreementNotice doing="continuing" onTerms={() => router.push("/terms")} onPrivacy={() => router.push("/privacy")} />
-        <Button label="Continue" onPress={onContinue} loading={busy} />
+        <Button label={t("common.continue")} onPress={onContinue} loading={busy} />
       </View>
       {confirming ? <ConfirmDate iso={confirming} onConfirm={() => save(confirming)} onCancel={() => setConfirming(undefined)} /> : null}
     </>
@@ -124,6 +126,7 @@ function DateOfBirthForm() {
  * choice. The server decides; this only warns.
  */
 function ConfirmDate({ iso, onConfirm, onCancel }: { iso: string; onConfirm: () => void; onCancel: () => void }) {
+  const { t, tn } = useT();
   const date = formatDateOfBirth(iso);
   const age = ageInYears(iso);
   const common = { visible: true, armDelayMs: CONFIRM_ARM_MS, onConfirm, onCancel };
@@ -131,19 +134,19 @@ function ConfirmDate({ iso, onConfirm, onCancel }: { iso: string; onConfirm: () 
     <DangerDialog
       {...common}
       tone="primary"
-      title="Just checking"
-      message={`You entered ${date}. Please make sure it’s right, because it can’t be changed once saved.`}
-      confirmLabel="Yes, that’s right"
-      cancelLabel="Change the date"
+      title={t("account.justChecking")}
+      message={t("account.dobConfirmMsg", { date })}
+      confirmLabel={t("account.dobYes")}
+      cancelLabel={t("account.dobChange")}
     />
   ) : (
     <DangerDialog
       {...common}
       tone="danger"
-      title="This will lock your account"
-      message={`You entered ${date}, which makes you ${age} ${age === 1 ? "year" : "years"} old. HandySG is only for people aged ${MINIMUM_AGE} and over, so if you confirm, your account will be locked and any unfinished jobs closed. This can’t be undone in the app. If that’s a typo, go back and correct it.`}
-      confirmLabel="Confirm and lock my account"
-      cancelLabel="Go back and correct the date"
+      title={t("account.lockTitle")}
+      message={t("account.lockMsg", { date, age: String(age), years: age === 1 ? t("account.year1") : t("account.yearN"), min: String(MINIMUM_AGE) })}
+      confirmLabel={t("account.lockConfirm")}
+      cancelLabel={t("account.lockBack")}
     />
   );
 }

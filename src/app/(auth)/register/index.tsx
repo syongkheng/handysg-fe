@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { AppBar, Button, Screen } from "@/components";
-import { isAdult, readDateOfBirth, UNDER_AGE_MESSAGE } from "@/features/age/dateOfBirth";
+import { isAdult, readDateOfBirth, underAgeMessage } from "@/features/age/dateOfBirth";
 import { DateOfBirthField } from "@/features/age/DateOfBirthField";
 import { registerStep, useRegisterDraft } from "@/features/auth/RegisterDraft";
 import { StartAtLogin } from "@/features/auth/StartAtLogin";
@@ -42,7 +42,7 @@ export default function RegisterDateOfBirthStep() {
           setTried(false);
           update({ dateOfBirth });
         }}
-        error={tried ? (error ?? (underAge ? UNDER_AGE_MESSAGE : undefined)) : undefined}
+        error={tried ? (error ?? (underAge ? underAgeMessage() : undefined)) : undefined}
         autoFocus
       />
 
