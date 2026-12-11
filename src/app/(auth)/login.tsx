@@ -11,6 +11,7 @@ import { USERNAME_PATTERN } from "@/features/auth/passwordRules";
 import { useRegisterDraft } from "@/features/auth/RegisterDraft";
 import { StepHeader } from "@/features/auth/StepHeader";
 import { anyProvider, useProviders } from "@/features/social/providers";
+import { usableNames } from "@/features/social/socialErrors";
 import { SocialSignIn } from "@/features/social/SocialSignIn";
 import { UsernameRow } from "@/features/auth/UsernameRow";
 import { useCloseAuthFlow } from "@/features/auth/useCloseAuthFlow";
@@ -84,7 +85,7 @@ export default function LoginScreen() {
         e instanceof ApiError && e.code === "invalid_login_credentials"
           ? // The same for every account, so it never says whether this one has a password: it just points at the other ways in.
             anyProvider(providers)
-            ? `${t("auth.wrongPassword")} ${t("social.noPassword")}`
+            ? `${t("auth.wrongPassword")} ${t("social.noPassword", { providers: usableNames(providers) })}`
             : t("auth.wrongPassword")
           : authErrorMessage(e),
       );

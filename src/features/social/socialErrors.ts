@@ -1,5 +1,5 @@
 import { ApiError } from "@/api/ApiError";
-import type { SocialProvider } from "@/api/social";
+import type { Providers, SocialProvider } from "@/api/social";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { t } from "@/i18n";
 import { SocialError } from "./errors";
@@ -18,4 +18,10 @@ export function socialErrorMessage(e: unknown, provider: SocialProvider): string
     if (e.code === "social_disabled") return t("social.unavailable", { provider: name });
   }
   return authErrorMessage(e);
+}
+
+/** "Google", "Apple" or "Google or Apple": only the providers this device can actually use. */
+export function usableNames(p: Providers): string {
+  if (p.google && p.apple) return t("social.eitherProvider", { a: providerName("google"), b: providerName("apple") });
+  return providerName(p.google ? "google" : "apple");
 }

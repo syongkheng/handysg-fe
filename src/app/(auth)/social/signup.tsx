@@ -46,6 +46,7 @@ export default function SocialSignUpScreen() {
   const [confirming, setConfirming] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>();
+  const [linkHint, setLinkHint] = useState(false);
 
   if (problem && problem.kind !== "other") {
     return (
@@ -84,6 +85,7 @@ export default function SocialSignUpScreen() {
   async function create(dateOfBirth: string) {
     if (!draft) return;
     setConfirming(undefined);
+    setLinkHint(false);
     setBusy(true);
     try {
       const result = await socialApi.register({
@@ -93,7 +95,9 @@ export default function SocialSignUpScreen() {
         acceptTerms: true,
         ...(draft.emailRequired ? { email: mail } : {}),
       });
-      await handle(result, draft.provider, true);
+      // The email belongs to an account: keep this form and the same token, and point at linking (never say who).
+      if (result.status === "needs_signup") setLinkHint(true);
+      else await handle(result, draft.provider, true);
     } catch (e) {
       if (e instanceof ApiError && e.code === "username_taken") setTaken(name);
       else if (e instanceof ApiError && e.code === "email_already_registered") setTakenEmail(mail);
@@ -165,6 +169,7 @@ export default function SocialSignUpScreen() {
         </View>
       ) : null}
 
+      {linkHint ? <Notice tone="info">{t("social.signup.mayHave")}</Notice> : null}
       {problem ? <Notice title={t("social.signup.cantCreate")}>{problem.message}</Notice> : null}
 
       <View style={{ gap: space[4] }}>

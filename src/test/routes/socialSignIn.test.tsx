@@ -181,7 +181,7 @@ describe("Log in with Google", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     await fireEvent.changeText(await screen.findByLabelText("Password"), "wrong");
     await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
-    expect(await screen.findByText("That password isn't right. Try again. Try signing in with Google or Apple, or reset your password.")).toBeOnTheScreen();
+    expect(await screen.findByText("That password isn't right. Try again. Try signing in with Google, or reset your password.")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeOnTheScreen();
   });
 
@@ -317,6 +317,20 @@ describe("a new person (needs_signup)", () => {
   it("has no email field when the provider shared one", async () => {
     await toSignUp(false);
     expect(screen.queryByLabelText("Email")).toBeNull();
+  });
+
+  it("when the server answers needs_signup again, the form and token stay and a neutral link hint shows", async () => {
+    await toSignUp(true);
+    social.register.mockResolvedValue(needsSignup(true));
+    await fireEvent.changeText(screen.getByLabelText("Username"), "ah_kow");
+    await fillDob();
+    await fireEvent.changeText(screen.getByLabelText("Email"), "ah@example.com");
+    await confirmDate();
+    await yes();
+    expect(await screen.findByText("If you already use HandySG, link this sign-in to your account.")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Username")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Link to an account I already have" })).toBeOnTheScreen();
+    expect(social.register).toHaveBeenCalledTimes(1);
   });
 
   it("an expired sign-up says so and starts again", async () => {
