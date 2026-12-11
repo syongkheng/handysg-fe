@@ -3,7 +3,10 @@ import type { IconName } from "@/components";
 import { tradeName } from "@/features/jobs/jobFormat";
 import type { TradeId } from "@/features/home/trades";
 import { LICENCE_PATH, noticeParams, notificationIcon, notificationPath, notificationTitle } from "@/features/notify/wording";
-import type { EventSignal } from "./eventStream";
+import type { EventSignal, MembershipSignal } from "./eventStream";
+
+/** The page a membership notice (and its live banner) opens. */
+export const MEMBERSHIP_PATH = "/membership" as const;
 
 /** A customer's chat with one offeror, before anyone is chosen. */
 export const OFFER_CHAT_PATH = "/job/[id]/offers/[offerId]" as const;
@@ -16,7 +19,7 @@ export interface BannerContent {
   /** The person has to answer: the warning look, as on the Active job panel. */
   needsYou: boolean;
   /** The page a tap opens, for the reader's side. */
-  path: ReturnType<typeof notificationPath> | typeof LICENCE_PATH | typeof OFFER_CHAT_PATH;
+  path: ReturnType<typeof notificationPath> | typeof LICENCE_PATH | typeof OFFER_CHAT_PATH | typeof MEMBERSHIP_PATH;
   /** Page params beyond the job's id: the offer to open, or `to: "offers"` to scroll the job to its offers. */
   params?: Record<string, string>;
 }
@@ -30,7 +33,7 @@ const TRADES: readonly string[] = ["PLUMBER", "ELECTRICIAN", "LOCKSMITH"];
  * that this app doesn't know shows nothing (the lists still refresh).
  */
 export function bannerFor(
-  signal: { kind: string; trade: string } & Partial<Pick<Extract<EventSignal, { side: unknown }>, "side" | "by" | "offerId">>,
+  signal: { kind: string; trade: string } & Partial<Pick<Extract<EventSignal, { jobId: unknown }>, "side" | "by" | "offerId">>,
 ): BannerContent | undefined {
   if (!signal.side) return licenceBanner(signal);
   const side = signal.side;
@@ -108,4 +111,21 @@ function licenceBanner(signal: { kind: string; trade: string }): BannerContent |
   const b = LICENCE_BANNERS[signal.kind];
   if (!b) return undefined;
   return { title: b.title(), icon: b.icon, needsYou: b.needsYou, subtitle: TRADES.includes(signal.trade) ? tradeName(signal.trade as TradeId) : undefined, path: LICENCE_PATH };
+}
+
+/**
+ * A membership signal: that the level changed, or may change soon, and nothing else (no tier, count or date). Tapping opens
+ * Membership. A kind this app doesn't know shows nothing.
+ */
+export function membershipBanner(signal: Pick<MembershipSignal, "kind" | "role">): BannerContent | undefined {
+  switch (signal.kind) {
+    case "TIER_UP":
+    case "TIER_DOWN":
+      return { title: t("membership.banner.changed"), icon: "activity", needsYou: false, path: MEMBERSHIP_PATH };
+    case "TIER_DOWN_WARNING_30":
+    case "TIER_DOWN_WARNING_7":
+      return { title: t("membership.banner.maySoon"), icon: "alert", needsYou: true, path: MEMBERSHIP_PATH };
+    default:
+      return undefined;
+  }
 }

@@ -28,9 +28,20 @@ export interface LicenceSignal {
   trade: string;
 }
 
-export type EventSignal = JobSignal | LicenceSignal;
+/** About one of my membership tiers (it changed, or may soon): only which side. Never a tier, count or name. */
+export interface MembershipSignal {
+  type: "MEMBERSHIP";
+  /** The notice type: TIER_UP, TIER_DOWN_WARNING_7… A newer server may send one this app doesn't know. */
+  kind: string;
+  role: "CUSTOMER" | "HANDYMAN";
+}
+
+export type EventSignal = JobSignal | LicenceSignal | MembershipSignal;
 
 export const isLicenceSignal = (s: EventSignal): s is LicenceSignal => s.type === "LICENCE";
+export const isMembershipSignal = (s: EventSignal): s is MembershipSignal => s.type === "MEMBERSHIP";
+/** A signal about a job (it has a job id, a side and who did it). Narrow with this before reading `jobId`, `side` or `by`. */
+export const isJobSignal = (s: EventSignal): s is JobSignal => !isLicenceSignal(s) && !isMembershipSignal(s);
 
 /** The server refused the stream (401: the access token ran out). */
 export class StreamRefused extends Error {
@@ -49,6 +60,7 @@ export const isSignal = (v: unknown): v is EventSignal => {
   const s = v as (Partial<JobSignal> & { type?: string }) | null;
   if (!s || typeof s !== "object" || typeof s.type !== "string") return false;
   if ((s.type as string) === "LICENCE") return typeof s.kind === "string" && typeof s.trade === "string";
+  if ((s.type as string) === "MEMBERSHIP") return typeof s.kind === "string" && ((s as { role?: unknown }).role === "CUSTOMER" || (s as { role?: unknown }).role === "HANDYMAN");
   return (
     typeof s.jobId === "string" &&
     typeof s.kind === "string" &&

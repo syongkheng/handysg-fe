@@ -1,0 +1,174 @@
+// Route tests live outside src/app/: Expo Router would treat any file there as a screen.
+// Membership tiers (flag `membership.enabled`): the cards on Profile and Wallet, the page, the notices, and the flag-off silence.
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { renderRouter } from "expo-router/testing-library";
+import { ApiError } from "@/api/ApiError";
+import { membershipApi, type Membership, type MembershipSide } from "@/api/membership";
+import { forgetMembership } from "@/features/membership/useMembership";
+import { resetLanguage, setLanguage } from "@/i18n";
+import { resetWork, signInHandyman } from "@/test/workSetup";
+import { appRoutes } from "./routes";
+
+jest.mock("@/api/connectivity", () => ({ getConnectivity: jest.fn() }));
+jest.mock("@/api/auth", () => jest.requireActual("@/test/authApiMock").authApiMockFactory());
+jest.mock("@/api/handyman", () => ({ handymanApi: { applications: jest.fn(), apply: jest.fn(), earnings: jest.fn(), summary: jest.fn() } }));
+jest.mock("@/api/jobs", () => ({ ...jest.requireActual("@/api/jobs"), jobsApi: { list: jest.fn(), get: jest.fn(), options: jest.fn() } }));
+jest.mock("@/api/handymanJobs", () => jest.requireActual("@/test/handymanJobsMock").handymanJobsMockFactory());
+const api = membershipApi as jest.Mocked<typeof membershipApi>;
+
+const side = (over: Partial<MembershipSide> = {}): MembershipSide => ({
+  role: "CUSTOMER",
+  tier: "SILVER",
+  since: "2026-10-01T09:00:00+08:00",
+  jobsCounted: 3,
+  windowDays: 365,
+  next: { tier: "GOLD", jobsNeeded: 2 },
+  dropsTo: null,
+  dropsOn: null,
+  plannedBenefits: { active: false, status: "PLANNED" },
+  ...over,
+});
+const handymanSide = (over: Partial<MembershipSide> = {}) =>
+  side({ role: "HANDYMAN", tier: "GOLD", jobsCounted: 12, next: { tier: "PLATINUM", jobsNeeded: 3 }, plannedBenefits: { active: false, status: "PLANNED", commissionPercent: 3 }, ...over });
+const both: Membership = { customer: side(), handyman: handymanSide() };
+
+beforeEach(async () => {
+  await resetWork();
+  forgetMembership();
+  Object.values(api).forEach((f) => (f as jest.Mock).mockReset());
+  api.get.mockResolvedValue(both);
+  api.notices.mockResolvedValue({ unread: 0, items: [] });
+  api.markRead.mockResolvedValue({ unread: 0 });
+  (jest.requireMock("@/api/handyman").handymanApi.earnings as jest.Mock).mockResolvedValue({ currency: "SGD", thisWeekCents: 0, thisMonthCents: 0, allTimeCents: 0, jobsThisWeek: 0, jobsThisMonth: 0, jobsTotal: 0, items: [] });
+});
+afterEach(() => resetLanguage());
+
+describe("Profile's Membership card", () => {
+  it("shows the customer tier in words and opens the page", async () => {
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/profile" });
+    const card = await screen.findByRole("link", { name: "Membership, As a customer: Silver, level 2 of 5. Opens membership." });
+    expect(screen.getByText("Level 2 of 5")).toBeOnTheScreen();
+    // A person with both roles sees only the customer card here; the handyman one is on Wallet.
+    expect(screen.queryByRole("link", { name: /As a handyman/ })).toBeNull();
+    await fireEvent.press(card);
+    expect(screen).toHavePathname("/membership");
+  });
+
+  it.each([
+    ["off (null)", () => api.get.mockResolvedValue(null)],
+    ["an older server (404)", () => api.get.mockRejectedValue(new ApiError(404, "not_found", "Not found"))],
+    ["unreachable", () => api.get.mockRejectedValue(new ApiError(0, "network_error", "Offline"))],
+  ])("has no card when membership is %s", async (_name, arrange) => {
+    arrange();
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/profile" });
+    await screen.findByText("Appearance and language");
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(screen.queryByText("Membership")).toBeNull();
+  });
+});
+
+describe("Wallet's Membership card", () => {
+  it("shows the handyman tier above the earnings", async () => {
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/wallet" });
+    expect(await screen.findByRole("link", { name: "Membership, As a handyman: Gold, level 3 of 5. Opens membership." })).toBeOnTheScreen();
+    expect(await screen.findByText("Quoted earnings")).toBeOnTheScreen();
+  });
+
+  it("has no card without a handyman profile", async () => {
+    api.get.mockResolvedValue({ customer: side(), handyman: null });
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/wallet" });
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(screen.queryByRole("link", { name: /Membership/ })).toBeNull();
+  });
+});
+
+describe("Membership page", () => {
+  it("shows the tier, accessible progress, the ladder and honest planned benefits for each role", async () => {
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    expect(await screen.findByText("As a customer")).toBeOnTheScreen();
+    expect(screen.getByText("As a handyman")).toBeOnTheScreen();
+    expect(screen.getByText("3 of 5 completed jobs to Gold, counted over the last 12 months")).toBeOnTheScreen();
+    expect(screen.getByText("12 of 15 completed jobs to Platinum, counted over the last 12 months")).toBeOnTheScreen();
+    expect(screen.getAllByRole("progressbar")).toHaveLength(2);
+    expect(screen.getByRole("progressbar", { name: "Progress to Gold" })).toHaveProp("accessibilityValue", { min: 0, max: 100, now: 60, text: "3 of 5 completed jobs to Gold, counted over the last 12 months" });
+    expect(screen.getAllByText("All levels")).toHaveLength(2);
+    expect(screen.getAllByText("Your level").length).toBe(2);
+    expect(screen.getByRole("button", { name: "Back to Profile" })).toBeOnTheScreen();
+    // Planned, never active, never taken.
+    expect(screen.getAllByText("Planned, not active yet")).toHaveLength(2);
+    expect(screen.getByText("At your level the planned commission would be 3%. This is not applied to any job.")).toBeOnTheScreen();
+    expect(screen.getAllByText("HandySG does not take any payment or commission today.")).toHaveLength(2);
+    expect(screen.getByText("Discounts and coupons")).toBeOnTheScreen();
+  });
+
+  it("shows the commission only when the API sends it", async () => {
+    api.get.mockResolvedValue({ customer: side(), handyman: handymanSide({ plannedBenefits: { active: false, status: "PLANNED" } }) });
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership?role=handyman" });
+    await screen.findByText("As a handyman");
+    expect(screen.queryByText(/planned commission/)).toBeNull();
+    expect(screen.queryByText("Commission")).toBeNull();
+  });
+
+  it("says when a tier would drop, and only then", async () => {
+    api.get.mockResolvedValue({ customer: side({ tier: "GOLD", dropsTo: "SILVER", dropsOn: "2027-03-03", next: { tier: "PLATINUM", jobsNeeded: 5 } }), handyman: null });
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    expect(await screen.findByText("Gold until 3 Mar 2027 unless you complete more jobs. Your level would then change to Silver.")).toBeOnTheScreen();
+  });
+
+  it("says nothing about dropping when it won't, and a top tier has no next", async () => {
+    api.get.mockResolvedValue({ customer: side({ tier: "BLACK_PLUS", next: null, jobsCounted: 16 }), handyman: null });
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    expect(await screen.findByText("You are at the highest level. Completed jobs are counted over the last 12 months.")).toBeOnTheScreen();
+    expect(screen.queryByText(/unless you complete/)).toBeNull();
+  });
+
+  it("lists updates, marks them read once opened and keeps New on the ones that were", async () => {
+    api.notices.mockResolvedValue({ unread: 1, items: [{ id: "Mn000001", type: "TIER_UP", role: "CUSTOMER", tier: "SILVER", at: "2026-12-10T10:00:00+08:00", read: false }, { id: "Mn000002", type: "TIER_DOWN_WARNING_7", role: "HANDYMAN", tier: "SILVER", at: "2026-12-01T10:00:00+08:00", read: true }] });
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    expect(await screen.findByText("Your level went up to Silver.")).toBeOnTheScreen();
+    expect(screen.getByText("Your level may change within 7 days unless you complete more jobs.")).toBeOnTheScreen();
+    expect(screen.getByText("New")).toBeOnTheScreen();
+    await waitFor(() => expect(api.markRead).toHaveBeenCalledWith(undefined, "access-1"));
+  });
+
+  it("does not mark anything read when there is nothing new", async () => {
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    expect(await screen.findByText("No updates yet.")).toBeOnTheScreen();
+    expect(api.markRead).not.toHaveBeenCalled();
+  });
+
+  it("says plainly that membership is off when opened with it off", async () => {
+    api.get.mockResolvedValue(null);
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    expect(await screen.findByText("Membership isn’t available right now.")).toBeOnTheScreen();
+  });
+
+  it("offers a retry on an error", async () => {
+    api.get.mockRejectedValueOnce(new ApiError(500, "server_error", "Something went wrong."));
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    expect(await screen.findByText("Couldn’t load your membership")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("As a customer")).toBeOnTheScreen();
+  });
+
+  it("keeps the tier names in English in every language", async () => {
+    await signInHandyman();
+    await act(async () => setLanguage("zh"));
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    expect(await screen.findByText("作为客户")).toBeOnTheScreen();
+    expect(screen.getAllByText("Silver").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Black+").length).toBeGreaterThan(0);
+  });
+});

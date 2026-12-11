@@ -11,7 +11,7 @@ jest.mock("expo-router", () => ({
   },
 }));
 
-const signal = (jobId: string, type: EventSignal["type"] = "job"): EventSignal => ({ type, jobId, kind: "ACCEPTED", side: "CUSTOMER", by: "HANDYMAN", trade: "PLUMBER" });
+const signal = (jobId: string, type: string = "job"): EventSignal => ({ type, jobId, kind: "ACCEPTED", side: "CUSTOMER", by: "HANDYMAN", trade: "PLUMBER" }) as EventSignal;
 
 function fakeBus() {
   const signals = new Set<(s: EventSignal) => void>();

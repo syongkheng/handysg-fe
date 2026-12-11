@@ -9,7 +9,7 @@ import {
   isViewingJob,
 } from "./EventBanner";
 import { EventsBusContext, type EventsBus } from "./EventsContext";
-import type { EventSignal } from "./eventStream";
+import type { EventSignal, JobSignal } from "./eventStream";
 import { BANNER_SHOW_MS } from "./bannerQueue";
 
 let mockPath = "/";
@@ -38,7 +38,7 @@ const bus: EventsBus = {
   },
   onConnected: () => () => undefined,
 };
-const sig = (over: Partial<EventSignal> = {}): EventSignal => ({
+const sig = (over: Partial<JobSignal> = {}): EventSignal => ({
   type: "message",
   jobId: "aZ3kP9qL",
   kind: "MESSAGE",
@@ -83,6 +83,19 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe("EventBanner", () => {
+  it("shows a membership banner with no tier or count, opens Membership, and stays quiet while it is open", async () => {
+    const view = await show();
+    await send({ type: "MEMBERSHIP", kind: "TIER_UP", role: "CUSTOMER" });
+    expect(screen.getByText("Your membership level changed")).toBeOnTheScreen();
+    expect(screen.queryByText(/Gold|Silver|Bronze|Platinum|Black/)).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: /Your membership level changed/ }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/membership" });
+    await advance(6000);
+    await go(view, "/membership");
+    await send({ type: "MEMBERSHIP", kind: "TIER_DOWN_WARNING_7", role: "HANDYMAN" });
+    expect(screen.queryByTestId("event-banner")).toBeNull();
+  });
+
   it("shows a message banner with the trade, never any content, and clears the status bar", async () => {
     await show();
     expect(screen.queryByTestId("event-banner")).toBeNull();

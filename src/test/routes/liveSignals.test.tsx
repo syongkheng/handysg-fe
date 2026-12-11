@@ -7,7 +7,7 @@ import { jobsApi } from "@/api/jobs";
 import { handymanJobsApi } from "@/api/handymanJobs";
 import { notificationsApi } from "@/api/notifications";
 import RootLayout from "@/app/_layout";
-import { runEventStream, type EventSignal, type StreamHandlers } from "@/features/events/eventStream";
+import { runEventStream, type EventSignal, type JobSignal, type StreamHandlers } from "@/features/events/eventStream";
 import { MyJobsProvider } from "@/features/jobs/MyJobsProvider";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
 import { useNotifications } from "@/features/notify/useNotifications";
@@ -22,7 +22,7 @@ jest.mock("@/api/jobs", () => ({ ...jest.requireActual("@/api/jobs"), jobsApi: {
 jest.mock("@/api/handymanJobs", () => jest.requireActual("@/test/handymanJobsMock").handymanJobsMockFactory());
 
 const stream = runEventStream as jest.Mock;
-const signal = (over: Partial<EventSignal> = {}): EventSignal => ({ type: "message", jobId: "Jb000001", kind: "MESSAGE", side: "CUSTOMER", by: "HANDYMAN", trade: "PLUMBER", ...over });
+const signal = (over: Partial<JobSignal> = {}): EventSignal => ({ type: "message", jobId: "Jb000001", kind: "MESSAGE", side: "CUSTOMER", by: "HANDYMAN", trade: "PLUMBER", ...over });
 
 function Probe() {
   useNotifications();

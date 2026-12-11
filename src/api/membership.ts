@@ -1,0 +1,72 @@
+import { ApiError } from "./ApiError";
+import { api } from "./client";
+
+export const TIERS = ["BRONZE", "SILVER", "GOLD", "PLATINUM", "BLACK_PLUS"] as const;
+export type Tier = (typeof TIERS)[number];
+export type MemberRole = "CUSTOMER" | "HANDYMAN";
+
+/** What a tier would bring one day. Never applied: the app takes no money. `active` is always false. */
+export interface PlannedBenefits {
+  active: false;
+  status: "PLANNED";
+  /** Handyman only, and only when the server sends it: the planned commission in percent. */
+  commissionPercent?: number;
+}
+
+/** One side's membership as its owner sees it (backend/src/membership). Private: never shown to anyone else. */
+export interface MembershipSide {
+  role: MemberRole;
+  tier: Tier;
+  /** Tier since (Singapore time, ISO 8601). */
+  since: string;
+  jobsCounted: number;
+  windowDays: number;
+  /** The next tier and the completed jobs still needed; null at the top. */
+  next: { tier: Tier; jobsNeeded: number } | null;
+  /** If nothing more is completed: the tier it falls to, and the Singapore date it does. Both null when it won't. */
+  dropsTo: Tier | null;
+  dropsOn: string | null;
+  plannedBenefits: PlannedBenefits;
+  /** Not sent today: the jobs each tier needs, in tier order (Bronze first). Shown only when present. */
+  thresholds?: number[];
+}
+
+export interface Membership {
+  customer: MembershipSide | null;
+  /** Null without a handyman profile. */
+  handyman: MembershipSide | null;
+}
+
+export type MembershipNoticeType = "TIER_UP" | "TIER_DOWN_WARNING_30" | "TIER_DOWN_WARNING_7" | "TIER_DOWN";
+
+/** Only the type, the side and the tier: never a count or a name. A newer server may send a type this app doesn't know. */
+export interface MembershipNotice {
+  id: string;
+  type: MembershipNoticeType;
+  role: MemberRole;
+  tier: Tier;
+  /** ISO 8601, Singapore time. */
+  at: string;
+  read: boolean;
+}
+
+export interface MembershipNotices {
+  unread: number;
+  /** Newest first. */
+  items: MembershipNotice[];
+}
+
+/** Any 404 means membership is off (404 "membership_disabled") or the server is older: nothing to show. */
+const whenOff = (e: unknown): null => {
+  if (e instanceof ApiError && e.httpStatus === 404) return null;
+  throw e;
+};
+
+/** Membership tiers (flag `membership.enabled`). Every call needs the access token. */
+export const membershipApi = {
+  /** Null when the server has membership off (or is older). */
+  get: (token: string | null, signal?: AbortSignal) => api.get<Membership>("/membership", { token, signal }).catch(whenOff),
+  notices: (token: string | null, signal?: AbortSignal) => api.get<MembershipNotices>("/membership/notices", { token, signal }).catch(whenOff),
+  /** Without ids, all of them. */
+  markRead: (ids: string[] | undefined, token: string | null) => api.post<{ unread: number }>("/membership/notices/read", ids ? { ids } : {}, { token }),
+};
