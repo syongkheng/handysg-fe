@@ -4,6 +4,7 @@ import { useSession } from "@/auth/SessionProvider";
 import { AppText, Button } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { Notice } from "@/features/auth/Notice";
+import { useT } from "@/i18n";
 import { handymanAccess } from "@/features/handyman/access";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
 
@@ -17,8 +18,9 @@ type Frame = (content: ReactNode) => ReactNode;
  */
 export function WorkGate({ frame, children, whenSuspended }: { frame: Frame; children: ReactNode; whenSuspended?: ReactNode }) {
   const session = useSession();
+  const { t } = useT();
   if (session.status !== "signedIn") return frame(<SignedInOnly reason="see open jobs">{null}</SignedInOnly>);
-  if (session.user.type !== "CUSTOMER") return frame(<AppText tone="textMuted">This account can’t take jobs.</AppText>);
+  if (session.user.type !== "CUSTOMER") return frame(<AppText tone="textMuted">{t("workjob.gate.cantTake")}</AppText>);
   return (
     <WorkersOnly key={session.user.publicId} frame={frame} whenSuspended={whenSuspended}>
       {children}
@@ -28,13 +30,14 @@ export function WorkGate({ frame, children, whenSuspended }: { frame: Frame; chi
 
 function WorkersOnly({ frame, children, whenSuspended }: { frame: Frame; children: ReactNode; whenSuspended?: ReactNode }) {
   const router = useRouter();
+  const { t } = useT();
   const state = useHandymanApplications();
-  if (state.status === "loading") return frame(<AppText tone="textMuted">Checking your approval…</AppText>);
+  if (state.status === "loading") return frame(<AppText tone="textMuted">{t("workjob.gate.checking")}</AppText>);
   if (state.status === "error") {
     return frame(
       <>
-        <Notice title="Couldn’t check your approval">{state.message}</Notice>
-        <Button label="Try again" variant="secondary" onPress={state.reload} />
+        <Notice title={t("workjob.gate.cantCheck")}>{state.message}</Notice>
+        <Button label={t("common.tryAgain")} variant="secondary" onPress={state.reload} />
       </>,
     );
   }
@@ -43,18 +46,18 @@ function WorkersOnly({ frame, children, whenSuspended }: { frame: Frame; childre
   if (access === "suspended") {
     return frame(
       <>
-        <Notice tone="warning" title="Your handyman access is suspended">
-          You can’t take or work on jobs for now.
+        <Notice tone="warning" title={t("workjob.gate.suspendedTitle")}>
+          {t("workjob.gate.suspendedBody")}
         </Notice>
-        <Button label="See why" onPress={() => router.push("/handyman")} />
+        <Button label={t("workjob.gate.seeWhy")} onPress={() => router.push("/handyman")} />
         {whenSuspended}
       </>,
     );
   }
   return frame(
     <>
-      <AppText tone="textMuted">Work is for approved handymen. Once an application is approved, open jobs show up here.</AppText>
-      <Button label={state.applications.length ? "View your application" : "Apply to be a handyman"} onPress={() => router.push("/handyman")} />
+      <AppText tone="textMuted">{t("workjob.gate.forApproved")}</AppText>
+      <Button label={state.applications.length ? t("workjob.gate.viewApplication") : t("workjob.gate.apply")} onPress={() => router.push("/handyman")} />
     </>,
   );
 }

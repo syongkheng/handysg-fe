@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import type { AvailableJob } from "@/api/handymanJobs";
 import { AppText, Icon, PressableCard, StatusPill } from "@/components";
-import { ENOUGH_OFFERS_TEXT } from "./offerText";
+import { enoughOffersText } from "./offerText";
 import { TradeIconChip } from "@/features/handyman/TradeIconChip";
 import { TRADES } from "@/features/home/trades";
 import { formatFee, jobTitle, photoCountText, postedAgo, tradeName, whenLabel } from "@/features/jobs/jobFormat";
@@ -25,7 +25,7 @@ export function AvailableCard({ job, onPress }: { job: AvailableJob; onPress: ()
   return (
     <PressableCard
       accessibilityRole="button"
-      accessibilityLabel={[title, meta, when, posted, fee, preferred, enough ? ENOUGH_OFFERS_TEXT : ""].filter(Boolean).join(". ")}
+      accessibilityLabel={[title, meta, when, posted, fee, preferred, enough ? enoughOffersText() : ""].filter(Boolean).join(". ")}
       accessibilityHint={t("work.opensJob")}
       onPress={onPress}
       style={{ gap: space[3] }}
@@ -55,7 +55,7 @@ export function AvailableCard({ job, onPress }: { job: AvailableJob; onPress: ()
         </View>
         <View style={{ alignItems: "flex-end" }}>
           <AppText variant="xs" tone="textMuted">
-            Call-out fee
+            {t("workjob.callOutFee")}
           </AppText>
           <AppText weight={700}>{formatFee(job.callOutFeeCents)}</AppText>
         </View>

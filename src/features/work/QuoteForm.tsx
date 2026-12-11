@@ -8,18 +8,16 @@ import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { FactRow } from "@/features/jobs/FactRow";
-import { formatFee } from "@/features/jobs/jobFormat.en";
+import { formatFee } from "@/features/jobs/jobFormat";
 import { handymanPaymentNote } from "@/features/jobs/QuoteCard";
-import { inEnglish } from "@/i18n";
+import { t as tg, useT } from "@/i18n";
 import { space } from "@/theme";
 import { amountText, parseAmount } from "./amount";
 
-const AMOUNT_HELP = "Please use numbers, like 80 or 80.50.";
-
 function quoteErrorMessage(e: unknown): string {
   // The server's field messages aren't written for people. It names labour when the total is too high.
-  if (e instanceof ApiError && e.httpStatus === 400 && e.fieldName === "labourCents") return "That total is more than HandySG allows for one quote. Please check the amounts.";
-  if (e instanceof ApiError && e.httpStatus === 400) return "HandySG couldn’t accept that quote. Please check the amounts and the note.";
+  if (e instanceof ApiError && e.httpStatus === 400 && e.fieldName === "labourCents") return tg("workjob.quote.tooHigh");
+  if (e instanceof ApiError && e.httpStatus === 400) return tg("workjob.quote.rejected");
   return authErrorMessage(e);
 }
 
@@ -28,6 +26,8 @@ function quoteErrorMessage(e: unknown): string {
  * confirmation that reads the figures back. What's typed stays while the job refreshes behind it.
  */
 export function QuoteForm({ job, onSend, onClose }: { job: Pick<HandymanJob, "callOutFeeCents" | "quote" | "approvedQuote">; onSend: (input: QuoteInput) => Promise<void>; onClose: () => void }) {
+  const { t } = useT();
+  const AMOUNT_HELP = t("workjob.quote.amountHelp");
   const earlier = job.quote ?? job.approvedQuote;
   const [labour, setLabour] = useState(() => (earlier ? amountText(earlier.labourCents) : ""));
   const [parts, setParts] = useState(() => (earlier ? amountText(earlier.partsCents) : ""));
@@ -56,10 +56,10 @@ export function QuoteForm({ job, onSend, onClose }: { job: Pick<HandymanJob, "ca
   }
 
   return (
-    <Section title={earlier ? "Revise your quote" : "Your quote"}>
+    <Section title={earlier ? t("workjob.quote.revise") : t("workjob.yourQuote")}>
       <Card>
         <TextField
-          label="Labour (S$)"
+          label={t("workjob.quote.labour")}
           value={labour}
           onChangeText={setLabour}
           keyboardType="decimal-pad"
@@ -69,7 +69,7 @@ export function QuoteForm({ job, onSend, onClose }: { job: Pick<HandymanJob, "ca
           error={labourCents === undefined && (tried || labour.length > 0) ? AMOUNT_HELP : undefined}
         />
         <TextField
-          label="Parts (S$)"
+          label={t("workjob.quote.parts")}
           value={parts}
           onChangeText={setParts}
           keyboardType="decimal-pad"
@@ -77,46 +77,46 @@ export function QuoteForm({ job, onSend, onClose }: { job: Pick<HandymanJob, "ca
           placeholder="0.00"
           editable={!sending}
           error={partsCents === undefined && (tried || parts.length > 0) ? AMOUNT_HELP : undefined}
-          helper="Leave a box empty if there’s nothing to charge."
+          helper={t("workjob.quote.partsHelper")}
         />
         <TextField
-          label="Note (optional)"
+          label={t("workjob.note")}
           value={note}
           onChangeText={(t) => setNote(t.slice(0, HANDYMAN_NOTE_MAX))}
           multiline
           rows={2}
           maxLength={HANDYMAN_NOTE_MAX}
           editable={!sending}
-          helper={`What the price covers. Please leave out phone numbers. ${note.length}/${HANDYMAN_NOTE_MAX}`}
+          helper={t("workjob.quote.noteHelper", { length: String(note.length), max: String(HANDYMAN_NOTE_MAX) })}
         />
         <View style={{ gap: space[2] }}>
-          <FactRow label="Call-out fee" value={formatFee(job.callOutFeeCents)} />
-          <FactRow label="Total" value={total} total />
+          <FactRow label={t("workjob.quote.callOut")} value={formatFee(job.callOutFeeCents)} />
+          <FactRow label={t("workjob.quote.total")} value={total} total />
         </View>
       </Card>
-      <Notice tone="info">{inEnglish(handymanPaymentNote)}</Notice>
-      {error ? <Notice title="Couldn’t send your quote">{error}</Notice> : null}
+      <Notice tone="info">{handymanPaymentNote()}</Notice>
+      {error ? <Notice title={t("workjob.quote.cantSend")}>{error}</Notice> : null}
       <Button
-        label="Send quote"
+        label={t("workjob.sendQuote")}
         onPress={() => {
           setTried(true);
           if (valid) setConfirming(true);
         }}
         loading={sending}
       />
-      <Button label="Discard" variant="secondary" onPress={onClose} disabled={sending} />
+      <Button label={t("common.discard")} variant="secondary" onPress={onClose} disabled={sending} />
       <DangerDialog
         visible={confirming && valid}
         tone="primary"
         armDelayMs={CONFIRM_ARM_MS}
-        title="Send this quote?"
+        title={t("workjob.quote.dlgTitle")}
         message={
           valid
-            ? `Labour ${formatFee(labourCents)}, parts ${formatFee(partsCents)} and the ${formatFee(job.callOutFeeCents)} call-out fee. Total ${total}.${job.approvedQuote ? " The customer needs to approve it before it replaces the approved one." : job.quote ? " It replaces your earlier quote." : ""}`
+            ? t(job.approvedQuote ? "workjob.quote.dlgMsgApproved" : job.quote ? "workjob.quote.dlgMsgEarlier" : "workjob.quote.dlgMsg", { labour: formatFee(labourCents), parts: formatFee(partsCents), fee: formatFee(job.callOutFeeCents), total })
             : ""
         }
-        confirmLabel="Yes, send quote"
-        cancelLabel="Keep editing"
+        confirmLabel={t("workjob.quote.dlgYes")}
+        cancelLabel={t("workjob.quote.keepEditing")}
         onConfirm={() => void send()}
         onCancel={() => setConfirming(false)}
       />

@@ -5,9 +5,10 @@ import { useSessionActions } from "@/auth/SessionProvider";
 import { AppText, Button, Card, Section, StatusPill } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
-import { formatWhen, jobStatusPill, tradeName } from "@/features/jobs/jobFormat.en";
+import { formatWhen, jobStatusPill, tradeName } from "@/features/jobs/jobFormat";
 import { useLiveData } from "@/features/jobs/useLiveData";
 import { ReportEntry } from "@/features/report/ReportEntry";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /**
@@ -17,15 +18,16 @@ import { space } from "@/theme";
  */
 export function HeldJobs({ only }: { only?: string }) {
   const { getAccessToken } = useSessionActions();
+  const { t } = useT();
   const { state, reload } = useLiveData(useCallback((signal: AbortSignal) => handymanJobsApi.held(getAccessToken(), signal), [getAccessToken]));
   const report = only ? <ReportEntry side="HANDYMAN" jobId={only} reported={false} /> : null;
 
-  if (state.status === "loading") return <AppText tone="textMuted">{only ? "Loading the job…" : "Loading your jobs…"}</AppText>;
+  if (state.status === "loading") return <AppText tone="textMuted">{only ? t("workjob.held.loadingJob") : t("workjob.held.loadingJobs")}</AppText>;
   if (state.status === "error") {
     return (
       <>
-        <Notice title={only ? "Couldn’t load the job" : "Couldn’t load your jobs"}>{authErrorMessage(state.error)}</Notice>
-        <Button label="Try again" variant="secondary" onPress={reload} />
+        <Notice title={only ? t("workjob.held.cantLoadJob") : t("workjob.held.cantLoadJobs")}>{authErrorMessage(state.error)}</Notice>
+        <Button label={t("common.tryAgain")} variant="secondary" onPress={reload} />
         {report}
       </>
     );
@@ -37,9 +39,9 @@ export function HeldJobs({ only }: { only?: string }) {
   return (
     <>
       {still.length ? (
-        <Section title="Still assigned to you">
+        <Section title={t("workjob.held.stillTitle")}>
           <AppText variant="sm" tone="textMuted">
-            You can’t update these while suspended. HandySG staff can close them. To tell staff something about one, report a problem.
+            {t("workjob.held.stillBody")}
           </AppText>
           {still.map((j) => (
             <HeldCard key={j.id} job={j} />
@@ -47,7 +49,7 @@ export function HeldJobs({ only }: { only?: string }) {
         </Section>
       ) : null}
       {closed.length ? (
-        <Section title="Closed by HandySG staff">
+        <Section title={t("workjob.held.closedTitle")}>
           {closed.map((j) => (
             <HeldCard key={j.id} job={j} />
           ))}
@@ -58,14 +60,15 @@ export function HeldJobs({ only }: { only?: string }) {
 }
 
 function HeldCard({ job }: { job: HeldJob }) {
+  const { t } = useT();
   const pill = jobStatusPill({ status: job.status, trade: job.trade, visitStatus: "NONE", cancellation: null }, "HANDYMAN");
   return (
     <Card>
       <View style={{ gap: space[2] }}>
-        <AppText weight={600}>{`${tradeName(job.trade)} job`}</AppText>
+        <AppText weight={600}>{t("workjob.tradeJob", { trade: tradeName(job.trade) })}</AppText>
         <StatusPill label={pill.label} tone={pill.tone} icon={pill.icon} />
-        <AppText variant="xs" tone="textMuted">{`${job.staffClose ? "Closed" : "Last changed"} ${formatWhen(job.staffClose?.at ?? job.statusChangedAt)}`}</AppText>
-        {job.staffClose ? <AppText>{job.staffClose.reason ? `Reason from HandySG: “${job.staffClose.reason}”` : "The reason is no longer available."}</AppText> : null}
+        <AppText variant="xs" tone="textMuted">{t(job.staffClose ? "workjob.held.closedWhen" : "workjob.held.changedWhen", { when: formatWhen(job.staffClose?.at ?? job.statusChangedAt) })}</AppText>
+        {job.staffClose ? <AppText>{job.staffClose.reason ? t("workjob.held.reason", { reason: job.staffClose.reason }) : t("workjob.held.noReason")}</AppText> : null}
       </View>
       <ReportEntry side="HANDYMAN" jobId={job.id} reported={job.reportOpen} />
     </Card>

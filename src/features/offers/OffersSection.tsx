@@ -11,9 +11,10 @@ import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 import { OfferCard } from "./OfferCard";
-import { chooseMessage, DECLINE_MESSAGE, offerErrorMessage } from "./offerText";
+import { chooseMessage, declineMessage, offerErrorMessage } from "./offerText";
 
 /**
  * The offers on an open job, one card each, with Message, Choose and Decline. Shown only while the
@@ -33,6 +34,7 @@ export function OffersSection({
   onChanged: () => void;
 }) {
   const { getAccessToken } = useSessionActions();
+  const { t } = useT();
   const open = useOpenOnce();
   const { state, refresh, apply } = useLiveData(
     useCallback((signal: AbortSignal) => offersApi.list(job.id, getAccessToken(), signal), [job.id, getAccessToken]),
@@ -77,12 +79,12 @@ export function OffersSection({
 
   const offers = state.status === "done" ? (state.data ?? []) : [];
   return (
-    <Section title="Offers">
-      {state.status === "loading" ? <AppText tone="textMuted">Loading the offers…</AppText> : null}
-      {state.status === "error" ? <Notice title="Couldn’t load the offers">{authErrorMessage(state.error)}</Notice> : null}
+    <Section title={t("offers.title")}>
+      {state.status === "loading" ? <AppText tone="textMuted">{t("offers.loading")}</AppText> : null}
+      {state.status === "error" ? <Notice title={t("offers.cantLoad")}>{authErrorMessage(state.error)}</Notice> : null}
       {state.status === "done" && state.stale ? <StaleNote onRetry={refresh} /> : null}
-      {error ? <Notice title="Nothing was chosen">{error}</Notice> : null}
-      {state.status === "done" && offers.length === 0 ? <AppText tone="textMuted">No offers waiting. You’ll be told when a handyman offers.</AppText> : null}
+      {error ? <Notice title={t("offers.nothingChosen")}>{error}</Notice> : null}
+      {state.status === "done" && offers.length === 0 ? <AppText tone="textMuted">{t("offers.none")}</AppText> : null}
       <View style={{ gap: space[3] }}>
         {offers.map((o) => (
           <OfferCard
@@ -101,10 +103,10 @@ export function OffersSection({
         visible={!!choosing}
         tone="primary"
         armDelayMs={CONFIRM_ARM_MS}
-        title={choosing ? `Choose ${choosing.handyman.username}?` : "Choose?"}
+        title={choosing ? t("offers.chooseTitle", { name: choosing.handyman.username }) : t("offers.chooseTitleBlank")}
         message={choosing ? chooseMessage(choosing.handyman.username, choosing.quote) : ""}
-        confirmLabel="Yes, choose"
-        cancelLabel="Not yet"
+        confirmLabel={t("offers.chooseYes")}
+        cancelLabel={t("panel.quote.notYet")}
         onConfirm={() => choosing && void choose(choosing)}
         onCancel={() => setChoosing(undefined)}
       />
@@ -112,10 +114,10 @@ export function OffersSection({
         visible={!!declining}
         tone="warning"
         armDelayMs={CONFIRM_ARM_MS}
-        title={declining ? `Decline ${declining.handyman.username}?` : "Decline?"}
-        message={DECLINE_MESSAGE}
-        confirmLabel="Yes, decline"
-        cancelLabel="Keep offer"
+        title={declining ? t("offers.declineTitle", { name: declining.handyman.username }) : t("offers.declineTitleBlank")}
+        message={declineMessage()}
+        confirmLabel={t("panel.quote.yesDecline")}
+        cancelLabel={t("workjob.keepOffer")}
         onConfirm={() => declining && void decline(declining)}
         onCancel={() => setDeclining(undefined)}
       />
