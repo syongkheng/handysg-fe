@@ -8,7 +8,8 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "sg.handysg.app"
+      "bundleIdentifier": "sg.handysg.app",
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -51,7 +52,9 @@
       ],
       "@maplibre/maplibre-react-native",
       "./plugins/withExpoModulesJSIConcurrencyFix.js",
-      "expo-localization"
+      "expo-localization",
+      "./plugins/withSocialSignIn.js",
+      "expo-apple-authentication"
     ],
     "scheme": "handysg",
     "experiments": {

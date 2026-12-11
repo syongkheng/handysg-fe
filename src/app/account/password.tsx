@@ -2,13 +2,14 @@ import { useRef, useState, type ComponentRef } from "react";
 import type { TextInput } from "react-native";
 import { accountApi } from "@/api/account";
 import { ApiError } from "@/api/ApiError";
-import { useSessionActions } from "@/auth/SessionProvider";
+import { useSession, useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, Button, Screen, TextField } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { NewPasswordFields, newPasswordReady } from "@/features/auth/NewPasswordFields";
 import { Notice } from "@/features/auth/Notice";
 import { StepHeader } from "@/features/auth/StepHeader";
+import { SetPassword } from "@/features/social/SetPassword";
 import { useGoBack } from "@/hooks/useGoBack";
 import { useT } from "@/i18n";
 import { space } from "@/theme";
@@ -19,11 +20,20 @@ export default function ChangePasswordScreen() {
   return (
     <Screen header={<AppBar title={t("account.pw.bar")} parent={t("nav.profile")} fallbackHref="/profile" />} gap={space[6]} keyboardInsets>
       <SignedInOnly reason="change your password">
-        <ChangePassword />
+        <PasswordOrFirst />
       </SignedInOnly>
     </Screen>
   );
 }
+
+/** An account with no password (Google or Apple only) has nothing to change: it sets a first one. Decided once
+ * the session is known, then kept, so the page doesn't swap forms when the new tokens arrive. */
+function PasswordOrFirst() {
+  const session = useSession();
+  const [noPassword] = useState(session.status === "signedIn" && session.user.hasPassword === false);
+  return noPassword ? <SetPassword /> : <ChangePassword />;
+}
+
 
 type Field = "current" | "new";
 

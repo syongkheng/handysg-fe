@@ -19,6 +19,15 @@ export interface AppEnv {
   mapTileUrl: string;
   /** Public contact details for the Help page: each is set only when its key is filled in and valid. */
   support: SupportEnv;
+  /** Public Google OAuth client IDs for "Continue with Google". Each is set only when its key is filled in. */
+  social: SocialEnv;
+}
+
+export interface SocialEnv {
+  /** Web OAuth client ID ("<id>.apps.googleusercontent.com"): used by the web button and as the server client ID on Android and iOS. */
+  googleWebClientId?: string;
+  /** iOS OAuth client ID. The config plugin (plugins/withSocialSignIn.js) reads the same key at build time. */
+  googleIosClientId?: string;
 }
 
 export interface SupportEnv {
@@ -38,6 +47,19 @@ interface RawEnv {
   EXPO_PUBLIC_SUPPORT_PHONE?: string;
   EXPO_PUBLIC_SUPPORT_WHATSAPP?: string;
   EXPO_PUBLIC_SUPPORT_HOURS?: string;
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?: string;
+  EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?: string;
+}
+
+const GOOGLE_CLIENT_ID = /^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/;
+/** A client ID that doesn't look right is left out (the button then stays hidden) rather than failing the app. */
+function parseSocial(raw: RawEnv): SocialEnv {
+  const web = raw.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim();
+  const ios = raw.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
+  return {
+    googleWebClientId: web && GOOGLE_CLIENT_ID.test(web) ? web : undefined,
+    googleIosClientId: ios && GOOGLE_CLIENT_ID.test(ios) ? ios : undefined,
+  };
 }
 
 /** Contact details are optional and shown to everyone, so a value that doesn't look right is left out rather than failing the app. */
@@ -92,7 +114,7 @@ export function parseEnv(raw: RawEnv, isDev: boolean): AppEnv {
     }
   }
 
-  return { apiUrl: value.replace(/\/+$/, ""), isDev, mapTileUrl: tiles || (isDev ? DEV_MAP_TILE_URL : ""), support: parseSupport(raw) };
+  return { apiUrl: value.replace(/\/+$/, ""), isDev, mapTileUrl: tiles || (isDev ? DEV_MAP_TILE_URL : ""), support: parseSupport(raw), social: parseSocial(raw) };
 }
 
 export const env: AppEnv = parseEnv(
@@ -103,6 +125,8 @@ export const env: AppEnv = parseEnv(
     EXPO_PUBLIC_SUPPORT_PHONE: process.env.EXPO_PUBLIC_SUPPORT_PHONE,
     EXPO_PUBLIC_SUPPORT_WHATSAPP: process.env.EXPO_PUBLIC_SUPPORT_WHATSAPP,
     EXPO_PUBLIC_SUPPORT_HOURS: process.env.EXPO_PUBLIC_SUPPORT_HOURS,
+    EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+    EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
   },
   __DEV__,
 );

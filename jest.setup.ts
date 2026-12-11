@@ -126,3 +126,24 @@ jest.mock("@/features/booking/draftStorage", () => {
     },
   };
 });
+
+// Sign in with Google or Apple is off (the API says neither is on) unless a test says otherwise: no buttons,
+// and nothing reaches the network. The native modules are not loaded at all in tests (they are mocked per test).
+jest.mock("@/api/social", () => ({
+  socialApi: {
+    providers: jest.fn(() => Promise.resolve({ google: false, apple: false })),
+    nonce: jest.fn(),
+    login: jest.fn(),
+    register: jest.fn(),
+    linkStart: jest.fn(),
+    linkConfirm: jest.fn(),
+    identities: jest.fn(() => Promise.resolve({ identities: [] })),
+    link: jest.fn(),
+    unlink: jest.fn(),
+    proofCode: jest.fn(),
+    setPassword: jest.fn(),
+    startDeletionSocial: jest.fn(),
+  },
+}));
+jest.mock("@/features/social/nativeGoogle", () => ({ nativeGoogleSupported: jest.fn(() => false), nativeGoogleToken: jest.fn() }));
+jest.mock("@/features/social/nativeApple", () => ({ appleModule: jest.fn(() => null), nativeAppleSupported: jest.fn(() => Promise.resolve(false)), nativeAppleToken: jest.fn() }));

@@ -17,6 +17,8 @@ export interface SessionUser {
   type: UserType;
   /** Anything but "OK" shuts the app behind the date of birth page (see src/app/_layout.tsx). */
   ageStatus: AgeStatus;
+  /** False for an account with no password (Google or Apple only). Unknown counts as true. */
+  hasPassword?: boolean;
 }
 
 /**
@@ -43,7 +45,7 @@ const SessionContext = createContext<Session>(GUEST);
 const noop = async () => {};
 const ActionsContext = createContext<SessionActions>({ signIn: noop, renewTokens: noop, signOut: noop, getAccessToken: () => null, updateUser: () => {} });
 
-const toSessionUser = (u: ApiUser): SessionUser => ({ publicId: u.id, username: u.username, type: u.type, ageStatus: u.ageStatus });
+const toSessionUser = (u: ApiUser): SessionUser => ({ publicId: u.id, username: u.username, type: u.type, ageStatus: u.ageStatus, hasPassword: u.hasPassword });
 
 /**
  * Holds the session. The refresh token is kept in secure storage (tokenStore); on launch it is

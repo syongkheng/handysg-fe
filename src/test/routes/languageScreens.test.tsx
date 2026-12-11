@@ -10,6 +10,7 @@ import type { LocaleCode } from "@/i18n";
 import { account } from "@/i18n/messages/account";
 import { common } from "@/i18n/messages/common";
 import { handyman } from "@/i18n/messages/handyman";
+import { social } from "@/i18n/messages/social";
 import { workjob } from "@/i18n/messages/workjob";
 import { tokens } from "@/test/authApiMock";
 import { handymanJob } from "@/test/jobFixtures";
@@ -62,5 +63,11 @@ describe.each(LOCALES)("converted screens in %s", (locale) => {
     setLanguage(locale);
     await renderRouter(appRoutes, { initialUrl: "/handyman" });
     expect(await screen.findByText(word(handyman, locale, "handyman.yourTrade"))).toBeOnTheScreen();
+  });
+
+  it("the social sign-up page", async () => {
+    setLanguage(locale);
+    await renderRouter(appRoutes, { initialUrl: "/social/signup" });
+    expect(await screen.findByText(word(social, locale, "social.signup.expired"))).toBeOnTheScreen();
   });
 });

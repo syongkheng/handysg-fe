@@ -1,7 +1,7 @@
 import { api } from "./client";
 
 /** Mirrors the backend's /auth and /address responses (backend/src/auth/Auth.service.ts). */
-export type OtpPurpose = "VERIFY_EMAIL" | "LOGIN" | "DELETE_ACCOUNT";
+export type OtpPurpose = "VERIFY_EMAIL" | "LOGIN" | "DELETE_ACCOUNT" | "LINK_IDENTITY" | "SET_PASSWORD";
 
 export interface OtpChallenge {
   challengeId: string;
@@ -22,6 +22,8 @@ export interface ApiUser {
   emailVerified: boolean;
   status: "PENDING" | "ACTIVE" | "SUSPENDED";
   ageStatus: AgeStatus;
+  /** False for an account that signs in only with Google or Apple. Absent from an older API: treated as true. */
+  hasPassword?: boolean;
   createdAt: string;
 }
 

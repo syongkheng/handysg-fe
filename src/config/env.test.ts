@@ -58,4 +58,15 @@ describe("parseEnv", () => {
       expect(parseEnv({ ...api, EXPO_PUBLIC_SUPPORT_EMAIL: "nope", EXPO_PUBLIC_SUPPORT_PHONE: "abc", EXPO_PUBLIC_SUPPORT_WHATSAPP: "12" }, false).support).toEqual({ email: undefined, phone: undefined, whatsapp: undefined, hours: undefined });
     });
   });
+
+  describe("the Google client IDs", () => {
+    const api = { EXPO_PUBLIC_API_URL: "https://api.handysg.sg" };
+    it("are optional", () => {
+      expect(parseEnv(api, false).social).toEqual({ googleWebClientId: undefined, googleIosClientId: undefined });
+    });
+    it("take a well-formed ID and drop anything else", () => {
+      const id = "123-abc.apps.googleusercontent.com";
+      expect(parseEnv({ ...api, EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ` ${id} `, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: "nonsense" }, false).social).toEqual({ googleWebClientId: id, googleIosClientId: undefined });
+    });
+  });
 });

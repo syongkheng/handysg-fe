@@ -6,6 +6,7 @@ import { DateOfBirthField } from "@/features/age/DateOfBirthField";
 import { registerStep, useRegisterDraft } from "@/features/auth/RegisterDraft";
 import { StartAtLogin } from "@/features/auth/StartAtLogin";
 import { StepHeader } from "@/features/auth/StepHeader";
+import { SocialSignIn } from "@/features/social/SocialSignIn";
 import { UsernameRow } from "@/features/auth/UsernameRow";
 import { useT } from "@/i18n";
 import { space } from "@/theme";
@@ -48,6 +49,7 @@ export default function RegisterDateOfBirthStep() {
       />
 
       <Button label={t("common.continue")} onPress={onContinue} />
+      <SocialSignIn />
     </Screen>
   );
 }

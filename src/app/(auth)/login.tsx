@@ -10,6 +10,8 @@ import { Notice } from "@/features/auth/Notice";
 import { USERNAME_PATTERN } from "@/features/auth/passwordRules";
 import { useRegisterDraft } from "@/features/auth/RegisterDraft";
 import { StepHeader } from "@/features/auth/StepHeader";
+import { anyProvider, useProviders } from "@/features/social/providers";
+import { SocialSignIn } from "@/features/social/SocialSignIn";
 import { UsernameRow } from "@/features/auth/UsernameRow";
 import { useCloseAuthFlow } from "@/features/auth/useCloseAuthFlow";
 import { reasonText } from "@/auth/reasonText";
@@ -42,6 +44,7 @@ export default function LoginScreen() {
   const [error, setError] = useState<string>();
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
+  const providers = useProviders();
   const trimmed = username.trim();
 
   async function onContinue() {
@@ -78,7 +81,12 @@ export default function LoginScreen() {
       });
     } catch (e) {
       setError(
-        e instanceof ApiError && e.code === "invalid_login_credentials" ? t("auth.wrongPassword") : authErrorMessage(e),
+        e instanceof ApiError && e.code === "invalid_login_credentials"
+          ? // The same for every account, so it never says whether this one has a password: it just points at the other ways in.
+            anyProvider(providers)
+            ? `${t("auth.wrongPassword")} ${t("social.noPassword")}`
+            : t("auth.wrongPassword")
+          : authErrorMessage(e),
       );
     } finally {
       setBusy(false);
@@ -129,6 +137,7 @@ export default function LoginScreen() {
             autoFocus
           />
           <Button label={t("common.continue")} onPress={onContinue} loading={busy} />
+          <SocialSignIn />
         </>
       ) : null}
 
@@ -156,6 +165,7 @@ export default function LoginScreen() {
           <View style={{ alignItems: "center" }}>
             <TextLink label={t("auth.forgotPassword")} onPress={() => router.push({ pathname: "/forgot-password", params: { username: trimmed } })} disabled={busy} />
           </View>
+          <SocialSignIn />
         </>
       ) : null}
 

@@ -31,6 +31,8 @@ export default function VerifyScreen() {
   const { reset } = useRegisterDraft();
   const params = useLocalSearchParams<{ challengeId?: string; sentTo?: string; purpose?: OtpPurpose; flow?: string }>();
   const fromRegister = params.flow === "register";
+  // A new account made with Google or Apple: same code step and the address step after it, but no step bar.
+  const fromSocialSignUp = params.flow === "social";
 
   const [challengeId, setChallengeId] = useState(params.challengeId ?? "");
   const [sentTo, setSentTo] = useState(params.sentTo ?? t("auth.yourEmail"));
@@ -59,7 +61,7 @@ export default function VerifyScreen() {
       // An account still to give its date of birth (or locked): the root layout swaps this modal
       // for that page, so navigating from here too would race it.
       if (tokens.user.ageStatus !== "OK") return;
-      if (fromRegister) router.replace({ pathname: "/register/address", params: { flow: "register" } });
+      if (fromRegister || fromSocialSignUp) router.replace({ pathname: "/register/address", params: { flow: "register" } });
       else close();
     } catch (e) {
       setError(
@@ -102,7 +104,7 @@ export default function VerifyScreen() {
     <Screen keyboardInsets
       header={
         <AppBar
-          title={fromRegister ? t("common.createAccount") : t("common.logIn")}
+          title={fromRegister || fromSocialSignUp ? t("common.createAccount") : t("common.logIn")}
           parent={fromRegister ? t("auth.email") : undefined}
           // i18n-ok
           step={fromRegister ? registerStep("Verify email") : undefined}
