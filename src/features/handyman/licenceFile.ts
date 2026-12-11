@@ -2,6 +2,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { Platform } from "react-native";
+import { t, tn } from "@/i18n";
 
 /** The backend's LICENCE_FILE_MAX_BYTES. */
 export const LICENCE_FILE_MAX_BYTES = 10 * 1024 * 1024;
@@ -77,11 +78,17 @@ function openLibrary(options: Pick<ImagePicker.ImagePickerOptions, "allowsMultip
 const asPicked = (a: ImagePicker.ImagePickerAsset): Picked => ({ uri: a.uri, name: a.fileName || "Photo", mimeType: a.mimeType, size: a.fileSize, webFile: a.file });
 
 export const JOB_PHOTO_MESSAGES = {
-  camera: "Couldn’t open the camera. Please try again, or choose a photo from your library.",
-  type: "That photo couldn’t be turned into a JPG or PNG. Please choose another one.",
-  tooBig: "That photo is too large. Please choose one of 10 MB or smaller.",
-  tooMany: (room: number) => `Only ${room} more ${room === 1 ? "photo fits" : "photos fit"}, so the rest were left out.`,
-} as const;
+  get camera() {
+    return t("photos.msg.camera");
+  },
+  get type() {
+    return t("photos.msg.type");
+  },
+  get tooBig() {
+    return t("photos.msg.tooBig");
+  },
+  tooMany: (room: number) => tn("photos.msg.room", room),
+};
 
 /** A job photo picked from the library: `uri` shows it, `data` is what's uploaded. */
 export interface PickedPhoto extends LicenceFile {
@@ -161,6 +168,6 @@ export async function pickLicenceDocument(): Promise<PickResult> {
 
 /** 340000 → "332 KB", 2500000 → "2.4 MB". */
 export function formatFileSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024 * 1024) return t("photos.kb", { n: String(Math.max(1, Math.round(bytes / 1024))) });
+  return t("photos.mb", { n: (bytes / (1024 * 1024)).toFixed(1) });
 }

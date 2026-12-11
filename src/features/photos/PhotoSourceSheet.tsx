@@ -1,5 +1,6 @@
 import { Modal, Pressable, View } from "react-native";
 import { AppText, Button } from "@/components";
+import { useT } from "@/i18n";
 import { radius, space, useTheme } from "@/theme";
 import type { CameraAccess } from "@/features/handyman/licenceFile";
 
@@ -28,28 +29,27 @@ export function PhotoSourceSheet({
   onCancel: () => void;
 }) {
   const { color } = useTheme();
+  const { t } = useT();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable accessibilityLabel="Cancel" onPress={onCancel} style={{ flex: 1, backgroundColor: color.scrim, justifyContent: "flex-end", padding: space[4] }}>
+      <Pressable accessibilityLabel={t("photos.cancel")} onPress={onCancel} style={{ flex: 1, backgroundColor: color.scrim, justifyContent: "flex-end", padding: space[4] }}>
         <Pressable accessibilityViewIsModal onPress={() => {}} style={{ backgroundColor: color.surface, borderRadius: radius.lg, padding: space[5], gap: space[4] }}>
           <View style={{ gap: space[2] }}>
             <AppText variant="xl" weight={600} accessibilityRole="header">
-              Add a photo
+              {t("photos.addTitle")}
             </AppText>
             {refused ? (
               <AppText accessibilityLiveRegion="polite">
-                {refused === "blocked"
-                  ? "HandySG can’t use your camera, and your phone won’t ask again. You can allow it in Settings, or choose a photo from your library."
-                  : "HandySG can’t use your camera without your OK. You can try again, or choose a photo from your library."}
+                {refused === "blocked" ? t("photos.blocked") : t("photos.denied")}
               </AppText>
             ) : (
-              <AppText tone="textMuted">{firstTime ? "Your phone will ask to use the camera. Only the photo you take is used." : "Take a new photo, or choose one you already have."}</AppText>
+              <AppText tone="textMuted">{firstTime ? t("photos.firstTime") : t("photos.takeOrChoose")}</AppText>
             )}
           </View>
           <View style={{ gap: space[2] }}>
-            {refused === "blocked" ? <Button label="Open Settings" onPress={onSettings} /> : <Button label="Take a photo" onPress={onCamera} />}
-            <Button label="Choose from library" variant="secondary" onPress={onLibrary} />
-            <Button label="Cancel" variant="secondary" onPress={onCancel} />
+            {refused === "blocked" ? <Button label={t("photos.openSettings")} onPress={onSettings} /> : <Button label={t("photos.take")} onPress={onCamera} />}
+            <Button label={t("photos.library")} variant="secondary" onPress={onLibrary} />
+            <Button label={t("photos.cancel")} variant="secondary" onPress={onCancel} />
           </View>
         </Pressable>
       </Pressable>

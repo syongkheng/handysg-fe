@@ -15,8 +15,9 @@ import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import type { JobSide } from "@/features/jobs/jobFormat";
 import { visibleText } from "@/features/jobs/visibleText";
 import { useGoBack } from "@/hooks/useGoBack";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
-import { REPORT_CATEGORIES } from "./categories";
+import { reportCategories } from "./categories";
 
 const jobHref = (side: JobSide, id: string) => ({ pathname: side === "HANDYMAN" ? "/work/[id]" : "/job/[id]", params: { id } }) as const;
 
@@ -27,8 +28,9 @@ const jobHref = (side: JobSide, id: string) => ({ pathname: side === "HANDYMAN" 
 export function ReportScreen({ side }: { side: JobSide }) {
   const { id } = useLocalSearchParams<{ id: string }>();
   const session = useSession();
+  const { t } = useT();
   return (
-    <Screen header={<AppBar title="Report a problem" action="close" fallbackHref={jobHref(side, id ?? "")} />} gap={space[6]} keyboardInsets>
+    <Screen header={<AppBar title={t("report.title")} action="close" fallbackHref={jobHref(side, id ?? "")} />} gap={space[6]} keyboardInsets>
       <SignedInOnly reason="see your jobs">
         <ReportForm key={`${session.status === "signedIn" ? session.user.publicId : ""}:${id}`} side={side} jobId={id ?? ""} />
       </SignedInOnly>
@@ -38,6 +40,7 @@ export function ReportScreen({ side }: { side: JobSide }) {
 
 function ReportForm({ side, jobId }: { side: JobSide; jobId: string }) {
   const { getAccessToken } = useSessionActions();
+  const { t } = useT();
   const leave = useGoBack(jobHref(side, jobId));
   const [category, setCategory] = useState<ReportCategory>();
   const [details, setDetails] = useState("");
@@ -50,7 +53,7 @@ function ReportForm({ side, jobId }: { side: JobSide; jobId: string }) {
   const inFlight = useRef(false);
 
   const short = visibleText(details).length < REPORT_DETAILS_MIN;
-  const fieldError = tried && short ? `Please tell us a bit more (at least ${REPORT_DETAILS_MIN} characters).` : undefined;
+  const fieldError = tried && short ? t("report.tooShort", { min: String(REPORT_DETAILS_MIN) }) : undefined;
 
   async function send() {
     setConfirming(false);
@@ -63,9 +66,9 @@ function ReportForm({ side, jobId }: { side: JobSide; jobId: string }) {
       setEnded("sent");
     } catch (e) {
       if (e instanceof ApiError && e.code === "report_open") setEnded("already");
-      else if (e instanceof ApiError && e.code === "job_state_changed") setError("This job can’t be reported, as no one has accepted it.");
-      else if (e instanceof ApiError && e.httpStatus === 404) setError("This job isn’t available to you.");
-      else if (e instanceof ApiError && e.code === "too_many_requests") setError("You’ve sent several reports. Please try again later.");
+      else if (e instanceof ApiError && e.code === "job_state_changed") setError(t("report.notAccepted"));
+      else if (e instanceof ApiError && e.httpStatus === 404) setError(t("report.notAvailable"));
+      else if (e instanceof ApiError && e.code === "too_many_requests") setError(t("report.tooMany"));
       else setError(authErrorMessage(e));
     } finally {
       inFlight.current = false;
@@ -76,35 +79,35 @@ function ReportForm({ side, jobId }: { side: JobSide; jobId: string }) {
   if (ended) {
     return (
       <>
-        <StepHeader icon="checkCircle" title={ended === "sent" ? "Report sent" : "You’ve already reported this job"}>
-          {ended === "sent" ? "Thanks for telling us. HandySG staff will look at it." : "HandySG staff haven’t closed your earlier report yet. You can send another once they have."}
+        <StepHeader icon="checkCircle" title={ended === "sent" ? t("report.sentTitle") : t("report.alreadyTitle")}>
+          {ended === "sent" ? t("report.sentBody") : t("report.alreadyBody")}
         </StepHeader>
-        <Button label="Back to the job" onPress={leave} />
+        <Button label={t("report.backToJob")} onPress={leave} />
       </>
     );
   }
 
   return (
     <>
-      <StepHeader icon="alert" title="What went wrong?">
-        Only HandySG staff see your report. The other person doesn’t.
+      <StepHeader icon="alert" title={t("report.whatWrong")}>
+        {t("report.onlyStaff")}
       </StepHeader>
-      <View accessibilityRole="radiogroup" accessibilityLabel="What went wrong" style={{ gap: space[3] }}>
-        {REPORT_CATEGORIES[side].map((c) => (
+      <View accessibilityRole="radiogroup" accessibilityLabel={t("report.whatWrong")} style={{ gap: space[3] }}>
+        {reportCategories(side).map((c) => (
           <OptionCard key={c.value} title={c.title} hint={c.hint} selected={category === c.value} onPress={() => setCategory(c.value)} disabled={busy} />
         ))}
       </View>
       {category === "SAFETY" ? (
-        <Notice tone="warning" title="In danger right now?">
-          Call the police on 999 first. Reports here aren’t watched around the clock.
+        <Notice tone="warning" title={t("report.dangerTitle")}>
+          {t("report.dangerBody")}
         </Notice>
       ) : null}
       <Card>
         <TextField
-          label="What happened"
+          label={t("report.whatHappened")}
           value={details}
-          onChangeText={(t) => {
-            setDetails(t.slice(0, REPORT_DETAILS_MAX));
+          onChangeText={(text) => {
+            setDetails(text.slice(0, REPORT_DETAILS_MAX));
             setError(undefined);
           }}
           multiline
@@ -116,12 +119,12 @@ function ReportForm({ side, jobId }: { side: JobSide; jobId: string }) {
       </Card>
       {category ? null : (
         <AppText variant="xs" tone="textMuted">
-          Pick what went wrong to send your report.
+          {t("report.pickFirst")}
         </AppText>
       )}
-      {error ? <Notice title="Couldn’t send your report">{error}</Notice> : null}
+      {error ? <Notice title={t("report.cantSend")}>{error}</Notice> : null}
       <Button
-        label="Send report"
+        label={t("report.send")}
         onPress={() => {
           setTried(true);
           if (!short) setConfirming(true);
@@ -133,10 +136,10 @@ function ReportForm({ side, jobId }: { side: JobSide; jobId: string }) {
         visible={confirming}
         tone="primary"
         armDelayMs={CONFIRM_ARM_MS}
-        title="Send this report?"
-        message="HandySG staff will read it. You can’t change it after sending."
-        confirmLabel="Yes, send it"
-        cancelLabel="Not yet"
+        title={t("report.dlgTitle")}
+        message={t("report.dlgMsg")}
+        confirmLabel={t("report.dlgYes")}
+        cancelLabel={t("workjob.notYet")}
         onConfirm={() => void send()}
         onCancel={() => setConfirming(false)}
       />
