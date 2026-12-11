@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { t } from "@/i18n";
 import { ApiError, CLIENT_ERROR } from "./ApiError";
 
 /** Every backend response, success or failure, arrives as { code, status, data } (ControllerResponse). */
@@ -63,10 +64,16 @@ export function setAgeGateListener(fn: AgeGateListener | null): void {
 const isAgeGateCode = (code: string): code is AgeGateCode => code === "dob_required" || code === "under_age";
 
 const MESSAGES = {
-  network: "Can't reach HandySG. Check your connection and try again.",
-  timeout: "HandySG is taking too long to respond. Try again.",
-  badResponse: "Something went wrong. Try again.",
-} as const;
+  get network() {
+    return t("common.net.network");
+  },
+  get timeout() {
+    return t("common.net.timeout");
+  },
+  get badResponse() {
+    return t("common.net.badResponse");
+  },
+};
 
 const isErrorBody = (v: unknown): v is ErrorBody =>
   typeof v === "object" && v !== null && typeof (v as ErrorBody).code === "string" && typeof (v as ErrorBody).message === "string";

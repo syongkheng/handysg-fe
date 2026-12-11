@@ -20,6 +20,9 @@ export const common = defineMessages({
     "common.sendCode": "Send code",
     "common.sendNewCode": "Send a new code",
     "common.optional": "optional",
+    "common.net.network": "Can't reach HandySG. Check your connection and try again.",
+    "common.net.timeout": "HandySG is taking too long to respond. Try again.",
+    "common.net.badResponse": "Something went wrong. Try again.",
   },
   zh: {
     "common.close": "关闭",
@@ -39,6 +42,9 @@ export const common = defineMessages({
     "common.sendCode": "发送验证码",
     "common.sendNewCode": "重新发送验证码",
     "common.optional": "选填",
+    "common.net.network": "无法连接 HandySG。请检查网络连接后重试。",
+    "common.net.timeout": "HandySG 响应时间过长。请重试。",
+    "common.net.badResponse": "出了点问题。请重试。",
   },
   ms: {
     "common.close": "Tutup",
@@ -58,6 +64,9 @@ export const common = defineMessages({
     "common.sendCode": "Hantar kod",
     "common.sendNewCode": "Hantar kod baharu",
     "common.optional": "pilihan",
+    "common.net.network": "Tidak dapat menghubungi HandySG. Semak sambungan anda dan cuba lagi.",
+    "common.net.timeout": "HandySG mengambil masa terlalu lama untuk bertindak balas. Cuba lagi.",
+    "common.net.badResponse": "Sesuatu telah berlaku. Cuba lagi.",
   },
   ta: {
     "common.close": "மூடுக",
@@ -77,5 +86,8 @@ export const common = defineMessages({
     "common.sendCode": "குறியீட்டை அனுப்பவும்",
     "common.sendNewCode": "புதிய குறியீட்டை அனுப்பவும்",
     "common.optional": "விருப்பத்திற்குரியது",
+    "common.net.network": "HandySG ஐ அடைய முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள்.",
+    "common.net.timeout": "HandySG பதிலளிக்க அதிக நேரம் எடுக்கிறது. மீண்டும் முயலுங்கள்.",
+    "common.net.badResponse": "ஏதோ தவறு நடந்தது. மீண்டும் முயலுங்கள்.",
   },
 });
