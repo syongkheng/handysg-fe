@@ -14,7 +14,7 @@ import { AppText, Icon } from "@/components";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
-import { bannerFor, OFFER_CHAT_PATH } from "./bannerCopy";
+import { bannerFor, membershipBanner, MEMBERSHIP_PATH, OFFER_CHAT_PATH } from "./bannerCopy";
 import {
   BANNER_MIN_SHOW_MS,
   BANNER_SHOW_MS,
@@ -25,7 +25,7 @@ import {
 } from "./bannerQueue";
 import { LICENCE_PATH, workParams } from "@/features/notify/wording";
 import { useEventSignals } from "./EventsContext";
-import { isLicenceSignal } from "./eventStream";
+import { isJobSignal, isLicenceSignal, isMembershipSignal } from "./eventStream";
 
 /** How far above the screen the banner rests while it's away, and how long it takes to come or go. */
 const OFFSCREEN = -240;
@@ -76,7 +76,14 @@ function SignedInBanner() {
 
   useEventSignals((signal) => {
     // Signals only go to the other side; this is the safety net for an action that was my own.
-    if (!isLicenceSignal(signal) && signal.by === signal.side) return;
+    if (isJobSignal(signal) && signal.by === signal.side) return;
+    // Membership has no job and no trade: its banner says only that a level changed, keyed by the side.
+    if (isMembershipSignal(signal)) {
+      const content = membershipBanner(signal);
+      if (!content || here.current === MEMBERSHIP_PATH) return;
+      dispatch({ type: "offer", jobId: `membership:${signal.role}`, kind: signal.kind, content, now: Date.now() });
+      return;
+    }
     const content = bannerFor(signal);
     // A licence has no job: its banner is keyed by the trade, and hidden while the applications are open.
     const key = isLicenceSignal(signal) ? `licence:${signal.trade}` : signal.jobId;
@@ -224,6 +231,7 @@ function SignedInBanner() {
           onPress={() => {
             dispatch({ type: "dismiss", now: Date.now() });
             if (view.content.path === LICENCE_PATH) router.push(LICENCE_PATH);
+            else if (view.content.path === MEMBERSHIP_PATH) router.push({ pathname: MEMBERSHIP_PATH });
             else if (view.content.path === "/work") router.push({ pathname: "/work", params: workParams(view.kind) });
             else if (view.content.path === OFFER_CHAT_PATH) router.push({ pathname: OFFER_CHAT_PATH, params: { id: view.jobId, offerId: view.content.params?.offerId ?? "" } });
             else router.push({ pathname: view.content.path, params: { id: view.jobId, ...view.content.params } });

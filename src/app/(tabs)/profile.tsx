@@ -8,6 +8,7 @@ import { handymanAccess } from "@/features/handyman/access";
 import { HandymanProfileRows } from "@/features/handyman/HandymanProfileRows";
 import { HandymanStatsCard } from "@/features/handyman/HandymanStatsCard";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
+import { MembershipCard } from "@/features/membership/MembershipCard";
 import { AppearancePicker } from "@/features/settings/AppearancePicker";
 import { AppVersion } from "@/features/settings/AppVersion";
 import { LinkRow } from "@/features/settings/LinkRow";
@@ -71,6 +72,7 @@ export default function ProfileScreen() {
         {t("nav.profile")}
       </AppText>
       <AppText tone="textMuted">{session.user.username}</AppText>
+      <MembershipCard role="CUSTOMER" />
       <HandymanProfileRows />
       {access === "approved" || access === "lapsed" ? <HandymanStatsCard /> : null}
       <Settings />

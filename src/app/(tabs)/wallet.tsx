@@ -5,6 +5,7 @@ import { GuestTab } from "@/features/auth/GuestTab";
 import { handymanAccess } from "@/features/handyman/access";
 import { EarningsView } from "@/features/handyman/EarningsView";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
+import { MembershipCard } from "@/features/membership/MembershipCard";
 import { WalletNote } from "@/features/handyman/WalletNote";
 
 export default function WalletScreen() {
@@ -23,6 +24,7 @@ export default function WalletScreen() {
       <AppText variant="2xl" accessibilityRole="header">
         {t("nav.wallet")}
       </AppText>
+      {earns ? <MembershipCard role="HANDYMAN" /> : null}
       {earns ? <EarningsView /> : <WalletNote />}
     </Screen>
   );
