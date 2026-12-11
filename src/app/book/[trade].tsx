@@ -310,7 +310,7 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
           />
           <TextField
             label={t("book.describe")}
-            placeholder={PLACEHOLDERS[trade.id]}
+            placeholder={t(`book.ph.${trade.id}` as const)}
             value={description}
             onChangeText={(t) => {
               edited.current = true;
@@ -382,12 +382,6 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
   }
 }
 
-const PLACEHOLDERS: Record<Trade["id"], string> = {
-  PLUMBER: "e.g. The pipe under the kitchen sink drips all day.",
-  ELECTRICIAN: "e.g. The power trips whenever the water heater is on.",
-  LOCKSMITH: "e.g. The digital lock’s battery is flat and the key is inside.",
-};
-
 /** Step 1's header: the trade's coloured icon chip beside the question, and one line under it. */
 function TradeHeader({ trade, title, children }: { trade: Trade; title: string; children: string }) {
   const { color } = useTheme();
@@ -418,7 +412,7 @@ function TradeHeader({ trade, title, children }: { trade: Trade; title: string; 
 const PL_KEY = { PLUMBER: "trade.pl.PLUMBER", ELECTRICIAN: "trade.pl.ELECTRICIAN", LOCKSMITH: "trade.pl.LOCKSMITH" } as const;
 const LICENCE_KEY = { PLUMBER: "book.licenceLine.PLUMBER", ELECTRICIAN: "book.licenceLine.ELECTRICIAN", LOCKSMITH: "book.licenceLine.LOCKSMITH" } as const;
 /** The login reason is an English allowlist string, so it can't follow the language. */
-const ENGLISH_ARTICLE: Record<Trade["id"], string> = { PLUMBER: "a plumber", ELECTRICIAN: "an electrician", LOCKSMITH: "a locksmith" };
+const ENGLISH_ARTICLE: Record<Trade["id"], string> = { PLUMBER: "a plumber", ELECTRICIAN: "an electrician", LOCKSMITH: "a locksmith" }; // i18n-ok
 
 /** A review line: icon, label over value, and "Change" (jumps back to that step). */
 function ReviewRow({ icon, label, value, onChange, last = false }: { icon: IconName; label: string; value: string; onChange: () => void; last?: boolean }) {

@@ -12,6 +12,7 @@ import { registerStep, useRegisterDraft } from "@/features/auth/RegisterDraft";
 import { StartAtLogin } from "@/features/auth/StartAtLogin";
 import { StepHeader } from "@/features/auth/StepHeader";
 import { AgreementNotice } from "@/features/legal/AgreementNotice";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /**
@@ -21,6 +22,7 @@ import { space } from "@/theme";
 export default function RegisterEmailStep() {
   const router = useRouter();
   const { draft, update } = useRegisterDraft();
+  const { t } = useT();
   const [email, setEmail] = useState(draft.email);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -31,9 +33,9 @@ export default function RegisterEmailStep() {
   const valid = EMAIL_PATTERN.test(trimmed) && trimmed.length <= 254;
   const error =
     taken && taken === trimmed
-      ? "This email already has an account. Use another, or log in instead."
+      ? t("auth.emailTaken")
       : tried && !valid
-        ? "Enter a valid email, like name@example.com."
+        ? t("auth.emailInvalid")
         : undefined;
 
   const dateOfBirth = readDateOfBirth(draft.dateOfBirth).iso;
@@ -56,9 +58,9 @@ export default function RegisterEmailStep() {
     } catch (e) {
       if (e instanceof ApiError && e.code === "email_already_registered") setTaken(trimmed);
       else if (e instanceof ApiError && e.code === "username_taken")
-        setProblem({ message: `Someone has just taken “${draft.username}”. Pick another username.`, fix: "username" });
+        setProblem({ message: t("auth.usernameTaken", { username: draft.username }), fix: "username" });
       else if (e instanceof ApiError && e.code === "under_age") setProblem({ message: UNDER_AGE_MESSAGE, fix: "dateOfBirth" });
-      else if (e instanceof ApiError && e.fieldName === "dateOfBirth") setProblem({ message: "Check your date of birth.", fix: "dateOfBirth" });
+      else if (e instanceof ApiError && e.fieldName === "dateOfBirth") setProblem({ message: t("auth.checkDob"), fix: "dateOfBirth" });
       else setProblem({ message: authErrorMessage(e) });
     } finally {
       setBusy(false);
@@ -66,17 +68,17 @@ export default function RegisterEmailStep() {
   }
 
   return (
-    <Screen keyboardInsets header={<AppBar title="Create account" parent="Password" step={registerStep("Email")} />} gap={space[6]}>
-      <StepHeader icon="mail" title="What’s your email?">
-        We’ll send a 6-digit code to verify it, so use an email you can open now.
+    <Screen keyboardInsets header={<AppBar title={t("common.createAccount")} parent={t("auth.password")} step={registerStep("Email")} />} gap={space[6]}>
+      <StepHeader icon="mail" title={t("auth.emailTitle")}>
+        {t("auth.emailBody")}
       </StepHeader>
 
       <TextField
-        label="Email"
+        label={t("auth.email")}
         placeholder="name@example.com"
         value={email}
-        onChangeText={(t) => {
-          setEmail(t);
+        onChangeText={(text) => {
+          setEmail(text);
           setProblem(undefined);
         }}
         keyboardType="email-address"
@@ -91,17 +93,17 @@ export default function RegisterEmailStep() {
         autoFocus
       />
 
-      {taken === trimmed ? <TextLink label="Log in instead" onPress={() => router.dismissTo("/login")} /> : null}
-      {problem ? <Notice title="Couldn’t create your account">{problem.message}</Notice> : null}
+      {taken === trimmed ? <TextLink label={t("auth.logInInstead")} onPress={() => router.dismissTo("/login")} /> : null}
+      {problem ? <Notice title={t("auth.cantCreate")}>{problem.message}</Notice> : null}
 
       {problem?.fix === "username" ? (
-        <Button label="Change username" variant="secondary" onPress={() => router.dismissTo("/login")} />
+        <Button label={t("auth.changeUsername")} variant="secondary" onPress={() => router.dismissTo("/login")} />
       ) : problem?.fix === "dateOfBirth" ? (
-        <Button label="Check date of birth" variant="secondary" onPress={() => router.dismissTo("/register")} />
+        <Button label={t("auth.checkDobBtn")} variant="secondary" onPress={() => router.dismissTo("/register")} />
       ) : (
         <View style={{ gap: space[4] }}>
           <AgreementNotice doing="signing up" onTerms={() => router.push("/register/terms")} onPrivacy={() => router.push("/register/privacy")} />
-          <Button label="Send code" onPress={onContinue} loading={busy} />
+          <Button label={t("common.sendCode")} onPress={onContinue} loading={busy} />
         </View>
       )}
     </Screen>

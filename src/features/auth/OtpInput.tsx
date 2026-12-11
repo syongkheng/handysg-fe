@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Animated, Pressable, TextInput, View } from "react-native";
 import { AppText } from "@/components";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { useT } from "@/i18n";
 import { fontFamily, radius, size, space, text, useTheme } from "@/theme";
 import { hiddenFromReaders } from "@/components/hiddenFromReaders";
 
@@ -25,6 +26,7 @@ interface OtpInputProps {
  */
 export function OtpInput({ value, onChange, onComplete, error = false, disabled = false, autoFocus = false }: OtpInputProps) {
   const { color } = useTheme();
+  const { t } = useT();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
   const [shake] = useState(() => new Animated.Value(0));
@@ -91,8 +93,8 @@ export function OtpInput({ value, onChange, onComplete, error = false, disabled 
         maxLength={OTP_LENGTH + 2 /* room for a pasted "123 456" before it's cleaned */}
         caretHidden
         contextMenuHidden={false}
-        accessibilityLabel={`${OTP_LENGTH}-digit code`}
-        accessibilityValue={{ text: value ? value.split("").join(" ") : "empty" }}
+        accessibilityLabel={t("auth.otpLabel", { n: String(OTP_LENGTH) })}
+        accessibilityValue={{ text: value ? value.split("").join(" ") : t("auth.otpEmpty") }}
         style={{
           position: "absolute",
           top: 0,

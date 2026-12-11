@@ -71,6 +71,9 @@ export const book = defineMessages({
     "book.callOutFee": "Call-out fee",
     "book.repairNote": "Repair cost is quoted by the {trade}. You approve it before any work starts. You pay them directly, not in the app.",
     "book.urgentLine": "Urgent: sent to nearby handymen now. {rest}",
+    "book.ph.PLUMBER": "e.g. The pipe under the kitchen sink drips all day.",
+    "book.ph.ELECTRICIAN": "e.g. The power trips whenever the water heater is on.",
+    "book.ph.LOCKSMITH": "e.g. The digital lock’s battery is flat and the key is inside.",
   },
   zh: {
     "book.requestTitle": "预约{trade}",
@@ -141,6 +144,9 @@ export const book = defineMessages({
     "book.callOutFee": "上门费",
     "book.repairNote": "维修费用由{trade}报价，开工前由您确认。请直接付给对方，而不是在应用内付款。",
     "book.urgentLine": "紧急：立即发送给附近的师傅。{rest}",
+    "book.ph.PLUMBER": "例如：厨房水槽下的水管整天滴水。",
+    "book.ph.ELECTRICIAN": "例如：只要热水器一开就跳闸。",
+    "book.ph.LOCKSMITH": "例如：电子锁没电了，钥匙还在屋里。",
   },
   ms: {
     "book.requestTitle": "Minta {trade}",
@@ -211,6 +217,9 @@ export const book = defineMessages({
     "book.callOutFee": "Yuran panggilan",
     "book.repairNote": "Kos pembaikan disebut harga oleh {trade}. Anda meluluskannya sebelum kerja bermula. Anda membayar mereka terus, bukan dalam aplikasi.",
     "book.urgentLine": "Segera: dihantar kepada tukang berdekatan sekarang. {rest}",
+    "book.ph.PLUMBER": "cth. Paip di bawah sinki dapur menitis sepanjang hari.",
+    "book.ph.ELECTRICIAN": "cth. Elektrik terputus setiap kali pemanas air dihidupkan.",
+    "book.ph.LOCKSMITH": "cth. Bateri kunci digital habis dan kunci berada di dalam rumah.",
   },
   ta: {
     "book.requestTitle": "{trade} கோருங்கள்",
@@ -281,5 +290,8 @@ export const book = defineMessages({
     "book.callOutFee": "வருகைக் கட்டணம்",
     "book.repairNote": "பழுதுபார்ப்புச் செலவை {trade} விலைப்புள்ளியாகக் கூறுவார். வேலை தொடங்கும் முன் நீங்கள் அதை அங்கீகரிப்பீர்கள். செயலியில் அல்ல, அவருக்கு நேரடியாகச் செலுத்துங்கள்.",
     "book.urgentLine": "அவசரம்: அருகிலுள்ள பணியாளர்களுக்கு இப்போதே அனுப்பப்படும். {rest}",
+    "book.ph.PLUMBER": "எ.கா. சமையலறை சிங்க் அடியில் உள்ள குழாய் நாள் முழுவதும் சொட்டுகிறது.",
+    "book.ph.ELECTRICIAN": "எ.கா. வெந்நீர் கலனை இயக்கும் போதெல்லாம் மின்சாரம் துண்டிக்கப்படுகிறது.",
+    "book.ph.LOCKSMITH": "எ.கா. டிஜிட்டல் பூட்டின் பேட்டரி தீர்ந்துவிட்டது, சாவி உள்ளே இருக்கிறது.",
   },
 });

@@ -10,6 +10,7 @@ import { OtpInput, OTP_LENGTH } from "@/features/auth/OtpInput";
 import { registerStep, useRegisterDraft } from "@/features/auth/RegisterDraft";
 import { StepHeader } from "@/features/auth/StepHeader";
 import { useCloseAuthFlow } from "@/features/auth/useCloseAuthFlow";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /** Matches the backend's OTP_RESEND_COOLDOWN_SECONDS. */
@@ -24,6 +25,7 @@ const RESEND_COOLDOWN_SECONDS = 60;
  */
 export default function VerifyScreen() {
   const router = useRouter();
+  const { t } = useT();
   const close = useCloseAuthFlow();
   const { signIn } = useSessionActions();
   const { reset } = useRegisterDraft();
@@ -31,7 +33,7 @@ export default function VerifyScreen() {
   const fromRegister = params.flow === "register";
 
   const [challengeId, setChallengeId] = useState(params.challengeId ?? "");
-  const [sentTo, setSentTo] = useState(params.sentTo ?? "your email");
+  const [sentTo, setSentTo] = useState(params.sentTo ?? t("auth.yourEmail"));
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -41,8 +43,8 @@ export default function VerifyScreen() {
 
   useEffect(() => {
     if (cooldown <= 0) return;
-    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
   }, [cooldown]);
 
   async function verify(value: string) {
@@ -62,7 +64,7 @@ export default function VerifyScreen() {
     } catch (e) {
       setError(
         e instanceof ApiError && e.code === "otp_invalid"
-          ? "That code is wrong or has expired. Try again, or send a new one."
+          ? t("auth.otpWrong")
           : authErrorMessage(e),
       );
       setCode("");
@@ -81,7 +83,7 @@ export default function VerifyScreen() {
       setSentTo(ch.sentTo);
       setCode("");
       setCooldown(RESEND_COOLDOWN_SECONDS);
-      setNotice(`New code sent to ${ch.sentTo}.`);
+      setNotice(t("auth.newCodeSent", { to: ch.sentTo }));
     } catch (e) {
       setError(authErrorMessage(e));
     }
@@ -89,9 +91,9 @@ export default function VerifyScreen() {
 
   if (!challengeId) {
     return (
-      <Screen keyboardInsets header={<AppBar title="Verify email" action="close" onBack={close} />}>
-        <AppText tone="textMuted">This code request has expired. Log in again to get a new code.</AppText>
-        <Button label="Go to log in" onPress={() => router.replace("/login")} />
+      <Screen keyboardInsets header={<AppBar title={t("auth.verifyEmail")} action="close" onBack={close} />}>
+        <AppText tone="textMuted">{t("auth.requestExpired")}</AppText>
+        <Button label={t("auth.goToLogin")} onPress={() => router.replace("/login")} />
       </Screen>
     );
   }
@@ -100,16 +102,16 @@ export default function VerifyScreen() {
     <Screen keyboardInsets
       header={
         <AppBar
-          title={fromRegister ? "Create account" : "Log in"}
-          parent={fromRegister ? "Email" : undefined}
+          title={fromRegister ? t("common.createAccount") : t("common.logIn")}
+          parent={fromRegister ? t("auth.email") : undefined}
           step={fromRegister ? registerStep("Verify email") : undefined}
         />
       }
       gap={space[6]}
     >
-      <StepHeader icon="shield" title={params.purpose === "LOGIN" ? "Enter your code" : "Check your email"}>
+      <StepHeader icon="shield" title={params.purpose === "LOGIN" ? t("auth.enterCode") : t("auth.checkEmail")}>
         <AppText tone="textMuted">
-          We sent a 6-digit code to <AppText weight={600}>{sentTo}</AppText>. It expires in 10 minutes.
+          {t("auth.codeSentPre")}<AppText weight={600}>{sentTo}</AppText>{t("auth.codeSentPost")}
         </AppText>
       </StepHeader>
 
@@ -131,19 +133,19 @@ export default function VerifyScreen() {
           accessibilityLiveRegion="polite"
           accessibilityRole={error ? "alert" : undefined}
         >
-          {error ?? notice ?? "Can’t find it? Check your spam or promotions folder."}
+          {error ?? notice ?? t("auth.spamHint")}
         </AppText>
       </View>
 
-      <Button label="Verify" onPress={() => verify(code)} loading={busy} disabled={code.length !== OTP_LENGTH} />
+      <Button label={t("auth.verify")} onPress={() => verify(code)} loading={busy} disabled={code.length !== OTP_LENGTH} />
 
       <View style={{ alignItems: "center" }}>
         {cooldown > 0 ? (
           <AppText variant="sm" tone="textMuted">
-            Didn’t get it? Send a new code in {cooldown}s
+            {t("auth.didntGet", { n: String(cooldown) })}
           </AppText>
         ) : (
-          <TextLink label="Send a new code" onPress={resend} />
+          <TextLink label={t("common.sendNewCode")} onPress={resend} />
         )}
       </View>
     </Screen>

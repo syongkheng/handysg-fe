@@ -9,6 +9,7 @@ import { OtpInput, OTP_LENGTH } from "@/features/auth/OtpInput";
 import { RESET_STEPS, useResetDraft } from "@/features/auth/ResetDraft";
 import { RESEND_COOLDOWN_SECONDS, resetRequests } from "@/features/auth/resetRequests";
 import { StepHeader } from "@/features/auth/StepHeader";
+import { useT } from "@/i18n";
 import { space } from "@/theme";
 
 /**
@@ -18,6 +19,7 @@ import { space } from "@/theme";
 export default function ForgotPasswordCodeScreen() {
   const router = useRouter();
   const { draft, update } = useResetDraft();
+  const { t } = useT();
   const { challengeId, username, earlier } = draft;
 
   const [code, setCode] = useState("");
@@ -34,8 +36,8 @@ export default function ForgotPasswordCodeScreen() {
 
   useEffect(() => {
     if (cooldown <= 0) return;
-    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
   }, [cooldown]);
 
   async function verify(value: string) {
@@ -52,7 +54,7 @@ export default function ForgotPasswordCodeScreen() {
     } catch (e) {
       setError(
         e instanceof ApiError && e.code === "otp_invalid"
-          ? "That code is wrong or has expired. Try again, or send a new one."
+          ? t("auth.otpWrong")
           : authErrorMessage(e),
       );
       setCode("");
@@ -89,15 +91,15 @@ export default function ForgotPasswordCodeScreen() {
     }
   }
 
-  const header = <AppBar title="Check your email" parent="Reset password" fallbackHref="/forgot-password" step={{ current: 2, total: RESET_STEPS }} />;
+  const header = <AppBar title={t("auth.checkEmail")} parent={t("auth.resetPassword")} fallbackHref="/forgot-password" step={{ current: 2, total: RESET_STEPS }} />;
   if (!challengeId) return null;
 
   return (
     <Screen header={header} gap={space[6]} keyboardInsets>
-      <StepHeader icon="mail" title="Enter your code">
+      <StepHeader icon="mail" title={t("auth.enterCode")}>
         {earlier
-          ? "You asked less than a minute ago, so we haven’t sent another. If a code was emailed then, use that one."
-          : "If that account can be reset, we’ve emailed a code to its address. It expires in 10 minutes."}
+          ? t("auth.reset.earlier")
+          : t("auth.reset.sent")}
       </StepHeader>
 
       <View style={{ gap: space[3] }}>
@@ -118,18 +120,18 @@ export default function ForgotPasswordCodeScreen() {
           accessibilityLiveRegion="polite"
           accessibilityRole={error ? "alert" : undefined}
         >
-          {error ?? (resent ? "We’ve sent a new code. Earlier ones no longer work." : "Can’t find it? Check your spam or promotions folder.")}
+          {error ?? (resent ? t("auth.reset.newSent") : t("auth.spamHint"))}
         </AppText>
         <View style={{ alignItems: "flex-start" }}>
           {cooldown > 0 ? (
-            <AppText variant="sm" tone="textMuted">{`You can send a new code in ${cooldown}s`}</AppText>
+            <AppText variant="sm" tone="textMuted">{t("auth.resendIn", { n: String(cooldown) })}</AppText>
           ) : (
-            <TextLink label="Send a new code" onPress={() => void sendAgain()} disabled={busy} />
+            <TextLink label={t("common.sendNewCode")} onPress={() => void sendAgain()} disabled={busy} />
           )}
         </View>
       </View>
 
-      <Button label="Continue" onPress={() => void verify(code)} loading={busy} disabled={code.length !== OTP_LENGTH} />
+      <Button label={t("common.continue")} onPress={() => void verify(code)} loading={busy} disabled={code.length !== OTP_LENGTH} />
     </Screen>
   );
 }
