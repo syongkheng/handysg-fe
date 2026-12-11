@@ -4,6 +4,7 @@ import { Pressable } from "react-native";
 import { AppText } from "@/components";
 import { APP_VERSION } from "@/config/appInfo";
 import { useTapSequence } from "@/hooks/useTapSequence";
+import { useT } from "@/i18n";
 import { size } from "@/theme";
 
 /**
@@ -12,17 +13,18 @@ import { size } from "@/theme";
  */
 export function AppVersion() {
   const router = useRouter();
+  const { t } = useT();
   const openDiagnostics = useCallback(() => router.push("/diagnostics"), [router]);
   const onPress = useTapSequence(openDiagnostics);
 
   return (
     <Pressable
       onPress={onPress}
-      accessibilityLabel={`Version ${APP_VERSION}`}
+      accessibilityLabel={t("app.version", { version: APP_VERSION })}
       style={{ minHeight: size.tapTarget, alignItems: "center", justifyContent: "center" }}
     >
       <AppText variant="xs" tone="textMuted">
-        Version {APP_VERSION}
+        {t("app.version", { version: APP_VERSION })}
       </AppText>
     </Pressable>
   );

@@ -2,38 +2,56 @@ import { Pressable, View } from "react-native";
 import { AppText, Icon, type IconName } from "@/components";
 import { usePressScale } from "@/components/pressFeedback";
 import type { Trade, TradeId } from "@/features/home/trades";
+import { t, useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
 
 /** Common problems per trade, offered as tiles on the first booking step. */
-export const COMMON_ISSUES: Record<TradeId, readonly { label: string; icon: IconName }[]> = {
+const ISSUES: Record<TradeId, readonly { key: `issues.${"leak" | "choked" | "pressure" | "heater" | "tap" | "else" | "trips" | "lights" | "socket" | "install" | "lockedOut" | "digital" | "change" | "stuck" | "gate"}`; icon: IconName }[]> = {
   PLUMBER: [
-    { label: "Leaking pipe", icon: "drop" },
-    { label: "Choked sink or toilet", icon: "filter" },
-    { label: "Low water pressure", icon: "activity" },
-    { label: "Water heater", icon: "thermometer" },
-    { label: "Tap or shower", icon: "shower" },
-    { label: "Something else", icon: "tool" },
+    { key: "issues.leak", icon: "drop" },
+    { key: "issues.choked", icon: "filter" },
+    { key: "issues.pressure", icon: "activity" },
+    { key: "issues.heater", icon: "thermometer" },
+    { key: "issues.tap", icon: "shower" },
+    { key: "issues.else", icon: "tool" },
   ],
   ELECTRICIAN: [
-    { label: "Power trips", icon: "power" },
-    { label: "Lights not working", icon: "sun" },
-    { label: "Socket or switch", icon: "toggle" },
-    { label: "Water heater", icon: "thermometer" },
-    { label: "New installation", icon: "bolt" },
-    { label: "Something else", icon: "tool" },
+    { key: "issues.trips", icon: "power" },
+    { key: "issues.lights", icon: "sun" },
+    { key: "issues.socket", icon: "toggle" },
+    { key: "issues.heater", icon: "thermometer" },
+    { key: "issues.install", icon: "bolt" },
+    { key: "issues.else", icon: "tool" },
   ],
   LOCKSMITH: [
-    { label: "Locked out", icon: "lock" },
-    { label: "Digital lock", icon: "grid" },
-    { label: "Change a lock", icon: "refresh" },
-    { label: "Key stuck or broken", icon: "key" },
-    { label: "Gate or grille", icon: "gate" },
-    { label: "Something else", icon: "tool" },
+    { key: "issues.lockedOut", icon: "lock" },
+    { key: "issues.digital", icon: "grid" },
+    { key: "issues.change", icon: "refresh" },
+    { key: "issues.stuck", icon: "key" },
+    { key: "issues.gate", icon: "gate" },
+    { key: "issues.else", icon: "tool" },
   ],
 };
 
-/** The tile that doesn't write anything: the customer describes the problem themselves. */
-export const SOMETHING_ELSE = "Something else";
+/** Common problems per trade, in the language in use, offered as tiles on the first booking step. */
+export const COMMON_ISSUES: Record<TradeId, readonly { label: string; icon: IconName }[]> = {
+  get PLUMBER() {
+    return labelled("PLUMBER");
+  },
+  get ELECTRICIAN() {
+    return labelled("ELECTRICIAN");
+  },
+  get LOCKSMITH() {
+    return labelled("LOCKSMITH");
+  },
+};
+
+const labelled = (trade: TradeId) => ISSUES[trade].map((i) => ({ label: t(i.key), icon: i.icon }));
+
+/** The tile that doesn't write anything: the customer describes the problem themselves. English name, kept for tests and docs. */
+export const SOMETHING_ELSE = "Something else"; // i18n-ok
+/** Whether a tile label is that tile, in the language in use. */
+export const isSomethingElse = (label: string): boolean => label === t("issues.else");
 
 /**
  * Tapping a tile writes its sentence into the description ("Leaking pipe."), or takes it out again
@@ -53,8 +71,8 @@ export function toggleIssue(description: string, issue: string): string {
 export function pickedIssues(description: string, somethingElse: boolean): string[] {
   // Labels repeat across trades ("Water heater"), so de-duplicate.
   const labels = [...new Set(Object.values(COMMON_ISSUES).flatMap((list) => list.map((i) => i.label)))];
-  const picked = labels.filter((label) => label !== SOMETHING_ELSE && description.includes(`${label}.`));
-  return somethingElse ? [...picked, SOMETHING_ELSE] : picked;
+  const picked = labels.filter((label) => !isSomethingElse(label) && description.includes(`${label}.`));
+  return somethingElse ? [...picked, t("issues.else")] : picked;
 }
 
 /**
@@ -64,11 +82,12 @@ export function pickedIssues(description: string, somethingElse: boolean): strin
  * never shifts anything). Tiles press in slightly when tapped (not with reduced motion).
  */
 export function IssueTiles({ trade, picked, onToggle }: { trade: Trade; picked: readonly string[]; onToggle: (label: string) => void }) {
+  const { t } = useT();
   const issues = COMMON_ISSUES[trade.id];
   const rows: (typeof issues)[number][][] = [];
   for (let i = 0; i < issues.length; i += 2) rows.push(issues.slice(i, i + 2));
   return (
-    <View accessibilityLabel="Common problems" style={{ gap: space[3] }}>
+    <View accessibilityLabel={t("issues.title")} style={{ gap: space[3] }}>
       {rows.map((row, r) => (
         <View key={r} style={{ flexDirection: "row", gap: space[3] }}>
           {row.map((issue) => (

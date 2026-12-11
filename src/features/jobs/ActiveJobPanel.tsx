@@ -4,6 +4,7 @@ import { AppText, Icon, type IconName } from "@/components";
 import { TradeIconChip } from "@/features/handyman/TradeIconChip";
 import { TRADES } from "@/features/home/trades";
 import { useHandymanJobs } from "@/features/work/HandymanJobsProvider";
+import { t, tn, useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
 import { etaText, handymanName, jobWaitingFor, tradeName } from "./jobFormat";
 import { useMyJobs } from "./MyJobsProvider";
@@ -18,15 +19,15 @@ export function panelText(panel: Panel) {
     const { job } = pick;
     const pill = cardPill(job);
     const eta = etaText(job);
-    const who = job.handyman?.available ? handymanName(job.handyman) : "Needs your attention";
+    const who = job.handyman?.available ? handymanName(job.handyman) : t("pinned.needsAttention");
     const second = eta ? `${who} · ${eta}` : who;
     const spokenEta = eta ? `, ${eta.replace(" min", " minutes").replace("Arriving", "arriving")}` : "";
-    return { label, trade, pill, second, spoken: `${panel.mustAct ? "Needs you. " : ""}${label}. ${trade}. ${pill.label}${spokenEta}. ${who}.` };
+    return { label, trade, pill, second, spoken: `${panel.mustAct ? `${t("jobpage.next.needsYou")}. ` : ""}${label}. ${trade}. ${pill.label}${spokenEta}. ${who}.` };
   }
   const { job } = pick;
   const pill = handymanPanelPill(job);
   const second = handymanNext(job) ?? jobWaitingFor(job, "HANDYMAN") ?? "";
-  return { label, trade, pill, second, spoken: `${panel.mustAct ? "Needs you. " : ""}${label}. ${trade}. ${pill.label}. ${second}.` };
+  return { label, trade, pill, second, spoken: `${panel.mustAct ? `${t("jobpage.next.needsYou")}. ` : ""}${label}. ${trade}. ${pill.label}. ${second}.` };
 }
 
 /**
@@ -42,6 +43,7 @@ export function panelText(panel: Panel) {
 export function ActiveJobPanel({ insets }: { insets: { left: number; right: number } }) {
   const router = useRouter();
   const { color } = useTheme();
+  useT();
   const mine = useMyJobs();
   const work = useHandymanJobs();
   const panel = pickPanel(mine.status === "done" ? mine.jobs : [], work.status === "done" ? work.jobs : []);
@@ -71,7 +73,7 @@ export function ActiveJobPanel({ insets }: { insets: { left: number; right: numb
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${spoken} Opens the job.`}
+        accessibilityLabel={`${spoken} ${t("pinned.opensJob")}`}
         onPress={() => router.push(handyman ? { pathname: "/work/[id]", params: { id: pick.job.id } } : { pathname: "/job/[id]", params: { id: pick.job.id } })}
         style={({ pressed }) => ({
           flex: 1,
@@ -92,7 +94,7 @@ export function ActiveJobPanel({ insets }: { insets: { left: number; right: numb
             <View style={{ flexDirection: "row", alignItems: "center", gap: space[1] }}>
               <Icon name={labelIcon} size={size.iconXs} color={mustAct ? color.warningText : color.textMuted} />
               <AppText variant="xs" weight={600} tone={mustAct ? "warningText" : "textMuted"} numberOfLines={1}>
-                {mustAct ? "Needs you" : label}
+                {mustAct ? t("jobpage.next.needsYou") : label}
               </AppText>
             </View>
           ) : null}
@@ -111,7 +113,7 @@ export function ActiveJobPanel({ insets }: { insets: { left: number; right: numb
       {more > 0 ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${more} more active ${more === 1 ? "job" : "jobs"}. Opens ${handyman ? "your work" : "your jobs"}.`}
+          accessibilityLabel={tn(handyman ? "pinned.moreWork" : "pinned.moreJobs", more)}
           onPress={() => (handyman ? router.navigate({ pathname: "/work", params: { view: "mine", at: String(Date.now()) } }) : router.navigate("/jobs"))}
           style={({ pressed }) => ({
             minHeight: size.tapTarget,
@@ -123,7 +125,7 @@ export function ActiveJobPanel({ insets }: { insets: { left: number; right: numb
           })}
         >
           <AppText variant="xs" weight={600} tone="link">
-            {`+${more} more`}
+            {t("pinned.plusMore", { n: String(more) })}
           </AppText>
         </Pressable>
       ) : null}

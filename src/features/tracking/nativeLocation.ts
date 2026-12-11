@@ -1,5 +1,6 @@
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as Location from "expo-location";
+import { t } from "@/i18n";
 import type { Fix, PermissionOutcome, SharingMode } from "./types";
 
 /** The background task's name. Defined in travelTask.ts, at the top level of the app. */
@@ -18,9 +19,13 @@ const UPDATE_OPTIONS = {
 } as const;
 
 export const NOTIFICATION = {
-  notificationTitle: "HandySG is sharing your location",
-  notificationBody: "Your customer can see where you are until you arrive.",
-} as const;
+  get notificationTitle() {
+    return t("tracking.notifTitle");
+  },
+  get notificationBody() {
+    return t("tracking.notifBody");
+  },
+};
 
 export const isSharingSupported = true;
 

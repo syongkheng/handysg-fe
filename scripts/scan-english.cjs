@@ -2,7 +2,7 @@ const ts = require("typescript");
 const fs = require("fs");
 const path = require("path");
 const TEXT_PROPS = new Set(["title","label","placeholder","accessibilityLabel","accessibilityHint","helper","error","description","subtitle","hint","message","body","text","heading","caption","actionLabel","cta","confirmLabel","cancelLabel","emptyText","parent","backLabel","note","legend","suffix","prefix","detail","tooltip","alt","aria-label"]);
-function walk(d, out) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p, out); else if (/\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) out.push(p); } return out; }
+function walk(d, out) { if (fs.statSync(d).isFile()) { out.push(d); return out; } for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p, out); else if (/\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) out.push(p); } return out; }
 const wordy = (s) => /[A-Za-z]{2,}/.test(s) && /[A-Z][a-z]|[a-z]{3,}/.test(s);
 const phrase = (s) => /[A-Za-z’']{2,}[ ][A-Za-z’']{1,}/.test(s.trim());
 function scan(file) {

@@ -17,7 +17,7 @@ import { bookingDraft } from "@/features/booking/bookingDraft";
 import { TRADES, type Trade } from "@/features/home/trades";
 import { AddressPicker } from "@/features/jobs/AddressPicker";
 import { BookingBar } from "@/features/jobs/BookingBar";
-import { IssueTiles, pickedIssues, SOMETHING_ELSE, toggleIssue } from "@/features/jobs/IssueTiles";
+import { IssueTiles, isSomethingElse, pickedIssues, toggleIssue } from "@/features/jobs/IssueTiles";
 import { expiryLine, formatAddress, formatFee, photoCountText, whenLabel } from "@/features/jobs/jobFormat";
 import { StepTransition } from "@/features/jobs/StepTransition";
 import { WhenPicker, type WhenValue } from "@/features/jobs/WhenPicker";
@@ -305,7 +305,7 @@ function BookFlow({ trade, userId, againId }: { trade: Trade; userId: string; ag
             trade={trade}
             picked={pickedIssues(description, somethingElse)}
             onToggle={(label) =>
-              label === SOMETHING_ELSE ? setSomethingElse((v) => !v) : (edited.current = true, setDescription((d) => toggleIssue(d, label).slice(0, max)))
+              isSomethingElse(label) ? setSomethingElse((v) => !v) : (edited.current = true, setDescription((d) => toggleIssue(d, label).slice(0, max)))
             }
           />
           <TextField
