@@ -3,7 +3,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 import { ApiError } from "@/api/ApiError";
-import { membershipApi, type Membership, type MembershipSide } from "@/api/membership";
+import { TIERS, membershipApi, type Membership, type MembershipSide } from "@/api/membership";
 import { forgetMembership } from "@/features/membership/useMembership";
 import { resetLanguage, setLanguage } from "@/i18n";
 import { resetWork, signInHandyman } from "@/test/workSetup";
@@ -104,6 +104,20 @@ describe("Membership page", () => {
     expect(screen.getByText("At your level the planned commission would be 3%. This is not applied to any job.")).toBeOnTheScreen();
     expect(screen.getAllByText("HandySG does not take any payment or commission today.")).toHaveLength(2);
     expect(screen.getByText("Discounts and coupons")).toBeOnTheScreen();
+  });
+
+  it("shows each tier's job need and, for handymen, its planned commission with the planned note", async () => {
+    const jobs = [0, 1, 10, 15, 20];
+    const pct = [5, 4, 3, 2, 1];
+    const ladder = (TIERS as readonly string[]).map((tier, i) => ({ tier, minJobs: jobs[i], plannedCommissionPercent: pct[i] })) as MembershipSide["ladder"];
+    api.get.mockResolvedValue({ customer: null, handyman: handymanSide({ ladder }) });
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    expect(await screen.findByText("20 completed jobs")).toBeOnTheScreen();
+    expect(screen.getByText("10 completed jobs")).toBeOnTheScreen();
+    expect(screen.getByText("Planned commission 5%")).toBeOnTheScreen();
+    expect(screen.getByText("Planned commission 1%")).toBeOnTheScreen();
+    expect(screen.getByText("Planned, not active yet. HandySG does not take any payment or commission today.")).toBeOnTheScreen();
   });
 
   it("shows the commission only when the API sends it", async () => {

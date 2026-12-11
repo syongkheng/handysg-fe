@@ -38,9 +38,14 @@ export function progressPercent(side: MembershipSide): number {
  * jobs counted + jobs needed) and, if it ever sends them, all thresholds. Never a guess: undefined when unknown.
  */
 export function thresholdOf(side: MembershipSide, tier: Tier): number | undefined {
+  const row = side.ladder?.find((l) => l.tier === tier);
+  if (row) return row.minJobs;
   const i = TIERS.indexOf(tier);
   if (i === 0) return 0;
   const sent = side.thresholds?.[i];
   if (typeof sent === "number") return sent;
   return side.next?.tier === tier ? side.jobsCounted + side.next.jobsNeeded : undefined;
 }
+
+/** A tier's planned commission in percent, only when the server sent it (handymen). Never applied. */
+export const plannedCommissionOf = (side: MembershipSide, tier: Tier): number | undefined => side.ladder?.find((l) => l.tier === tier)?.plannedCommissionPercent ?? undefined;

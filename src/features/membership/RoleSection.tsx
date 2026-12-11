@@ -4,7 +4,7 @@ import { AppText, Card, Section } from "@/components";
 import { formatDate } from "@/features/jobs/jobFormat";
 import { useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
-import { progressPercent, progressText, roleLabel, thresholdOf, tierLevel, tierName } from "./membershipText";
+import { plannedCommissionOf, progressPercent, progressText, roleLabel, thresholdOf, tierLevel, tierName } from "./membershipText";
 import { TierBadge } from "./TierBadge";
 
 /** The progress bar: a 4px-style track with a fill, and the words alongside, so a reader gets "3 of 5 completed jobs to Gold". No animation. */
@@ -45,6 +45,7 @@ function Ladder({ side }: { side: MembershipSide }) {
           const state = level === here ? t("membership.ladderYou") : level < here ? t("membership.ladderReached") : level === here + 1 ? t("membership.ladderNext") : undefined;
           const jobs = need === undefined ? undefined : need === 0 ? t("membership.ladderStart") : tn("membership.ladderJobs", need);
           const current = level === here;
+          const commission = plannedCommissionOf(side, tier);
           return (
             <View
               key={tier}
@@ -68,6 +69,11 @@ function Ladder({ side }: { side: MembershipSide }) {
                     {jobs}
                   </AppText>
                 ) : null}
+                {commission !== undefined ? (
+                  <AppText variant="sm" tone="textMuted">
+                    {t("membership.ladderCommission", { percent: String(commission) })}
+                  </AppText>
+                ) : null}
               </View>
               {state ? (
                 <AppText variant="sm" weight={current ? 700 : 400} tone={current ? "text" : "textMuted"}>
@@ -78,6 +84,11 @@ function Ladder({ side }: { side: MembershipSide }) {
           );
         })}
       </View>
+      {TIERS.some((tier) => plannedCommissionOf(side, tier) !== undefined) ? (
+        <AppText variant="sm" tone="textMuted">
+          {t("membership.ladderPlannedNote")}
+        </AppText>
+      ) : null}
     </Section>
   );
 }

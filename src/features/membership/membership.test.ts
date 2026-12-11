@@ -2,7 +2,7 @@ import { TIERS, type MembershipSide } from "@/api/membership";
 import { isJobSignal, isMembershipSignal, isSignal, type EventSignal } from "@/features/events/eventStream";
 import { bannerFor, membershipBanner } from "@/features/events/bannerCopy";
 import { catalogs } from "@/i18n/messages";
-import { progressPercent, progressText, thresholdOf, tierLevel, tierName, windowPhrase } from "./membershipText";
+import { plannedCommissionOf, progressPercent, progressText, thresholdOf, tierLevel, tierName, windowPhrase } from "./membershipText";
 import { noticeText } from "./MembershipNotices";
 /* eslint-disable @typescript-eslint/no-require-imports */
 declare const process: { cwd(): string };
@@ -28,6 +28,10 @@ describe("membership wording", () => {
     expect(thresholdOf(side(), "GOLD")).toBe(5);
     expect(thresholdOf(side(), "PLATINUM")).toBeUndefined();
     expect(thresholdOf(side({ thresholds: [0, 1, 5, 10, 15] }), "PLATINUM")).toBe(10);
+    const ladder = TIERS.map((tier, i) => ({ tier, minJobs: [0, 1, 5, 10, 15][i], plannedCommissionPercent: null }));
+    expect(thresholdOf(side({ ladder }), "PLATINUM")).toBe(10);
+    expect(plannedCommissionOf(side({ ladder }), "GOLD")).toBeUndefined();
+    expect(plannedCommissionOf(side({ ladder: ladder.map((l) => ({ ...l, plannedCommissionPercent: 3 })) }), "GOLD")).toBe(3);
   });
 
   it("has five levels and the same tier names in every language", () => {

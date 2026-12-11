@@ -27,7 +27,9 @@ export interface MembershipSide {
   dropsTo: Tier | null;
   dropsOn: string | null;
   plannedBenefits: PlannedBenefits;
-  /** Not sent today: the jobs each tier needs, in tier order (Bronze first). Shown only when present. */
+  /** The five tiers in order: the jobs each needs for this role and, for handymen, the planned commission (not applied). Absent from an older server. */
+  ladder?: { tier: Tier; minJobs: number; plannedCommissionPercent: number | null }[];
+  /** Not sent: the jobs each tier needs, in tier order. Used only when `ladder` is absent. */
   thresholds?: number[];
 }
 
