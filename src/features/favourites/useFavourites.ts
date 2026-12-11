@@ -8,10 +8,11 @@ import { authErrorMessage } from "@/features/auth/authErrors";
 export type FavouritesState = { status: "loading" } | { status: "done"; items: Favourite[] | null } | { status: "error"; message: string };
 
 /** The last answer for one account, in memory only, so Profile's row doesn't pop in on every focus. Dropped on sign-out and for any other account. */
-let known: { userId: string; items: Favourite[] | null } | undefined;
+const cache: { value?: { userId: string; items: Favourite[] | null } } = {};
 export const forgetFavourites = () => {
-  known = undefined;
+  cache.value = undefined;
 };
+const knownFor = (userId: string | undefined) => (userId && cache.value?.userId === userId ? cache.value : undefined);
 
 /**
  * The signed-in customer's favourites. Reloads when the screen comes into focus (a handyman saved on a job page shows up on
@@ -26,22 +27,19 @@ export function useFavourites(options: { quiet?: boolean } = {}): FavouritesStat
   const [mine, setMine] = useState<{ userId?: string; state: FavouritesState }>({ userId, state: { status: "loading" } });
   const [refreshError, setRefreshError] = useState<string>();
 
-  // Never carry one account's answer to another.
-  if (!userId) known = undefined;
-  else if (known && known.userId !== userId) known = undefined;
+  // Never carry one account's answer to another: it is only read for the account it came from, and dropped on sign-out.
+  const known = knownFor(userId);
   const state: FavouritesState = mine.userId === userId ? mine.state : known ? { status: "done", items: known.items } : { status: "loading" };
 
   useEffect(() => {
-    if (!userId) {
-      known = undefined;
-      setRefreshError(undefined);
-    }
+    if (!userId) forgetFavourites();
   }, [userId]);
 
   const set = useCallback(
     (next: FavouritesState | ((prev: FavouritesState) => FavouritesState)) =>
       setMine((m) => {
-        const prev = m.userId === userId ? m.state : known ? ({ status: "done", items: known.items } as FavouritesState) : ({ status: "loading" } as FavouritesState);
+        const k = knownFor(userId);
+        const prev = m.userId === userId ? m.state : k ? ({ status: "done", items: k.items } as FavouritesState) : ({ status: "loading" } as FavouritesState);
         return { userId, state: typeof next === "function" ? next(prev) : next };
       }),
     [userId],
@@ -53,7 +51,7 @@ export function useFavourites(options: { quiet?: boolean } = {}): FavouritesStat
     favouritesApi
       .list(getAccessToken(), controller.signal)
       .then((items) => {
-        known = { userId, items };
+        cache.value = { userId, items };
         setRefreshError(undefined);
         set({ status: "done", items });
       })
@@ -76,7 +74,7 @@ export function useFavourites(options: { quiet?: boolean } = {}): FavouritesStat
   }, [load, set]);
   const replace = useCallback(
     (items: Favourite[]) => {
-      if (userId) known = { userId, items };
+      if (userId) cache.value = { userId, items };
       set({ status: "done", items });
     },
     [set, userId],
