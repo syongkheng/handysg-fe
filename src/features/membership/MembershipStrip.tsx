@@ -28,10 +28,10 @@ export function MembershipStrip() {
       accessibilityRole="link"
       accessibilityLabel={t("membership.stripA11y", { summary })}
       onPress={() => router.push({ pathname: "/membership", params: { role: "customer" } })}
-      style={({ pressed }) => [{ minHeight: size.tapTarget, borderRadius: radius.lg, overflow: "hidden", paddingVertical: space[2], paddingHorizontal: space[4], flexDirection: "row", alignItems: "center", gap: space[3], ...frameOf(color, side.tier) }, pressScale(pressed)]}
+      style={({ pressed }) => [{ minHeight: size.tapTarget, borderRadius: radius.lg, overflow: "hidden", paddingVertical: space[2], paddingHorizontal: space[4], flexDirection: "row", alignItems: "center", gap: space[3], ...frameOf(color, side.tier, false, side.role) }, pressScale(pressed)]}
     >
-      <TierBackdrop tier={side.tier} glowX="8%" glowY="50%" glow={0.12} sheen={false} />
-      <TierEmblem tier={side.tier} size={space[6]} />
+      <TierBackdrop tier={side.tier} role={side.role} glowX="8%" glowY="50%" glow={0.12} sheen={false} />
+      <TierEmblem tier={side.tier} size={space[6]} role={side.role} />
       <View style={{ flex: 1 }}>
         <AppText variant="sm" weight={600} tone="heroText">
           {summary}

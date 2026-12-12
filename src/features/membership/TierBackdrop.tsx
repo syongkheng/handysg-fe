@@ -1,14 +1,23 @@
 import { memo, useId } from "react";
 import { StyleSheet, View } from "react-native";
-import Svg, { Defs, G, Line, LinearGradient, Polygon, RadialGradient, Rect, Stop } from "react-native-svg";
-import type { Tier } from "@/api/membership";
+import Svg, { Circle, Defs, G, Line, LinearGradient, Polygon, RadialGradient, Rect, Stop } from "react-native-svg";
+import type { MemberRole, Tier } from "@/api/membership";
 import { hiddenFromReaders } from "@/components/hiddenFromReaders";
 import { radius, useTheme, type ThemeColors } from "@/theme";
 import { Sheen } from "./Sheen";
-import { metalOf } from "./TierEmblem";
+import { heroOf, metalOf } from "./TierEmblem";
 
 /** The tier's two backdrop colours (a navy pair when `locked`). All tokens; the same in both themes. */
-export function surfaceOf(color: ThemeColors, tier: Tier): [string, string] {
+export function surfaceOf(color: ThemeColors, tier: Tier, role: MemberRole = "CUSTOMER"): [string, string] {
+  if (role === "HANDYMAN") {
+    return {
+      BRONZE: [color.tierHJuniorSurface, color.tierHJuniorSurfaceRaised],
+      SILVER: [color.tierHSeniorSurface, color.tierHSeniorSurfaceRaised],
+      GOLD: [color.tierHPrincipalSurface, color.tierHPrincipalSurfaceRaised],
+      PLATINUM: [color.tierHMasterSurface, color.tierHMasterSurfaceRaised],
+      BLACK_PLUS: [color.tierHDistinguishedSurface, color.tierHDistinguishedSurfaceRaised],
+    }[tier] as [string, string];
+  }
   return {
     BRONZE: [color.tierBronzeSurface, color.tierBronzeSurfaceRaised],
     SILVER: [color.tierSilverSurface, color.tierSilverSurfaceRaised],
@@ -19,16 +28,17 @@ export function surfaceOf(color: ThemeColors, tier: Tier): [string, string] {
 }
 
 /** The outer edge of a card, escalating with the tier: none, hairline, hairline, double and double (inner line in the backdrop). */
-export function frameOf(color: ThemeColors, tier: Tier, locked = false): { borderWidth: number; borderColor: string } {
-  if (locked) return { borderWidth: 1, borderColor: color.heroTrack };
-  const w = { BRONZE: 1, SILVER: 1, GOLD: 2, PLATINUM: 2, BLACK_PLUS: 1 }[tier];
-  return { borderWidth: w, borderColor: metalOf(color, tier) };
+export function frameOf(color: ThemeColors, tier: Tier, locked = false, role: MemberRole = "CUSTOMER"): { borderWidth: number; borderColor: string } {
+  if (locked) return { borderWidth: 1, borderColor: heroOf(color, role).track };
+  const w = (role === "HANDYMAN" ? { BRONZE: 1, SILVER: 1, GOLD: 1, PLATINUM: 2, BLACK_PLUS: 2 } : { BRONZE: 1, SILVER: 1, GOLD: 2, PLATINUM: 2, BLACK_PLUS: 1 })[tier];
+  return { borderWidth: w, borderColor: metalOf(color, tier, role) };
 }
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 /** Each tier's pattern, drawn in a 200 x 120 box that is cropped, never stretched. Faint lines only (6% at most), so text stays legible. */
-function Pattern({ tier, stroke }: { tier: Tier; stroke: string }) {
+function Pattern({ tier, stroke, role }: { tier: Tier; stroke: string; role: MemberRole }) {
+  if (role === "HANDYMAN") return <Blueprint tier={tier} stroke={stroke} />;
   switch (tier) {
     case "BRONZE":
       return (
@@ -77,6 +87,23 @@ function Pattern({ tier, stroke }: { tier: Tier; stroke: string }) {
   }
 }
 
+/** The handyman backdrop: a faint blueprint grid (finer as the level rises) and, from Principal up, a dashed gear ring behind the emblem. 7% at most, so text stays legible. */
+function Blueprint({ tier, stroke }: { tier: Tier; stroke: string }) {
+  const step = { BRONZE: 24, SILVER: 20, GOLD: 20, PLATINUM: 16, BLACK_PLUS: 12 }[tier];
+  const gear = tier === "GOLD" || tier === "PLATINUM" || tier === "BLACK_PLUS";
+  return (
+    <G stroke={stroke} strokeWidth={0.6} opacity={0.07}>
+      {range(Math.ceil(200 / step) + 1).map((i) => (
+        <Line key={`v${i}`} x1={i * step} x2={i * step} y1={0} y2={120} />
+      ))}
+      {range(Math.ceil(120 / step) + 1).map((i) => (
+        <Line key={`h${i}`} x1={0} x2={200} y1={i * step} y2={i * step} />
+      ))}
+      {gear ? <Circle cx={100} cy={52} r={44} fill="none" strokeWidth={5} strokeDasharray="5 4" /> : null}
+    </G>
+  );
+}
+
 /**
  * A tier's card backdrop, built from SVG layers (memoized): a gradient in the tier's own surface tokens, a soft glow of its
  * metal behind the emblem, a pattern that grows richer with the tier (Bronze stitched, Silver brushed, Gold rays, Platinum
@@ -91,6 +118,7 @@ export const TierBackdrop = memo(function TierBackdrop({
   glow = 0.12,
   locked = false,
   sheen = true,
+  role = "CUSTOMER",
 }: {
   tier: Tier;
   glowX?: string;
@@ -98,12 +126,14 @@ export const TierBackdrop = memo(function TierBackdrop({
   glow?: number;
   locked?: boolean;
   sheen?: boolean;
+  role?: MemberRole;
 }) {
   const { color } = useTheme();
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const metal = metalOf(color, tier);
-  const [a, b] = locked ? [color.heroBg, color.heroBgRaised] : surfaceOf(color, tier);
-  const inner = !locked && (tier === "PLATINUM" || tier === "BLACK_PLUS" || tier === "GOLD");
+  const metal = metalOf(color, tier, role);
+  const hero = heroOf(color, role);
+  const [a, b] = locked ? [hero.bg, hero.raised] : surfaceOf(color, tier, role);
+  const inner = !locked && (role === "HANDYMAN" ? tier === "PLATINUM" || tier === "BLACK_PLUS" : tier === "PLATINUM" || tier === "BLACK_PLUS" || tier === "GOLD");
   return (
     <View pointerEvents="none" {...hiddenFromReaders} style={StyleSheet.absoluteFill}>
       <Svg width="100%" height="100%" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice">
@@ -119,17 +149,17 @@ export const TierBackdrop = memo(function TierBackdrop({
         </Defs>
         <Rect width="200" height="120" fill={`url(#bg${id})`} />
         <G opacity={locked ? 0.5 : 1}>
-          <Pattern tier={tier} stroke={metal} />
+          <Pattern tier={tier} stroke={metal} role={role} />
         </G>
         {locked ? null : <Rect width="200" height="120" fill={`url(#glow${id})`} />}
       </Svg>
-      {tier === "BRONZE" && !locked ? (
+      {role !== "HANDYMAN" && tier === "BRONZE" && !locked ? (
         <View style={{ position: "absolute", top: 6, left: 6, right: 6, bottom: 6, borderWidth: 1, borderStyle: "dashed", borderColor: metal, borderRadius: radius.lg - 6, opacity: 0.35 }} />
       ) : null}
       {inner ? (
         <View style={{ position: "absolute", top: 5, left: 5, right: 5, bottom: 5, borderWidth: 1, borderColor: metal, borderRadius: radius.lg - 5, opacity: tier === "BLACK_PLUS" ? 0.55 : 0.35 }} />
       ) : null}
-      {sheen && !locked && tier !== "BRONZE" && tier !== "SILVER" ? <Sheen color={tier === "BLACK_PLUS" ? color.tierBlackPlus : color.heroText} /> : null}
+      {sheen && !locked && (role === "HANDYMAN" ? tier === "BLACK_PLUS" : tier !== "BRONZE" && tier !== "SILVER") ? <Sheen color={role === "HANDYMAN" || tier === "BLACK_PLUS" ? metal : color.heroText} /> : null}
     </View>
   );
 });

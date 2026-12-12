@@ -1,13 +1,13 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Platform, Pressable, ScrollView, View, type ScrollViewInstance } from "react-native";
-import { TIERS, type MembershipSide, type Tier } from "@/api/membership";
+import { TIERS, type MemberRole, type MembershipSide, type Tier } from "@/api/membership";
 import { AppText, Icon, Section } from "@/components";
 import { useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
 import { benefitsFor, type Benefit } from "./membershipBenefits";
 import { thresholdOf, tierLevel, tierName, TIER_COUNT, windowPhrase } from "./membershipText";
 import { frameOf, TierBackdrop } from "./TierBackdrop";
-import { metalOf, TierEmblem } from "./TierEmblem";
+import { heroOf, metalOf, TierEmblem } from "./TierEmblem";
 
 /** A benefit read out as a sentence, with its status in words (Active, or Planned unless the line already says so). */
 function spoken(b: Benefit, active: string, planned: string): string {
@@ -47,14 +47,15 @@ function ActiveChip() {
 }
 
 /** The line joining two nodes: lit up to the level you have reached. */
-function Rail({ lit }: { lit: boolean }) {
+function Rail({ lit, role }: { lit: boolean; role: MemberRole }) {
   const { color } = useTheme();
-  return <View style={{ flex: 1, height: 3, borderRadius: radius.full, backgroundColor: lit ? color.heroText : color.heroTrack }} />;
+  return <View style={{ flex: 1, height: 3, borderRadius: radius.full, backgroundColor: lit ? color.heroText : heroOf(color, role).track }} />;
 }
 
-function Node({ tier, state }: { tier: Tier; state: State }) {
+function Node({ tier, state, role }: { tier: Tier; state: State; role: MemberRole }) {
   const { color } = useTheme();
-  const metal = metalOf(color, tier);
+  const metal = metalOf(color, tier, role);
+  const hero = heroOf(color, role);
   const done = state === "reached";
   const here = state === "current";
   return (
@@ -66,11 +67,11 @@ function Node({ tier, state }: { tier: Tier; state: State }) {
         alignItems: "center",
         justifyContent: "center",
         borderWidth: 3,
-        borderColor: done || here ? metal : color.heroTrack,
-        backgroundColor: done ? metal : color.heroBg,
+        borderColor: done || here ? metal : hero.track,
+        backgroundColor: done ? metal : hero.bg,
       }}
     >
-      {done ? <Icon name="check" size={size.iconSm} color={color.heroBg} /> : here ? <View style={{ width: space[3], height: space[3], borderRadius: radius.full, backgroundColor: metal }} /> : <Icon name="lock" size={size.iconXs} color={color.heroTextMuted} />}
+      {done ? <Icon name="check" size={size.iconSm} color={hero.bg} /> : here ? <View style={{ width: space[3], height: space[3], borderRadius: radius.full, backgroundColor: metal }} /> : <Icon name="lock" size={size.iconXs} color={color.heroTextMuted} />}
     </View>
   );
 }
@@ -93,9 +94,9 @@ const LevelItem = memo(function LevelItem({ side, tier, state, selected, onSelec
   return (
     <View style={{ width: STEP }}>
       <View style={{ flexDirection: "row", alignItems: "center", height: NODE }}>
-        {level > 1 ? <Rail lit={level <= here} /> : <View style={{ flex: 1 }} />}
-        <Node tier={tier} state={state} />
-        {level < TIER_COUNT ? <Rail lit={level < here} /> : <View style={{ flex: 1 }} />}
+        {level > 1 ? <Rail lit={level <= here} role={side.role} /> : <View style={{ flex: 1 }} />}
+        <Node tier={tier} state={state} role={side.role} />
+        {level < TIER_COUNT ? <Rail lit={level < here} role={side.role} /> : <View style={{ flex: 1 }} />}
         {gap !== undefined ? (
           <View testID="gap" style={{ position: "absolute", bottom: NODE + space[1], left: 0, right: 0, alignItems: "center" }}>
             <View style={{ maxWidth: STEP - space[4], paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.lg, borderWidth: 1, borderColor: color.heroTextMuted }}>
@@ -113,9 +114,9 @@ const LevelItem = memo(function LevelItem({ side, tier, state, selected, onSelec
         onPress={() => onSelect(tier)}
         style={{ marginTop: space[3], marginHorizontal: space[2], padding: 2, borderRadius: radius.lg + 2, borderWidth: 2, borderColor: selected ? color.heroText : "transparent", minHeight: size.row }}
       >
-        <View style={{ borderRadius: radius.lg, overflow: "hidden", padding: space[3], gap: space[2], ...frameOf(color, tier) }}>
-          <TierBackdrop tier={tier} sheen={false} glowX="25%" glowY="25%" />
-          <TierEmblem tier={tier} size={space[10] + space[2]} locked={state === "locked" || state === "next"} />
+        <View style={{ borderRadius: radius.lg, overflow: "hidden", padding: space[3], gap: space[2], ...frameOf(color, tier, false, side.role) }}>
+          <TierBackdrop tier={tier} role={side.role} sheen={false} glowX="25%" glowY="25%" />
+          <TierEmblem tier={tier} role={side.role} size={space[10] + space[2]} locked={state === "locked" || state === "next"} />
           <View>
             <AppText weight={700} tone="heroText">
               {tierName(tier, side.role, true)}
@@ -155,7 +156,7 @@ function Detail({ side, tier }: { side: MembershipSide; tier: Tier }) {
   const { color } = useTheme();
   const lines: Benefit[] = benefitsFor(side, tier);
   return (
-    <View testID="roadmap-detail" accessibilityLiveRegion="polite" style={{ backgroundColor: color.heroBgRaised, borderRadius: radius.lg, padding: space[4], gap: space[3], marginHorizontal: space[4] }}>
+    <View testID="roadmap-detail" accessibilityLiveRegion="polite" style={{ backgroundColor: heroOf(color, side.role).raised, borderRadius: radius.lg, padding: space[4], gap: space[3], marginHorizontal: space[4] }}>
       <AppText weight={700} tone="heroText" accessibilityRole="header">
         {t("membership.rm.detailTitle", { tier: tierName(tier, side.role) })}
       </AppText>
@@ -216,7 +217,7 @@ export function Roadmap({ side }: { side: MembershipSide }) {
   };
   return (
     <Section title={t("membership.roadmap")}>
-      <View style={{ backgroundColor: color.heroBg, borderRadius: radius.lg, paddingVertical: space[4], gap: space[4] }}>
+      <View style={{ backgroundColor: heroOf(color, side.role).bg, borderRadius: radius.lg, paddingVertical: space[4], gap: space[4] }}>
         <View style={{ paddingHorizontal: space[4], gap: space[1] }}>
           {side.next ? (
             <>

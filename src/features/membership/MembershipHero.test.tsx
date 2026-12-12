@@ -10,7 +10,7 @@ import { forgetCelebrations, levelUpFor, LevelUpCard, useLevelUp } from "./Level
 import { MembershipHero } from "./MembershipHero";
 import { Milestones } from "./Milestones";
 import { memberSinceText, milestonesOf, progressPercent } from "./membershipText";
-import { TierEmblem, metalOf } from "./TierEmblem";
+import { HANDYMAN_EMBLEM_SHAPES, heroOf, TierEmblem, metalOf } from "./TierEmblem";
 import { frameOf, surfaceOf, TierBackdrop } from "./TierBackdrop";
 import { MembershipCta } from "./MembershipCta";
 import { catalogs } from "@/i18n/messages";
@@ -117,6 +117,18 @@ describe("tier card designs", () => {
       expect(contrast(c.heroTextMuted, worst)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(c.heroText, worst)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+  it("keeps muted text at 4.5:1 on every handyman backdrop, with glow and pattern laid over", () => {
+    const c = light();
+    for (const tier of TIERS) {
+      const [, raised] = surfaceOf(c, tier, "HANDYMAN");
+      const worst = mix(mix(raised, metalOf(c, tier, "HANDYMAN"), 0.12), "#FFFFFF", 0.06);
+      expect(contrast(c.heroTextMuted, worst)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(c.heroText, worst)).toBeGreaterThanOrEqual(4.5);
+    }
+    const h = heroOf(c, "HANDYMAN");
+    expect(contrast(c.heroTextMuted, h.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.heroTextMuted, h.raised)).toBeGreaterThanOrEqual(4.5);
   });
   it("draws no sheen with reduced motion", async () => {
     reduceMotion(true);
@@ -378,5 +390,54 @@ describe("level-up moment", () => {
     expect(screen.getByText("You reached Gold")).toBeTruthy();
     expect(screen.getByText("Level 3 of 5")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Got it" })).toBeTruthy();
+  });
+});
+
+describe("handyman badge family (HFE-31)", () => {
+  const hexOf = (v: string) => v.toLowerCase();
+  it("has five distinct emblem shapes, accents and surfaces per role, sharing no colour between roles", () => {
+    expect(new Set(Object.values(HANDYMAN_EMBLEM_SHAPES)).size).toBe(5);
+    for (const theme of ["light", "dark"] as const) {
+      const c = (theme === "light" ? light() : (palette as unknown as { dark?: ThemeColors }).dark ?? light());
+      const mine = TIERS.flatMap((tier) => [metalOf(c, tier, "HANDYMAN"), ...surfaceOf(c, tier, "HANDYMAN")]).concat([heroOf(c, "HANDYMAN").bg, heroOf(c, "HANDYMAN").raised, heroOf(c, "HANDYMAN").track]).map(hexOf);
+      const theirs = TIERS.flatMap((tier) => [metalOf(c, tier, "CUSTOMER"), ...surfaceOf(c, tier, "CUSTOMER")]).concat([heroOf(c, "CUSTOMER").bg, heroOf(c, "CUSTOMER").raised, heroOf(c, "CUSTOMER").track]).map(hexOf);
+      expect(new Set(TIERS.map((tier) => hexOf(metalOf(c, tier, "HANDYMAN")))).size).toBe(5);
+      expect(mine.filter((x) => theirs.includes(x))).toEqual([]);
+    }
+  });
+  it.each(TIERS)("draws the %s handyman emblem and backdrop, different from the customer's", async (tier) => {
+    const mineE = JSON.stringify((await renderWithTheme(<TierEmblem tier={tier} size={40} role="HANDYMAN" />)).toJSON());
+    const theirsE = JSON.stringify((await renderWithTheme(<TierEmblem tier={tier} size={40} />)).toJSON());
+    expect(mineE).not.toBe(theirsE);
+    const mineB = JSON.stringify((await renderWithTheme(<TierBackdrop tier={tier} role="HANDYMAN" sheen={false} />)).toJSON());
+    const theirsB = JSON.stringify((await renderWithTheme(<TierBackdrop tier={tier} sheen={false} />)).toJSON());
+    expect(mineB).not.toBe(theirsB);
+    expect(mineB).toContain("RNSVGLinearGradient");
+  });
+  it("tells the five handyman emblems apart by shape alone", async () => {
+    const shapes = new Set<string>();
+    for (const tier of TIERS) {
+      const j = JSON.stringify((await renderWithTheme(<TierEmblem tier={tier} size={40} role="HANDYMAN" locked />)).toJSON());
+      shapes.add(j.replace(/#[0-9a-fA-F]{6}/g, "#"));
+    }
+    expect(shapes.size).toBe(5);
+  });
+  it.each([["GOLD", false], ["PLATINUM", false], ["BLACK_PLUS", true]] as const)("mounts the one-time sheen for the %s handyman level only at the top (%s)", async (tier, expected) => {
+    reduceMotion(false);
+    await renderWithTheme(<TierBackdrop tier={tier} role="HANDYMAN" />);
+    expect(JSON.stringify(screen.toJSON()).includes('"bottom":0,"overflow":"hidden"')).toBe(expected);
+  });
+  it("draws no handyman sheen with reduced motion", async () => {
+    reduceMotion(true);
+    await renderWithTheme(<TierBackdrop tier="BLACK_PLUS" role="HANDYMAN" />);
+    await act(async () => undefined);
+    expect(JSON.stringify(screen.toJSON())).not.toContain("skewX");
+  });
+  it("hides the emblem from screen readers and draws the hero in the handyman palette", async () => {
+    await renderWithTheme(<MembershipHero side={side({ role: "HANDYMAN", tier: "GOLD", next: { tier: "PLATINUM", jobsNeeded: 2 } })} />);
+    expect(screen.getByText("Principal Handyman")).toBeTruthy();
+    const j = JSON.stringify(screen.toJSON());
+    expect(j).toContain(light().tierHPrincipal);
+    expect(j).not.toContain(light().tierGold);
   });
 });

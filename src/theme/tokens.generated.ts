@@ -58,7 +58,25 @@ export const color = {
     "tierPlatinumSurface": "#08202D",
     "tierPlatinumSurfaceRaised": "#0F3244",
     "tierBlackPlusSurface": "#050505",
-    "tierBlackPlusSurfaceRaised": "#141414"
+    "tierBlackPlusSurfaceRaised": "#141414",
+    "heroHBg": "#0F1B2A",
+    "heroHBgRaised": "#1C3047",
+    "heroHTrack": "#3B4D61",
+    "tierHJunior": "#8FB4E3",
+    "tierHJuniorSurface": "#0F2236",
+    "tierHJuniorSurfaceRaised": "#173654",
+    "tierHSenior": "#4FD1C0",
+    "tierHSeniorSurface": "#0C2B2E",
+    "tierHSeniorSurfaceRaised": "#0E3633",
+    "tierHPrincipal": "#A5A8FF",
+    "tierHPrincipalSurface": "#1A1B45",
+    "tierHPrincipalSurfaceRaised": "#2A2A6B",
+    "tierHMaster": "#B9C2CF",
+    "tierHMasterSurface": "#171B21",
+    "tierHMasterSurfaceRaised": "#2A303A",
+    "tierHDistinguished": "#FF9F4A",
+    "tierHDistinguishedSurface": "#0B0D10",
+    "tierHDistinguishedSurfaceRaised": "#1B2027"
   },
   "dark": {
     "bg": "#0B1220",
@@ -116,7 +134,25 @@ export const color = {
     "tierPlatinumSurface": "#08202D",
     "tierPlatinumSurfaceRaised": "#0F3244",
     "tierBlackPlusSurface": "#050505",
-    "tierBlackPlusSurfaceRaised": "#141414"
+    "tierBlackPlusSurfaceRaised": "#141414",
+    "heroHBg": "#0F1B2A",
+    "heroHBgRaised": "#1C3047",
+    "heroHTrack": "#3B4D61",
+    "tierHJunior": "#8FB4E3",
+    "tierHJuniorSurface": "#0F2236",
+    "tierHJuniorSurfaceRaised": "#173654",
+    "tierHSenior": "#4FD1C0",
+    "tierHSeniorSurface": "#0C2B2E",
+    "tierHSeniorSurfaceRaised": "#0E3633",
+    "tierHPrincipal": "#A5A8FF",
+    "tierHPrincipalSurface": "#1A1B45",
+    "tierHPrincipalSurfaceRaised": "#2A2A6B",
+    "tierHMaster": "#B9C2CF",
+    "tierHMasterSurface": "#171B21",
+    "tierHMasterSurfaceRaised": "#2A303A",
+    "tierHDistinguished": "#FF9F4A",
+    "tierHDistinguishedSurface": "#0B0D10",
+    "tierHDistinguishedSurfaceRaised": "#1B2027"
   }
 } as const;
 

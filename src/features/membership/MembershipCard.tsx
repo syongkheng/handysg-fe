@@ -8,7 +8,7 @@ import { radius, size, space, useTheme } from "@/theme";
 import { levelText, progressPercent, progressText, roleLabel, tierLevel, TIER_COUNT, tierName } from "./membershipText";
 import { ProgressRing } from "./ProgressRing";
 import { frameOf, TierBackdrop } from "./TierBackdrop";
-import { metalOf, TierEmblem } from "./TierEmblem";
+import { heroOf, metalOf, TierEmblem } from "./TierEmblem";
 import { useMembership } from "./useMembership";
 
 /**
@@ -25,18 +25,18 @@ export function MembershipCard({ role }: { role: MemberRole }) {
   const state = useMembership({ quiet: true });
   const side = state.status === "done" ? (role === "CUSTOMER" ? state.membership?.customer : state.membership?.handyman) : undefined;
   if (!side) return null;
-  const accent = metalOf(color, side.tier);
+  const accent = metalOf(color, side.tier, role);
   const pct = progressPercent(side);
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={t("membership.cardA11y", { role: roleLabel(role), tier: tierName(side.tier, role), level: tierLevel(side.tier), total: TIER_COUNT })}
       onPress={() => router.push({ pathname: "/membership", params: { role: role.toLowerCase() } })}
-      style={({ pressed }) => [{ minHeight: size.row, borderRadius: radius.lg, overflow: "hidden", padding: space[4], flexDirection: "row", alignItems: "center", gap: space[4], ...frameOf(color, side.tier) }, pressScale(pressed)]}
+      style={({ pressed }) => [{ minHeight: size.row, borderRadius: radius.lg, overflow: "hidden", padding: space[4], flexDirection: "row", alignItems: "center", gap: space[4], ...frameOf(color, side.tier, false, role) }, pressScale(pressed)]}
     >
-      <TierBackdrop tier={side.tier} glowX="18%" glowY="50%" glow={0.12} />
-      <ProgressRing size={72} stroke={6} fraction={pct / 100} accent={accent} percent={pct} label={t("membership.progressA11y", { tier: side.next ? tierName(side.next.tier, role) : tierName(side.tier, role) })} valueText={progressText(side)}>
-        <TierEmblem tier={side.tier} size={40} />
+      <TierBackdrop tier={side.tier} role={role} glowX="18%" glowY="50%" glow={0.12} />
+      <ProgressRing size={72} stroke={6} fraction={pct / 100} accent={accent} track={heroOf(color, role).track} percent={pct} label={t("membership.progressA11y", { tier: side.next ? tierName(side.next.tier, role) : tierName(side.tier, role) })} valueText={progressText(side)}>
+        <TierEmblem tier={side.tier} size={40} role={role} />
       </ProgressRing>
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space[2] }}>

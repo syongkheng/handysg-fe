@@ -9,7 +9,7 @@ import { levelText, progressPercent, progressText, roleLabel, thresholdOf, tierN
 import { Pips } from "./Pips";
 import { ProgressRing } from "./ProgressRing";
 import { frameOf, TierBackdrop } from "./TierBackdrop";
-import { metalOf, TierEmblem } from "./TierEmblem";
+import { heroOf, metalOf, TierEmblem } from "./TierEmblem";
 import { useEased } from "./useEased";
 
 const PEEK = size.row;
@@ -24,7 +24,7 @@ const PEEK = size.row;
 export function MembershipHero({ side }: { side: MembershipSide }) {
   const { t, tn } = useT();
   const { color } = useTheme();
-  const accent = metalOf(color, side.tier);
+  const accent = metalOf(color, side.tier, side.role);
   const pct = progressPercent(side);
   const e = useEased(1);
   const total = totalJobs(side);
@@ -38,13 +38,13 @@ export function MembershipHero({ side }: { side: MembershipSide }) {
           testID="next-peek"
           accessible
           accessibilityLabel={need === undefined ? t("membership.peekA11yNoNeed", { tier: tierName(next.tier, side.role) }) : t("membership.peekA11y", { tier: tierName(next.tier, side.role), need: tn("membership.ladderJobs", need) })}
-          style={{ position: "absolute", left: space[4], right: space[4], bottom: 0, height: PEEK, borderRadius: radius.lg, overflow: "hidden", ...frameOf(color, next.tier, true) }}
+          style={{ position: "absolute", left: space[4], right: space[4], bottom: 0, height: PEEK, borderRadius: radius.lg, overflow: "hidden", ...frameOf(color, next.tier, true, side.role) }}
         >
-          <TierBackdrop tier={next.tier} locked sheen={false} />
+          <TierBackdrop tier={next.tier} locked sheen={false} role={side.role} />
           <View style={{ flex: 1, flexDirection: "row", alignItems: "flex-end", gap: space[3], paddingHorizontal: space[4], paddingBottom: space[2] }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space[2], flex: 1 }}>
               <Icon name="lock" size={size.iconSm} color={color.heroTextMuted} />
-              <TierEmblem tier={next.tier} size={space[6]} locked />
+              <TierEmblem tier={next.tier} size={space[6]} locked role={side.role} />
               <AppText variant="sm" weight={600} tone="heroText">
                 {tierName(next.tier, side.role, true)}
               </AppText>
@@ -57,13 +57,13 @@ export function MembershipHero({ side }: { side: MembershipSide }) {
           </View>
         </View>
       ) : null}
-      <View style={{ borderRadius: radius.lg, overflow: "hidden", padding: space[5], gap: space[4], alignItems: "center", ...frameOf(color, side.tier) }}>
-        <TierBackdrop tier={side.tier} />
+      <View style={{ borderRadius: radius.lg, overflow: "hidden", padding: space[5], gap: space[4], alignItems: "center", ...frameOf(color, side.tier, false, side.role) }}>
+        <TierBackdrop tier={side.tier} role={side.role} />
         <AppText variant="sm" weight={600} tone="heroTextMuted" accessibilityRole="header">
           {roleLabel(side.role)}
         </AppText>
-        <ProgressRing size={176} stroke={10} fraction={(pct / 100) * e} accent={accent} percent={pct} label={next ? t("membership.progressA11y", { tier: tierName(next.tier, side.role) }) : text} valueText={text}>
-          <TierEmblem tier={side.tier} size={96} />
+        <ProgressRing size={176} stroke={10} fraction={(pct / 100) * e} accent={accent} track={heroOf(color, side.role).track} percent={pct} label={next ? t("membership.progressA11y", { tier: tierName(next.tier, side.role) }) : text} valueText={text}>
+          <TierEmblem tier={side.tier} size={96} role={side.role} />
         </ProgressRing>
         <View style={{ alignItems: "center" }}>
           <AppText variant="3xl" weight={700} tone="heroText">
