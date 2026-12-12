@@ -2,7 +2,8 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import type { JobOptions } from "@/api/jobs";
 import { renderWithTheme } from "@/test/render";
 import { WhenPicker, type WhenValue } from "./WhenPicker";
-import { DayCalendar } from "./DayCalendar";
+import { Platform } from "react-native";
+import { DayCalendar, gridMetrics } from "./DayCalendar";
 import { bookingVisibleFrom, visibleFromNote } from "./jobFormat";
 
 const ALL = ["MORNING", "AFTERNOON", "EVENING"] as const;
@@ -81,6 +82,8 @@ describe("the hidden-until note", () => {
   const NOW = new Date("2030-01-01T04:00:00Z");
   it("says when handymen will see the job, and that it can still change", () => {
     expect(visibleFromNote("2030-02-10", NOW)).toBe("Handymen will see your job from Sun 10 Feb. You can still change or cancel it.");
+    // Tomorrow is spelled as a date, so "Tomorrow" is never capitalised mid-sentence.
+    expect(visibleFromNote("2030-01-02", NOW)).toBe("Handymen will see your job from Wed 2 Jan. You can still change or cancel it.");
   });
   it("says nothing when the field is absent, null, today or past, or malformed", () => {
     for (const v of [undefined, null, "2030-01-01", "2029-12-01", "soon"]) expect(visibleFromNote(v, NOW)).toBeUndefined();
@@ -89,5 +92,53 @@ describe("the hidden-until note", () => {
     expect(bookingVisibleFrom("2030-03-31", 30)).toBe("2030-03-01");
     expect(bookingVisibleFrom("2030-03-31", undefined)).toBeUndefined();
     expect(bookingVisibleFrom(undefined, 30)).toBeUndefined();
+  });
+});
+
+describe("cell size rule", () => {
+  it("a cell is never narrower than 44px: wide phones fill the width, narrow ones scroll sideways", () => {
+    const wide = gridMetrics(400);
+    expect(wide.cell).toBeGreaterThanOrEqual(44);
+    expect(wide.scrolls).toBe(false);
+    expect(wide.width).toBeLessThanOrEqual(400);
+    for (const w of [256, 288, 311, 343]) {
+      const m = gridMetrics(w);
+      expect(m.cell).toBeGreaterThanOrEqual(44);
+      expect(m.width).toBe(m.cell * 7 + m.gap * 6);
+      expect(m.scrolls).toBe(m.width > w);
+    }
+    expect(gridMetrics(256).scrolls).toBe(true); // 320px phone inside card padding
+  });
+});
+
+describe("keyboard on the web", () => {
+  beforeEach(() => jest.replaceProperty(Platform, "OS", "web"));
+  afterEach(() => jest.restoreAllMocks());
+
+  it("only the chosen day is in the tab order; arrows move the choice by a day or a week; Home and End jump", async () => {
+    const onSelect = jest.fn();
+    await renderWithTheme(<DayCalendar days={days(30)} value="2030-01-08" onSelect={onSelect} label="Day" />);
+    expect(screen.getByRole("radio", { name: "Tue 8 Jan" }).props.tabIndex).toBe(0);
+    expect(screen.getByRole("radio", { name: "Wed 9 Jan" }).props.tabIndex).toBe(-1);
+    const key = (k: string) => fireEvent(screen.getByLabelText("Day"), "keyDown", { key: k, preventDefault: () => {} });
+    await key("ArrowRight");
+    expect(onSelect).toHaveBeenLastCalledWith("2030-01-09");
+    await key("ArrowDown");
+    expect(onSelect).toHaveBeenLastCalledWith("2030-01-15");
+    await key("ArrowLeft");
+    expect(onSelect).toHaveBeenLastCalledWith("2030-01-07");
+    await key("End");
+    expect(onSelect).toHaveBeenLastCalledWith("2030-01-31");
+    await key("Home");
+    expect(onSelect).toHaveBeenLastCalledWith("2030-01-07");
+  });
+
+  it("never moves to a day that isn't offered, and with no choice the first open day is the tab stop", async () => {
+    const onSelect = jest.fn();
+    await renderWithTheme(<DayCalendar days={days(30)} onSelect={onSelect} label="Day" />);
+    expect(screen.getByRole("radio", { name: "Mon 7 Jan" }).props.tabIndex).toBe(0);
+    await renderWithTheme(<DayCalendar days={days(3)} value="2030-01-09" onSelect={onSelect} label="Day2" />);
+    fireEvent(screen.getByLabelText("Day2"), "keyDown", { key: "ArrowRight", preventDefault: () => {} });
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });

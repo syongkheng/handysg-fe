@@ -6,7 +6,9 @@ import { t } from "@/i18n";
  * Source: MOM's published list (https://www.mom.gov.sg/employment-practices/public-holidays), checked
  * 9 Dec 2026. Includes the Monday off-days MOM names for holidays that fall on a Sunday.
  * NEEDS A YEARLY REVIEW: add the next year's list each year, and re-check the dates MOM announces
- * late (Hari Raya, Deepavali). Bookings only reach 7 days ahead, so a missing year just means no note.
+ * late (Hari Raya, Deepavali). The list ends in 2027 and nothing else is guessed: bookings can now reach
+ * `job.max_days_ahead` (90 days by default, up to 180), so from about Oct 2027 days in 2028 show NO holiday
+ * note until 2028's list is added here. A missing year only means no note.
  */
 const HOLIDAYS: Record<string, keyof typeof HOLIDAY_KEYS> = {
   "2026-12-25": "christmas",

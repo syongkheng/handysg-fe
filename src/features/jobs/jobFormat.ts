@@ -215,7 +215,9 @@ export function whenLabel(job: Pick<CustomerJob, "urgency" | "scheduledDate" | "
  */
 export function visibleFromNote(from: string | null | undefined, now: Date = new Date()): string | undefined {
   if (!from || !/^\d{4}-\d{2}-\d{2}$/.test(from) || from <= sgDate(0, now)) return undefined;
-  return t("book.visibleFrom", { date: dayLabel(from, now) });
+  // Always weekday + date: "Today" or "Tomorrow" would be capitalised in the middle of the sentence.
+  const d = new Date(`${from}T00:00:00Z`);
+  return t("book.visibleFrom", { date: t("job.date.weekdayDayMonth", { weekday: weekday(d.getUTCDay()), day: d.getUTCDate(), month: month(d.getUTCMonth()) }) });
 }
 
 /** The same note while booking, before the server has the job: the day minus `openDaysBefore` (only when the server told us it). */
