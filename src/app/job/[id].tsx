@@ -7,6 +7,7 @@ import { jobsApi, type CancelReason, type CustomerJob, type JobOptions, type Upd
 import { useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, Button, Card, EditPencil, Screen, Section, StatusPill, TextField, TextLink } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
+import { StatementLink } from "@/features/statements/StatementLink";
 import { FavouriteActions } from "@/features/favourites/FavouriteActions";
 import { favouritesOn } from "@/features/favourites/favouriteText";
 import { MessagesRow } from "@/features/chat/MessagesRow";
@@ -359,6 +360,8 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
           ) : null}
         </Section>
       ) : null}
+
+      <StatementLink side="CUSTOMER" jobId={job.id} status={job.status} />
 
       <CollapsibleSection title={t("jobs.details")} expanded={detailsOpen} locked={!!editing} onToggle={() => setDetailsChoice(!detailsOpen)}>
         {holdsOffers ? (
