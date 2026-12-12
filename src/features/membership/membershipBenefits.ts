@@ -1,6 +1,6 @@
 import { TIERS, type MemberRole, MembershipSide, Tier } from "@/api/membership";
 import { t } from "@/i18n";
-import { plannedCommissionOf, tierLevel } from "./membershipText";
+import { plannedCommissionOf, tierLevel, tierName } from "./membershipText";
 
 /** One line under a level on the roadmap. `planned` lines always carry the "Planned, not active yet" chip. */
 export interface Benefit {
@@ -22,16 +22,16 @@ export interface Benefit {
  * Everything listed here or by the server is shown as PLANNED unless the server says the perks are live (`perksActive`), then
  * as "Active". Never invent a percentage, amount, coupon or perk: only keys the server sends (or this file lists) appear.
  */
-export const KNOWN_BENEFITS: Record<string, () => string> = {
+export const KNOWN_BENEFITS: Record<string, (role: MemberRole) => string> = {
   PRIORITY_MATCHING: () => t("membership.benefit.priorityMatching"),
   PRIORITY_SUPPORT: () => t("membership.benefit.prioritySupport"),
-  TIER_PROTECTION: () => t("membership.benefit.tierProtection"),
+  TIER_PROTECTION: (role) => t("membership.benefit.tierProtection", { tier: tierName("BLACK_PLUS", role) }),
   MEMBER_CARD: () => t("membership.benefit.memberCard"),
   YEAR_RECAP: () => t("membership.benefit.yearRecap"),
 };
 export const LEVEL_BENEFITS: Partial<Record<MemberRole, Partial<Record<Tier, string[]>>>> = {};
 
-type Known = Record<string, () => string>;
+type Known = Record<string, (role: MemberRole) => string>;
 type PerLevel = Partial<Record<MemberRole, Partial<Record<Tier, string[]>>>>;
 
 /**
@@ -54,7 +54,7 @@ export function benefitsFor(side: MembershipSide, tier: Tier, known: Known = KNO
   for (const key of new Set(keys)) {
     // Own keys only: "constructor", "toString" or "__proto__" from a server are not benefits.
     const message = Object.prototype.hasOwnProperty.call(known, key) ? known[key] : undefined;
-    if (typeof message === "function") out.push({ id: key, text: message(), planned: !live, active: live, onCard: true });
+    if (typeof message === "function") out.push({ id: key, text: message(side.role), planned: !live, active: live, onCard: true });
   }
   // Coupons and discounts stay undecided, so this line stays planned next to any real perk.
   if (side.role === "CUSTOMER") out.push({ id: "customer-planned", text: t("membership.rm.customerPlanned"), planned: true, onCard: false });

@@ -2,8 +2,8 @@ import { defineMessages } from "../types";
 
 /**
  * Membership levels (HFE-28): progress only. Every benefit is planned, not active, and the app takes no payment or
- * commission. Tier names stay Bronze, Silver, Gold, Platinum and Black+ in every language (they are names, like a licence
- * type). Keys start with `membership.`.
+ * commission. A customer's tier names (Bronze to Black+) stay English in every language; a handyman's levels (`membership.tierH.*`, `tierHShort.*`:
+ * Junior to Distinguished Handyman) are translated. Keys start with `membership.`.
  */
 export const membership = defineMessages({
   en: {
@@ -18,7 +18,7 @@ export const membership = defineMessages({
     "membership.tierHShort.PLATINUM": "Master",
     "membership.tierHShort.BLACK_PLUS": "Distinguished",
     "membership.title": "Membership",
-    "membership.benefit.tierProtection": "Level protection: you keep Black+ for longer than other levels after your count falls below it.",
+    "membership.benefit.tierProtection": "Level protection: you keep {tier} for longer than other levels after your count falls below it.",
     "membership.benefit.memberCard": "Member card: your member-since date and member code.",
     "membership.benefit.yearRecap": "Year recap: a private summary of your last 12 months on HandySG.",
     "membership.card.since": "At Black+ since {date}",
@@ -133,7 +133,7 @@ export const membership = defineMessages({
     "membership.tierHShort.PLATINUM": "特级",
     "membership.tierHShort.BLACK_PLUS": "杰出",
     "membership.title": "会员等级",
-    "membership.benefit.tierProtection": "等级保护：当您的统计数低于 Black+ 后，您保留 Black+ 的时间比其他等级更长。",
+    "membership.benefit.tierProtection": "等级保护：当您的统计数低于 {tier} 后，您保留 {tier} 的时间比其他等级更长。",
     "membership.benefit.memberCard": "会员卡：您的入会日期和会员编号。",
     "membership.benefit.yearRecap": "年度回顾：您在 HandySG 最近 12 个月的私人总结。",
     "membership.card.since": "自 {date} 起为 Black+",
@@ -238,17 +238,17 @@ export const membership = defineMessages({
   },
   ms: {
     "membership.tierH.BRONZE": "Tukang Junior",
-    "membership.tierH.SILVER": "Tukang Kanan",
+    "membership.tierH.SILVER": "Tukang Senior",
     "membership.tierH.GOLD": "Tukang Utama",
     "membership.tierH.PLATINUM": "Tukang Pakar",
     "membership.tierH.BLACK_PLUS": "Tukang Terulung",
     "membership.tierHShort.BRONZE": "Junior",
-    "membership.tierHShort.SILVER": "Kanan",
+    "membership.tierHShort.SILVER": "Senior",
     "membership.tierHShort.GOLD": "Utama",
     "membership.tierHShort.PLATINUM": "Pakar",
     "membership.tierHShort.BLACK_PLUS": "Terulung",
     "membership.title": "Keahlian",
-    "membership.benefit.tierProtection": "Perlindungan tahap: anda kekal di Black+ lebih lama daripada tahap lain selepas bilangan anda jatuh di bawahnya.",
+    "membership.benefit.tierProtection": "Perlindungan tahap: anda kekal di {tier} lebih lama daripada tahap lain selepas bilangan anda jatuh di bawahnya.",
     "membership.benefit.memberCard": "Kad ahli: tarikh anda menjadi ahli dan kod ahli anda.",
     "membership.benefit.yearRecap": "Ringkasan tahunan: ringkasan peribadi 12 bulan terakhir anda di HandySG.",
     "membership.card.since": "Di Black+ sejak {date}",
@@ -299,9 +299,9 @@ export const membership = defineMessages({
     "membership.milestones": "Pencapaian",
     "membership.ms.first": "Kerja pertama siap",
     "membership.ms.firstHow": "Siapkan kerja pertama anda.",
-    "membership.ms.reached": "Capai {tier}",
+    "membership.ms.reached": "Tahap {tier} dicapai",
     "membership.ms.reachedHow": "Teruskan menyiapkan kerja untuk mencapai {tier}.",
-    "membership.ms.reachedJobs": {one: "Capai {count} kerja siap untuk sampai ke {tier}.", other: "Capai {count} kerja siap untuk sampai ke {tier}."},
+    "membership.ms.reachedJobs": {one: "Siapkan {count} kerja untuk sampai ke {tier}.", other: "Siapkan {count} kerja untuk sampai ke {tier}."},
     "membership.ms.top": "Tahap tertinggi",
     "membership.ms.topHow": "Capai tahap {tier}.",
     "membership.ms.earned": "Diperoleh",
@@ -352,18 +352,18 @@ export const membership = defineMessages({
     "membership.banner.maySoon": "Tahap keahlian anda mungkin berubah tidak lama lagi",
   },
   ta: {
-    "membership.tierH.BRONZE": "இளநிலை பணியாளர்",
-    "membership.tierH.SILVER": "மூத்த பணியாளர்",
-    "membership.tierH.GOLD": "முதன்மை பணியாளர்",
-    "membership.tierH.PLATINUM": "நிபுணத்துவ பணியாளர்",
-    "membership.tierH.BLACK_PLUS": "சிறப்புமிகு பணியாளர்",
+    "membership.tierH.BRONZE": "இளநிலை கைவினைஞர்",
+    "membership.tierH.SILVER": "மூத்த கைவினைஞர்",
+    "membership.tierH.GOLD": "அனுபவமிக்க கைவினைஞர்",
+    "membership.tierH.PLATINUM": "தேர்ச்சிமிகு கைவினைஞர்",
+    "membership.tierH.BLACK_PLUS": "சிறப்புமிகு கைவினைஞர்",
     "membership.tierHShort.BRONZE": "இளநிலை",
     "membership.tierHShort.SILVER": "மூத்த",
-    "membership.tierHShort.GOLD": "முதன்மை",
-    "membership.tierHShort.PLATINUM": "நிபுணத்துவ",
+    "membership.tierHShort.GOLD": "அனுபவமிக்க",
+    "membership.tierHShort.PLATINUM": "தேர்ச்சிமிகு",
     "membership.tierHShort.BLACK_PLUS": "சிறப்புமிகு",
     "membership.title": "உறுப்பினர் நிலை",
-    "membership.benefit.tierProtection": "நிலைப் பாதுகாப்பு: உங்கள் எண்ணிக்கை Black+ நிலைக்குக் கீழே குறைந்த பிறகும் மற்ற நிலைகளை விட நீண்ட காலம் Black+ நிலையில் இருப்பீர்கள்.",
+    "membership.benefit.tierProtection": "நிலைப் பாதுகாப்பு: உங்கள் எண்ணிக்கை {tier} நிலைக்குக் கீழே குறைந்த பிறகும் மற்ற நிலைகளை விட நீண்ட காலம் {tier} நிலையில் இருப்பீர்கள்.",
     "membership.benefit.memberCard": "உறுப்பினர் அட்டை: நீங்கள் உறுப்பினரான தேதியும் உங்கள் உறுப்பினர் குறியீடும்.",
     "membership.benefit.yearRecap": "ஆண்டு மீள்பார்வை: HandySG-இல் உங்கள் கடந்த 12 மாதங்களின் தனிப்பட்ட சுருக்கம்.",
     "membership.card.since": "{date} முதல் Black+ நிலையில்",

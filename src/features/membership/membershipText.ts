@@ -5,13 +5,12 @@ import { t, tn } from "@/i18n";
 export const tierLevel = (tier: Tier): number => TIERS.indexOf(tier) + 1;
 export const TIER_COUNT = TIERS.length;
 
-/** The tier's name. The same in every language: Bronze, Silver, Gold, Platinum, Black+. */
 /**
  * The level's name. A handyman's levels have their own names (Junior Handyman … Distinguished Handyman) so they never clash with
  * a customer's Bronze … Black+; the keys stay the same. `compact` is the short form for chips and tight lists ("Master"); the full
- * form is for headings, sentences and notices. A tier this app doesn't know is shown as it came.
+ * form is for headings, sentences, notices and anything that stands alone. Customer names stay in English in every language. A tier this app doesn't know is shown as it came.
  */
-export function tierName(tier: Tier, role: MemberRole = "CUSTOMER", compact = false): string {
+export function tierName(tier: Tier, role: MemberRole, compact = false): string {
   if (!TIERS.includes(tier)) return String(tier);
   if (role === "HANDYMAN") return t(`membership.${compact ? "tierHShort" : "tierH"}.${tier}` as "membership.tierH.GOLD");
   return t(`membership.tier.${tier}`);
@@ -97,7 +96,7 @@ export function milestonesOf(side: MembershipSide): Milestone[] {
       id: tier,
       tier,
       earned: here >= tierLevel(tier),
-      title: t("membership.ms.reached", { tier: tierName(tier, side.role, true) }),
+      title: t("membership.ms.reached", { tier: tierName(tier, side.role) }),
       how: need === undefined ? t("membership.ms.reachedHow", { tier: tierName(tier, side.role) }) : tn("membership.ms.reachedJobs", need, { tier: tierName(tier, side.role) }),
     };
   };

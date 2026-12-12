@@ -286,6 +286,14 @@ describe("Roadmap and milestones", () => {
       expect(memberSinceText("2027-13-01")).toBeUndefined();
     });
 
+    it("names the top level in the level-protection line by role, never Black+ for a handyman", () => {
+      const ladder = TIERS.map((tier, i) => ({ tier, minJobs: [0, 1, 5, 10, 15][i], plannedCommissionPercent: null, benefits: i === 4 ? ["TIER_PROTECTION"] : [] }));
+      const text = (role: "CUSTOMER" | "HANDYMAN") => benefitsFor(side({ role, tier: "BLACK_PLUS", ladder }), "BLACK_PLUS").find((b) => b.id === "TIER_PROTECTION")?.text;
+      expect(text("CUSTOMER")).toBe("Level protection: you keep Black+ for longer than other levels after your count falls below it.");
+      expect(text("HANDYMAN")).toBe("Level protection: you keep Distinguished Handyman for longer than other levels after your count falls below it.");
+      expect(text("HANDYMAN")).not.toContain("Black+");
+    });
+
     it("leaves a handyman's levels alone", () => {
       const h = side({ ladder: side().ladder!.map((l) => ({ ...l, benefits: ["PRIORITY_MATCHING"] })), perksActive: true });
       expect(benefitsFor({ ...h, role: "HANDYMAN" }, "GOLD").map((b) => b.id)).toContain("PRIORITY_MATCHING");

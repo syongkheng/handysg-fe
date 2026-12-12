@@ -47,7 +47,7 @@ export function MembershipCard({ role }: { role: MemberRole }) {
             {roleLabel(role)}
           </AppText>
         </View>
-        <AppText variant="2xl" weight={700} tone="heroText" maxFontSizeMultiplier={1.3} numberOfLines={2}>
+        <AppText variant="2xl" weight={700} tone="heroText" maxFontSizeMultiplier={1.3} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
           {tierName(side.tier, role)}
         </AppText>
         <AppText variant="sm" tone="heroTextMuted">

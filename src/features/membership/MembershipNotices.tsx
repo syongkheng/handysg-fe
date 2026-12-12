@@ -8,7 +8,7 @@ import { radius, space, useTheme } from "@/theme";
 import { roleLabel, tierName } from "./membershipText";
 
 /** What a notice says, from its type and tier only. A type this app doesn't know says the level changed. */
-export function noticeText(n: Pick<MembershipNotice, "type" | "tier"> & { role?: MemberRole }): string {
+export function noticeText(n: Pick<MembershipNotice, "type" | "tier"> & { role: MemberRole }): string {
   switch (n.type) {
     case "TIER_UP":
       return tr("membership.notice.up", { tier: tierName(n.tier, n.role) });
