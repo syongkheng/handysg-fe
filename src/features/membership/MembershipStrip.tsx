@@ -30,7 +30,7 @@ export function MembershipStrip() {
       onPress={() => router.push({ pathname: "/membership", params: { role: "customer" } })}
       style={({ pressed }) => [{ minHeight: size.tapTarget, borderRadius: radius.lg, overflow: "hidden", paddingVertical: space[2], paddingHorizontal: space[4], flexDirection: "row", alignItems: "center", gap: space[3], ...frameOf(color, side.tier) }, pressScale(pressed)]}
     >
-      <TierBackdrop tier={side.tier} glowX="8%" glowY="50%" glow={0.2} sheen={false} />
+      <TierBackdrop tier={side.tier} glowX="8%" glowY="50%" glow={0.12} sheen={false} />
       <TierEmblem tier={side.tier} size={space[6]} />
       <View style={{ flex: 1 }}>
         <AppText variant="sm" weight={600} tone="heroText">

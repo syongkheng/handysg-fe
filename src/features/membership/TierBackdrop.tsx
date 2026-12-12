@@ -88,7 +88,7 @@ export const TierBackdrop = memo(function TierBackdrop({
   tier,
   glowX = "50%",
   glowY = "40%",
-  glow = 0.22,
+  glow = 0.12,
   locked = false,
   sheen = true,
 }: {

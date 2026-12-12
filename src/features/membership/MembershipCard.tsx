@@ -34,7 +34,7 @@ export function MembershipCard({ role }: { role: MemberRole }) {
       onPress={() => router.push({ pathname: "/membership", params: { role: role.toLowerCase() } })}
       style={({ pressed }) => [{ minHeight: size.row, borderRadius: radius.lg, overflow: "hidden", padding: space[4], flexDirection: "row", alignItems: "center", gap: space[4], ...frameOf(color, side.tier) }, pressScale(pressed)]}
     >
-      <TierBackdrop tier={side.tier} glowX="18%" glowY="50%" glow={0.2} />
+      <TierBackdrop tier={side.tier} glowX="18%" glowY="50%" glow={0.12} />
       <ProgressRing size={72} stroke={6} fraction={pct / 100} accent={accent} percent={pct} label={t("membership.progressA11y", { tier: side.next ? tierName(side.next.tier) : tierName(side.tier) })} valueText={progressText(side)}>
         <TierEmblem tier={side.tier} size={40} />
       </ProgressRing>

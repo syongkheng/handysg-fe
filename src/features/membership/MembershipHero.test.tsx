@@ -44,7 +44,7 @@ describe("MembershipHero", () => {
     expect(screen.getAllByTestId("pip-done", H)).toHaveLength(3);
     expect(screen.getAllByTestId("pip-todo", H)).toHaveLength(2);
     expect(screen.getByText("2 more completed jobs to Gold")).toBeTruthy();
-    expect(screen.getByText("Completed jobs are counted over the last 12 months.")).toBeTruthy();
+    expect(screen.getByText("Jobs confirmed as completed in the last 12 months can count.")).toBeTruthy();
     expect(screen.getByRole("progressbar").props.accessibilityValue).toMatchObject({ min: 0, max: 100, now: 60 });
   });
 
@@ -130,12 +130,12 @@ describe("calls to action", () => {
     const mkA = side({ role: "CUSTOMER" });
     await renderWithTheme(<MembershipCta side={mkA} />);
     expect(screen.getByText("Need something fixed?")).toBeTruthy();
-    expect(screen.getByText("Completed jobs count toward Gold. Only jobs confirmed as completed in the last 12 months are counted.")).toBeTruthy();
+    expect(screen.getByText("Jobs confirmed as completed in the last 12 months can count toward Gold.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Book a job" })).toBeTruthy();
   });
   it("has a handyman version, and a top-level version", async () => {
     await renderWithTheme(<MembershipCta side={side({ next: null, tier: "BLACK_PLUS" })} />);
-    expect(screen.getByText("Only jobs confirmed as completed in the last 12 months count toward your level.")).toBeTruthy();
+    expect(screen.getByText("Jobs confirmed as completed in the last 12 months can count toward your level.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "See open jobs" })).toBeTruthy();
   });
   it("never says save, free, reward, or pressure, in any new string", () => {
