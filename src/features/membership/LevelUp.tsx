@@ -54,11 +54,11 @@ export function LevelUpCard({ tier, role, onDone }: { tier: Tier; role: MemberRo
   return (
     <View
       accessibilityRole="alert"
-      style={{ borderRadius: radius.lg, overflow: "hidden", padding: space[5], gap: space[3], alignItems: "center", ...frameOf(color, tier) }}
+      style={{ borderRadius: radius.lg, overflow: "hidden", padding: space[5], gap: space[3], alignItems: "center", ...frameOf(color, tier, false, role) }}
     >
-      <TierBackdrop tier={tier} glowY="35%" />
+      <TierBackdrop tier={tier} role={role} glowY="35%" />
       <Animated.View style={{ opacity: grow, transform: [{ scale: grow.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
-        <TierEmblem tier={tier} size={112} />
+        <TierEmblem tier={tier} size={112} role={role} />
       </Animated.View>
       <View style={{ alignItems: "center" }}>
         <AppText variant="2xl" weight={700} tone="heroText" accessibilityLabel={t("membership.levelUp.a11y", { tier: tierName(tier, role), role: t(`membership.role.${role}`) })}>

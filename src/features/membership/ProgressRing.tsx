@@ -13,6 +13,7 @@ export function ProgressRing({
   stroke,
   fraction,
   accent,
+  track,
   percent,
   label,
   valueText,
@@ -22,6 +23,8 @@ export function ProgressRing({
   stroke: number;
   fraction: number;
   accent: string;
+  /** The empty track colour (the handyman family has its own). */
+  track?: string;
   /** The real percent for assistive tech (not the animated one). */
   percent: number;
   label: string;
