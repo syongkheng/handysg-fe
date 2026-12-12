@@ -3,24 +3,27 @@ import { useCallback, useRef, useState } from "react";
 import { APPLICATION_LIST_LIMIT } from "@/api/admin";
 import type { LicenceStatus } from "@/api/handyman";
 import type { ReportStatus } from "@/api/reports";
+import type { SupportStatus } from "@/api/support";
 import { AppText, Button, FilterChips, Screen, SkeletonList } from "@/components";
 import { AdminOnly } from "@/features/admin/AdminOnly";
 import { ApplicationRow } from "@/features/admin/ApplicationRow";
 import { AdminJobsList, type JobFilter } from "@/features/admin/JobsList";
 import { AdminReportsList } from "@/features/admin/ReportsList";
+import { AdminSupportList } from "@/features/admin/SupportList";
 import { STATUS_FILTERS, StatusFilter } from "@/features/admin/StatusFilter";
 import { useAdminApplications } from "@/features/admin/useAdminApplications";
 import { Notice } from "@/features/auth/Notice";
 
-type Section = "applications" | "jobs" | "reports";
+type Section = "applications" | "jobs" | "reports" | "support";
 const SECTIONS: readonly { value: Section; label: string }[] = [
   { value: "applications", label: "Applications" },
   { value: "jobs", label: "Jobs" },
   { value: "reports", label: "Reports" },
+  { value: "support", label: "Support" },
 ];
 
 /**
- * The admin's tab: handyman applications, jobs and problem reports. Only the section being looked at
+ * The admin's tab: handyman applications, jobs, problem reports and support requests. Only the section being looked at
  * is mounted, so only it loads (every load is audited). Only admins get the tab; the page also guards itself.
  */
 export default function AdminScreen() {
@@ -40,10 +43,11 @@ function Sections() {
   const [section, setSection] = useState<Section>("applications");
   const [jobFilter, setJobFilter] = useState<JobFilter>("ALL");
   const [reportFilter, setReportFilter] = useState<ReportStatus>("OPEN");
+  const [supportFilter, setSupportFilter] = useState<SupportStatus>("OPEN");
   return (
     <>
       <FilterChips label="Section" options={SECTIONS} value={section} onChange={setSection} />
-      {section === "applications" ? <Applications /> : section === "jobs" ? <AdminJobsList filter={jobFilter} onFilter={setJobFilter} /> : <AdminReportsList filter={reportFilter} onFilter={setReportFilter} />}
+      {section === "applications" ? <Applications /> : section === "jobs" ? <AdminJobsList filter={jobFilter} onFilter={setJobFilter} /> : section === "reports" ? <AdminReportsList filter={reportFilter} onFilter={setReportFilter} /> : <AdminSupportList filter={supportFilter} onFilter={setSupportFilter} />}
     </>
   );
 }

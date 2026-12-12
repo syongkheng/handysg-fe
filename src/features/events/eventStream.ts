@@ -36,12 +36,21 @@ export interface MembershipSignal {
   role: "CUSTOMER" | "HANDYMAN";
 }
 
-export type EventSignal = JobSignal | LicenceSignal | MembershipSignal;
+/** About one of my support requests (staff replied or closed it): only which request. Never text, category or job. */
+export interface SupportSignal {
+  type: "SUPPORT";
+  /** The notice type: SUPPORT_REPLY, SUPPORT_CLOSED. A newer server may send one this app doesn't know. */
+  kind: string;
+  requestId: string;
+}
+
+export type EventSignal = JobSignal | LicenceSignal | MembershipSignal | SupportSignal;
 
 export const isLicenceSignal = (s: EventSignal): s is LicenceSignal => s.type === "LICENCE";
 export const isMembershipSignal = (s: EventSignal): s is MembershipSignal => s.type === "MEMBERSHIP";
 /** A signal about a job (it has a job id, a side and who did it). Narrow with this before reading `jobId`, `side` or `by`. */
-export const isJobSignal = (s: EventSignal): s is JobSignal => !isLicenceSignal(s) && !isMembershipSignal(s);
+export const isSupportSignal = (s: EventSignal): s is SupportSignal => s.type === "SUPPORT";
+export const isJobSignal = (s: EventSignal): s is JobSignal => !isLicenceSignal(s) && !isMembershipSignal(s) && !isSupportSignal(s);
 
 /** The server refused the stream (401: the access token ran out). */
 export class StreamRefused extends Error {
@@ -61,6 +70,7 @@ export const isSignal = (v: unknown): v is EventSignal => {
   if (!s || typeof s !== "object" || typeof s.type !== "string") return false;
   if ((s.type as string) === "LICENCE") return typeof s.kind === "string" && typeof s.trade === "string";
   if ((s.type as string) === "MEMBERSHIP") return typeof s.kind === "string" && ((s as { role?: unknown }).role === "CUSTOMER" || (s as { role?: unknown }).role === "HANDYMAN");
+  if ((s.type as string) === "SUPPORT") return typeof s.kind === "string" && typeof (s as { requestId?: unknown }).requestId === "string";
   return (
     typeof s.jobId === "string" &&
     typeof s.kind === "string" &&

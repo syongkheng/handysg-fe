@@ -52,6 +52,12 @@ jest.mock("@/api/statements", () => ({
   statementsApi: { list: jest.fn(() => Promise.resolve(null)), get: jest.fn(), put: jest.fn() },
 }));
 
+// Contact support is off (404) unless a test says otherwise: no Support row or link, and no support call reaches the network.
+jest.mock("@/api/support", () => ({
+  ...jest.requireActual("@/api/support"),
+  supportApi: { options: jest.fn(() => Promise.resolve(null)), list: jest.fn(), get: jest.fn(), create: jest.fn(), send: jest.fn(), close: jest.fn(), notices: jest.fn(() => Promise.resolve({ unread: 0, items: [] })), markRead: jest.fn(() => Promise.resolve({ unread: 0 })) },
+}));
+
 // Membership is off (404) unless a test says otherwise: no Membership card, and no membership call reaches the network.
 jest.mock("@/api/membership", () => ({
   ...jest.requireActual("@/api/membership"),

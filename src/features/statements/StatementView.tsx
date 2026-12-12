@@ -6,6 +6,7 @@ import { AppText, Button, Card, Section, TextLink } from "@/components";
 import { Notice } from "@/features/auth/Notice";
 import { FactRow } from "@/features/jobs/FactRow";
 import { formatDate, tradeName } from "@/features/jobs/jobFormat";
+import { useSupportOn } from "@/features/support/useSupportOptions";
 import { money, useT } from "@/i18n";
 import { space } from "@/theme";
 import { PaymentForm } from "./PaymentForm";
@@ -25,6 +26,8 @@ export function StatementView({ statement, side, onChange, onStale }: { statemen
   const licence = statement.counterpart ? licenceText(statement.counterpart.licenceType) : null;
   // Chat is open only while the job is DONE (it is read only once completed), so only then is it a way to sort a difference out.
   const chatOpen = statement.status === "DONE";
+  // Contact support is offered only when the server has it on; it opens a new request about this payment record.
+  const supportOn = useSupportOn();
 
   async function share() {
     setShareError(false);
@@ -70,6 +73,13 @@ export function StatementView({ statement, side, onChange, onStale }: { statemen
               label={t("statements.chatLink")}
               icon="chevronRight"
               onPress={() => router.push(side === "CUSTOMER" ? { pathname: "/job/[id]/messages", params: { id: statement.jobId } } : { pathname: "/work/[id]/messages", params: { id: statement.jobId } })}
+            />
+          ) : null}
+          {statement.paymentState === "DIFFERENT" && supportOn ? (
+            <TextLink
+              label={t("support.statementLink")}
+              icon="chevronRight"
+              onPress={() => router.push({ pathname: "/support/new", params: { category: "PAYMENT_RECORD", jobId: statement.jobId } })}
             />
           ) : null}
           {statement.myEntry ? (

@@ -61,7 +61,7 @@ afterEach(() => jest.useRealTimers());
 const settle = (ms = 400) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
 
 async function open() {
-  await renderRouter({ _layout: RootLayout, index: Screen, "job/[id]/messages": () => <Text>chat page</Text>, handyman: () => <Text>applications page</Text> }, { initialUrl: "/" });
+  await renderRouter({ _layout: RootLayout, index: Screen, "job/[id]/messages": () => <Text>chat page</Text>, handyman: () => <Text>applications page</Text>, "support/[id]": () => <Text>support page</Text> }, { initialUrl: "/" });
   await screen.findByText("probe");
   await act(async () => {});
 }
@@ -126,6 +126,26 @@ describe("the live stream in the app", () => {
     await act(async () => handlers().onOpen());
     await act(async () => handlers().onSignal(signal({ by: "CUSTOMER" })));
     expect(screen.queryByText("New message")).toBeNull();
+  });
+
+  it("a support signal shows a banner that says only there is a reply, never any content, and opens that request", async () => {
+    await open();
+    await act(async () => handlers().onOpen());
+    await act(async () => handlers().onSignal({ type: "SUPPORT", kind: "SUPPORT_REPLY", requestId: "Sr12abCD", ...({ body: "your address is 1 Main Street" } as object) } as EventSignal));
+    expect(await screen.findByText("You have a reply from HandySG support")).toBeOnTheScreen();
+    expect(screen.queryByText(/Main Street/)).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "You have a reply from HandySG support. Opens it." }));
+    expect(await screen.findByText("support page")).toBeOnTheScreen();
+    expect(screen).toHavePathname("/support/Sr12abCD");
+  });
+
+  it("a closed-request signal says it was closed, and an unknown kind shows nothing", async () => {
+    await open();
+    await act(async () => handlers().onOpen());
+    await act(async () => handlers().onSignal({ type: "SUPPORT", kind: "SUPPORT_SOMETHING_NEW", requestId: "Sr12abCD" } as EventSignal));
+    expect(screen.queryByTestId("event-banner")).toBeNull();
+    await act(async () => handlers().onSignal({ type: "SUPPORT", kind: "SUPPORT_CLOSED", requestId: "Sr12abCD" } as EventSignal));
+    expect(await screen.findByText("Your support request was closed")).toBeOnTheScreen();
   });
 
   it("a licence signal refreshes the notices and the applications, and shows a content-free banner", async () => {
