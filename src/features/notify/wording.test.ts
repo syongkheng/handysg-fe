@@ -84,3 +84,17 @@ describe("reminder notices", () => {
     expect(noticeParams("RATE_NUDGE")).toEqual({ to: "rating" });
   });
 });
+
+describe("job reminder notice (JOB_REMINDER)", () => {
+  const r = (side: "CUSTOMER" | "HANDYMAN") => notificationTitle({ type: "JOB_REMINDER", side, by: "SYSTEM", reasonCode: null, trade: "PLUMBER" });
+  it("says the job is tomorrow, to each side, with no content", () => {
+    expect(r("CUSTOMER")).toBe("Reminder: your job is tomorrow");
+    expect(r("HANDYMAN")).toBe("Reminder: you have a job tomorrow");
+    expect(notificationIcon("JOB_REMINDER")).toBe("calendar");
+    expect(notificationPath("JOB_REMINDER", "CUSTOMER")).toBe("/job/[id]");
+    expect(notificationPath("JOB_REMINDER", "HANDYMAN")).toBe("/work/[id]");
+  });
+  it("a type this app doesn't know still gets the generic line", () => {
+    expect(notificationTitle({ type: "BRAND_NEW" as "JOB_REMINDER", side: "CUSTOMER", by: "SYSTEM", reasonCode: null, trade: "PLUMBER" })).toBe("Your job was updated");
+  });
+});

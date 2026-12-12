@@ -172,4 +172,15 @@ describe("accepting a job", () => {
     await renderRouter(appRoutes, { initialUrl: "/work/Jb12abCD" });
     expect(await screen.findByText("This job is no longer available to you.")).toBeOnTheScreen();
   });
+
+  it("a licence that ends before the job's day: says so in plain words and links to the licences", async () => {
+    work.accept.mockRejectedValue(new ApiError(409, "licence_expires_before_job", "server text"));
+    await open();
+    await press("Accept job");
+    await confirm("Yes, accept");
+    expect(await screen.findByText("Your licence ends before this job’s day, so you can’t take it. Renew it to take jobs later than that.")).toBeOnTheScreen();
+    expect(screen.queryByText("server text")).toBeNull();
+    await press("Go to my licences");
+    await waitFor(() => expect(screen).toHavePathname("/handyman"));
+  });
 });

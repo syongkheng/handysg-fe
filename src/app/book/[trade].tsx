@@ -20,7 +20,7 @@ import { TRADES, type Trade } from "@/features/home/trades";
 import { AddressPicker } from "@/features/jobs/AddressPicker";
 import { BookingBar } from "@/features/jobs/BookingBar";
 import { IssueTiles, isSomethingElse, pickedIssues, toggleIssue } from "@/features/jobs/IssueTiles";
-import { expiryLine, formatAddress, formatFee, photoCountText, whenLabel } from "@/features/jobs/jobFormat";
+import { bookingVisibleFrom, expiryLine, formatAddress, formatFee, photoCountText, visibleFromNote, whenLabel } from "@/features/jobs/jobFormat";
 import { StepTransition } from "@/features/jobs/StepTransition";
 import { WhenPicker, type WhenValue } from "@/features/jobs/WhenPicker";
 import type { PickedPhoto } from "@/features/handyman/licenceFile";
@@ -252,6 +252,8 @@ function BookFlow({ trade, userId, againId, favouriteId, fromId }: { trade: Trad
   const max = options.descriptionMax;
   const posting = description.trim();
   const whenValue: WhenValue = when.urgency === "SCHEDULED" && !when.date ? { ...when, date: options.dates[0]?.date } : when;
+  // A far-off day is held back from handymen: say so, only when the server told us how far ahead it opens.
+  const hiddenNote = whenValue.urgency === "SCHEDULED" ? visibleFromNote(bookingVisibleFrom(whenValue.date, options.openDaysBefore)) : undefined;
   // The chosen address, or the default one until the customer picks.
   const addressId = addresses.some((a) => a.id === pickedAddressId) ? pickedAddressId : (addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id);
   const address = addresses.find((a) => a.id === addressId);
@@ -419,6 +421,7 @@ function BookFlow({ trade, userId, againId, favouriteId, fromId }: { trade: Trad
             />
             <ReviewRow icon="pin" label={t("book.reviewWhere")} value={address ? formatAddress(address) : ""} onChange={() => goTo("where")} last />
           </Card>
+          {hiddenNote ? <Notice tone="info">{hiddenNote}</Notice> : null}
           {options.maxPhotos ? <BookingPhotos photos={photos} onChange={setPhotos} max={options.maxPhotos} maxBytes={options.photoMaxBytes} disabled={busy} /> : null}
           <PrivacyNote>{t("book.privacyAddress")}</PrivacyNote>
           {serverError ? <Notice title={t("book.cantPost")}>{serverError}</Notice> : null}
@@ -539,6 +542,7 @@ function Posted({ job, trade, upload, onRetryPhotos, onView, onHome }: { job: Cu
           : t("book.postedScheduled", { trade: t(PL_KEY[trade.id]).toLowerCase(), when: whenLabel(job).replace(/^(Today|Tomorrow)/, (w) => w.toLowerCase()) })}
       </StepHeader>
       {job.expiresDt ? <AppText tone="textMuted">{expiryLine(job.expiresDt)}</AppText> : null}
+      {visibleFromNote(job.visibleToHandymenFrom) ? <Notice tone="info">{visibleFromNote(job.visibleToHandymenFrom)}</Notice> : null}
       <Card>
         <SummaryRow label={t("book.summaryWhen")} value={whenLabel(job)} />
         <SummaryRow label={t("book.reviewWhere")} value={formatAddress(job.address)} />

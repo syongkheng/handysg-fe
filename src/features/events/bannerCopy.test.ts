@@ -125,3 +125,13 @@ describe("reminder banners", () => {
     expect(bannerFor({ kind: "RATE_NUDGE", side: "HANDYMAN", by: "SYSTEM", trade: "PLUMBER" })).toBeUndefined();
   });
 });
+
+describe("job reminder banner", () => {
+  it.each([
+    ["CUSTOMER", "Reminder: your job is tomorrow", "/job/[id]"],
+    ["HANDYMAN", "Reminder: you have a job tomorrow", "/work/[id]"],
+  ] as const)("JOB_REMINDER for the %s: trade only", (side, title, path) => {
+    const b = bannerFor({ kind: "JOB_REMINDER", side, by: "SYSTEM", trade: "PLUMBER" });
+    expect(b).toMatchObject({ title, subtitle: "Plumber job", needsYou: false, path });
+  });
+});

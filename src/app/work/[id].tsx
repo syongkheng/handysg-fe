@@ -1,10 +1,10 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from "react";
 import { View, type ScrollViewInstance } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { handymanJobsApi, type EtaMinutes, ETA_MINUTES, type HandymanJob, OFFER_ETA_MINUTES, type OfferEtaMinutes, offersOn, type ReleaseReason } from "@/api/handymanJobs";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { AppBar, AppText, BottomBar, Button, FilterChips, Screen } from "@/components";
+import { AppBar, AppText, BottomBar, Button, FilterChips, Screen, TextLink } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { ReportEntry } from "@/features/report/ReportEntry";
@@ -23,6 +23,7 @@ import { confirmCopy, nextStep, STEP_LABEL, type ConfirmedAction } from "@/featu
 import { useRecheckAccess } from "@/features/work/useRecheckAccess";
 import { refreshAvailableCount } from "@/features/work/useAvailableCount";
 import { enoughOffersText, etaText, offerErrorMessage, withdrawMessage, withdrawTitle } from "@/features/work/offerText";
+import { LICENCE_BEFORE_JOB, licenceBeforeJobMessage } from "@/features/work/licenceBeforeJob";
 import { WorkGate } from "@/features/work/WorkGate";
 import { CONFIRM_ARM_MS } from "@/features/jobs/confirmArm";
 import { isFinished } from "@/features/jobs/jobFormat";
@@ -99,7 +100,7 @@ function WorkJob({ id }: { id: string }) {
   const travel = useTravelSharing(id, state.status === "done" ? state.data : undefined);
   const [confirming, setConfirming] = useState<Busy>();
   const [busy, setBusy] = useState<Busy>();
-  const [error, setError] = useState<{ title: string; message: string }>();
+  const [error, setError] = useState<{ title: string; message: string; licence?: boolean }>();
   const [eta, setEta] = useState<EtaMinutes>();
   const [offerEta, setOfferEta] = useState<OfferEtaMinutes>();
   const [quoting, setQuoting] = useState(false);
@@ -131,7 +132,8 @@ function WorkJob({ id }: { id: string }) {
         setLeft({ title: t("workjob.left.noLongerOpen"), message: e.message, back: t("workjob.left.backToOpen") });
         refreshAvailableCount();
       } else {
-        setError({ title: t(FAILED_KEY[action]), message: action === "offer" || action === "withdraw" ? offerErrorMessage(e) : authErrorMessage(e) });
+        const licence = e instanceof ApiError && e.httpStatus === 409 && e.code === LICENCE_BEFORE_JOB;
+        setError({ title: t(FAILED_KEY[action]), message: licence ? licenceBeforeJobMessage() : action === "offer" || action === "withdraw" ? offerErrorMessage(e) : authErrorMessage(e), licence });
         if (e instanceof ApiError && (e.httpStatus === 409 || e.httpStatus === 404)) void refresh();
       }
     } finally {
@@ -251,7 +253,12 @@ function WorkJob({ id }: { id: string }) {
   };
   const stale = state.stale ? <StaleNote onRetry={refresh} /> : null;
   // Shown where the tap was: in the bottom bar when there is one, else at the top.
-  const failure = error ? <Notice title={error.title}>{error.message}</Notice> : null;
+  const failure = error ? (
+    <Notice title={error.title}>
+      <AppText variant="sm">{error.message}</AppText>
+      {error.licence ? <TextLink label={t("workjob.err.goToLicences")} onPress={() => router.push("/handyman")} /> : null}
+    </Notice>
+  ) : null;
 
   if (job.status !== "OPEN") {
     const step = nextStep(job.actions);

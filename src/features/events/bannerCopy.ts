@@ -78,6 +78,9 @@ export function bannerFor(
     // A job a customer asked for this handyman on (or any new one): content-free, opens Work > open jobs.
     case "JOB_OPEN":
       return mine ? base(t("notify.banner.jobOpen")) : undefined;
+    // The day before a scheduled job, to both sides: content-free, the trade only.
+    case "JOB_REMINDER":
+      return base(mine ? t("notify.jobReminder.mine") : t("notify.jobReminder.cust"));
     case "TIME_PROPOSED":
       return base(t("notify.banner.timeProposed"), true);
     case "OFFER_CHOSEN":

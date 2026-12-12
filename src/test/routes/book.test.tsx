@@ -437,4 +437,45 @@ describe("Book a job: book again", () => {
     await renderRouter(appRoutes, { initialUrl: "/book/plumber?again=Jb12abCD" });
     expect(await screen.findByLabelText("Describe the problem")).toHaveProp("value", "");
   });
+  describe("planning far ahead", () => {
+    const far = (extra: Partial<JobOptions> = {}): JobOptions => ({
+      ...OPTIONS,
+      dates: Array.from({ length: 60 }, (_, i) => ({ date: new Date(Date.UTC(2030, 0, 7 + i)).toISOString().slice(0, 10), timeSlots: ["MORNING", "AFTERNOON", "EVENING"] as ("MORNING" | "AFTERNOON" | "EVENING")[] })),
+      ...extra,
+    });
+    const pickFar = async () => {
+      await renderRouter(appRoutes, { initialUrl: "/book/plumber" });
+      await fireEvent.press(await screen.findByRole("checkbox", { name: "Leaking pipe" }));
+      await cont();
+      await fireEvent.press(await screen.findByRole("button", { name: "Next month" }));
+      await fireEvent.press(await screen.findByRole("radio", { name: "Fri 15 Feb" }));
+      await fireEvent.press(screen.getByRole("radio", { name: "9am – 12pm" }));
+      await cont();
+      await screen.findByRole("header", { name: "Where?" });
+      await cont();
+      await screen.findByRole("header", { name: "Check and confirm" });
+    };
+
+    it("sends the day and window picked on the calendar, and tells the customer when handymen will see it", async () => {
+      jobs.options.mockResolvedValue(far({ openDaysBefore: 30 }));
+      jobs.post.mockResolvedValue(posted({ scheduledDate: "2030-02-15", timeSlot: "MORNING", visibleToHandymenFrom: "2030-01-16" }));
+      await signedIn();
+      await pickFar();
+      expect(screen.getByText("Handymen will see your job from Wed 16 Jan. You can still change or cancel it.")).toBeOnTheScreen();
+      await press("Find a plumber");
+      expect(jobs.post).toHaveBeenCalledWith(expect.objectContaining({ urgency: "SCHEDULED", scheduledDate: "2030-02-15", timeSlot: "MORNING" }), "access-1");
+      expect(await screen.findByText("Handymen will see your job from Wed 16 Jan. You can still change or cancel it.")).toBeOnTheScreen();
+    });
+
+    it("an older server (no openDaysBefore, no visibleToHandymenFrom) shows no note", async () => {
+      jobs.options.mockResolvedValue(far());
+      jobs.post.mockResolvedValue(posted({ scheduledDate: "2030-02-15", timeSlot: "MORNING" }));
+      await signedIn();
+      await pickFar();
+      expect(screen.queryByText(/Handymen will see your job/)).toBeNull();
+      await press("Find a plumber");
+      await screen.findByRole("header", { name: "Job posted" });
+      expect(screen.queryByText(/Handymen will see your job/)).toBeNull();
+    });
+  });
 });
