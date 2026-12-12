@@ -86,14 +86,51 @@ describe("Wallet's Membership card", () => {
   });
 });
 
+describe("Home's membership strip", () => {
+  it("shows the customer level in one line and opens the page", async () => {
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/" });
+    const strip = await screen.findByRole("link", { name: "Membership: Silver · 2 more jobs to Gold. Opens membership." });
+    await fireEvent.press(strip);
+    expect(screen).toHavePathname("/membership");
+  });
+
+  it.each([
+    ["off", () => api.get.mockResolvedValue(null)],
+    ["failing", () => api.get.mockRejectedValue(new ApiError(500, "server_error", "Oops"))],
+    ["without a customer level", () => api.get.mockResolvedValue({ customer: null, handyman: handymanSide() })],
+  ])("is not there when membership is %s", async (_n, arrange) => {
+    arrange();
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/" });
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(screen.queryByRole("link", { name: /Membership/ })).toBeNull();
+  });
+});
+
 describe("Membership page", () => {
+  it("sends a customer to book and a handyman to open jobs", async () => {
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    await fireEvent.press((await screen.findAllByRole("button", { name: "See open jobs" }))[0]);
+    expect(screen).toHavePathname("/work");
+  });
+
+  it("books from the customer call to action", async () => {
+    api.get.mockResolvedValue({ customer: side(), handyman: null });
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Book a job" }));
+    expect(screen).toHavePathname("/");
+  });
+
   it("shows the tier, accessible progress, the ladder and honest planned benefits for each role", async () => {
     await signInHandyman();
     await renderRouter(appRoutes, { initialUrl: "/membership" });
     expect(await screen.findByText("As a customer")).toBeOnTheScreen();
     expect(screen.getByText("As a handyman")).toBeOnTheScreen();
-    expect(screen.getByText("of 5 completed jobs to Gold")).toBeOnTheScreen();
-    expect(screen.getByText("of 15 completed jobs to Platinum")).toBeOnTheScreen();
+    expect(screen.getByText("2 more completed jobs to Gold")).toBeOnTheScreen();
+    expect(screen.getByText("3 more completed jobs to Platinum")).toBeOnTheScreen();
     expect(screen.getAllByRole("progressbar")).toHaveLength(2);
     expect(screen.getByRole("progressbar", { name: "Progress to Gold" })).toHaveProp("accessibilityValue", { min: 0, max: 100, now: 60, text: "3 of 5 completed jobs to Gold, counted over the last 12 months" });
     expect(screen.getAllByText("Your journey")).toHaveLength(2);

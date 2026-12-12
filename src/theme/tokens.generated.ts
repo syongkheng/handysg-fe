@@ -48,7 +48,17 @@ export const color = {
     "tierSilver": "#C9D2E0",
     "tierGold": "#F4C550",
     "tierPlatinum": "#8ED8EE",
-    "tierBlackPlus": "#F0E1B5"
+    "tierBlackPlus": "#F0E1B5",
+    "tierBronzeSurface": "#22140D",
+    "tierBronzeSurfaceRaised": "#36200F",
+    "tierSilverSurface": "#171D27",
+    "tierSilverSurfaceRaised": "#2A3341",
+    "tierGoldSurface": "#231A06",
+    "tierGoldSurfaceRaised": "#3F3009",
+    "tierPlatinumSurface": "#08202D",
+    "tierPlatinumSurfaceRaised": "#0F3244",
+    "tierBlackPlusSurface": "#050505",
+    "tierBlackPlusSurfaceRaised": "#141414"
   },
   "dark": {
     "bg": "#0B1220",
@@ -96,7 +106,17 @@ export const color = {
     "tierSilver": "#C9D2E0",
     "tierGold": "#F4C550",
     "tierPlatinum": "#8ED8EE",
-    "tierBlackPlus": "#F0E1B5"
+    "tierBlackPlus": "#F0E1B5",
+    "tierBronzeSurface": "#22140D",
+    "tierBronzeSurfaceRaised": "#36200F",
+    "tierSilverSurface": "#171D27",
+    "tierSilverSurfaceRaised": "#2A3341",
+    "tierGoldSurface": "#231A06",
+    "tierGoldSurfaceRaised": "#3F3009",
+    "tierPlatinumSurface": "#08202D",
+    "tierPlatinumSurfaceRaised": "#0F3244",
+    "tierBlackPlusSurface": "#050505",
+    "tierBlackPlusSurfaceRaised": "#141414"
   }
 } as const;
 

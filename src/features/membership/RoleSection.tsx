@@ -5,6 +5,7 @@ import { useT } from "@/i18n";
 import { radius, space, useTheme } from "@/theme";
 import { Journey } from "./Journey";
 import { MembershipHero } from "./MembershipHero";
+import { MembershipCta } from "./MembershipCta";
 import { Milestones } from "./Milestones";
 
 /** Benefits: all planned, none active. Never says save, free or applied; never shows a commission as taken. */
@@ -50,6 +51,7 @@ export function RoleSection({ side }: { side: MembershipSide }) {
   return (
     <View style={{ gap: space[6] }}>
       <MembershipHero side={side} />
+      <MembershipCta side={side} />
       <Journey side={side} />
       <Milestones side={side} />
       <Benefits side={side} />

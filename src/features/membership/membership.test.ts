@@ -90,9 +90,17 @@ describe("the tier stays private", () => {
 
   it("no job, offer, favourite, handyman or chat code imports membership", () => {
     const root = join(process.cwd(), "src/features");
-    const offenders = ["jobs", "offers", "favourites", "work", "chat", "booking", "handyman"]
+    const offenders = ["jobs", "offers", "favourites", "work", "chat", "booking", "handyman", "home"]
       .flatMap((d) => read(join(root, d)))
       .filter((f) => /membership/i.test(fs.readFileSync(f, "utf8")));
     expect(offenders).toEqual([]);
+  });
+
+  it("only the membership page and the Home, Profile and Wallet cards import it from the app folder", () => {
+    const offenders = read(join(process.cwd(), "src/app"))
+      .filter((f) => /features\/membership/.test(fs.readFileSync(f, "utf8")))
+      .map((f) => f.slice(join(process.cwd(), "src/app/").length))
+      .sort();
+    expect(offenders).toEqual(["(tabs)/index.tsx", "(tabs)/profile.tsx", "(tabs)/wallet.tsx", "membership.tsx"]);
   });
 });

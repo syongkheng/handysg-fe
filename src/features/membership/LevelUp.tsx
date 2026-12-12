@@ -5,9 +5,9 @@ import { AppText, Button } from "@/components";
 import { useT } from "@/i18n";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { radius, space, useTheme } from "@/theme";
-import { HeroBackdrop } from "./HeroBackdrop";
 import { levelText, tierName } from "./membershipText";
-import { metalOf, TierEmblem } from "./TierEmblem";
+import { frameOf, TierBackdrop } from "./TierBackdrop";
+import { TierEmblem } from "./TierEmblem";
 
 /** Notices already celebrated in this app session (memory only), so closing and reopening the page never replays one. */
 const celebrated = new Set<string>();
@@ -51,13 +51,12 @@ export function LevelUpCard({ tier, role, onDone }: { tier: Tier; role: MemberRo
     run.start();
     return () => run.stop();
   }, [reduced, grow]);
-  const accent = metalOf(color, tier);
   return (
     <View
       accessibilityRole="alert"
-      style={{ borderRadius: radius.lg, overflow: "hidden", padding: space[5], gap: space[3], alignItems: "center" }}
+      style={{ borderRadius: radius.lg, overflow: "hidden", padding: space[5], gap: space[3], alignItems: "center", ...frameOf(color, tier) }}
     >
-      <HeroBackdrop accent={accent} glowY="35%" />
+      <TierBackdrop tier={tier} glowY="35%" />
       <Animated.View style={{ opacity: grow, transform: [{ scale: grow.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }}>
         <TierEmblem tier={tier} size={112} />
       </Animated.View>
