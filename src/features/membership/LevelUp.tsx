@@ -61,8 +61,8 @@ export function LevelUpCard({ tier, role, onDone }: { tier: Tier; role: MemberRo
         <TierEmblem tier={tier} size={112} />
       </Animated.View>
       <View style={{ alignItems: "center" }}>
-        <AppText variant="2xl" weight={700} tone="heroText" accessibilityLabel={t("membership.levelUp.a11y", { tier: tierName(tier), role: t(`membership.role.${role}`) })}>
-          {t("membership.levelUp.title", { tier: tierName(tier) })}
+        <AppText variant="2xl" weight={700} tone="heroText" accessibilityLabel={t("membership.levelUp.a11y", { tier: tierName(tier, role), role: t(`membership.role.${role}`) })}>
+          {t("membership.levelUp.title", { tier: tierName(tier, role) })}
         </AppText>
         <AppText variant="sm" tone="heroTextMuted">
           {levelText(tier)}

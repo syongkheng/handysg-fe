@@ -37,7 +37,7 @@ export function MembershipHero({ side }: { side: MembershipSide }) {
         <View
           testID="next-peek"
           accessible
-          accessibilityLabel={need === undefined ? t("membership.peekA11yNoNeed", { tier: tierName(next.tier) }) : t("membership.peekA11y", { tier: tierName(next.tier), need: tn("membership.ladderJobs", need) })}
+          accessibilityLabel={need === undefined ? t("membership.peekA11yNoNeed", { tier: tierName(next.tier, side.role) }) : t("membership.peekA11y", { tier: tierName(next.tier, side.role), need: tn("membership.ladderJobs", need) })}
           style={{ position: "absolute", left: space[4], right: space[4], bottom: 0, height: PEEK, borderRadius: radius.lg, overflow: "hidden", ...frameOf(color, next.tier, true) }}
         >
           <TierBackdrop tier={next.tier} locked sheen={false} />
@@ -46,7 +46,7 @@ export function MembershipHero({ side }: { side: MembershipSide }) {
               <Icon name="lock" size={size.iconSm} color={color.heroTextMuted} />
               <TierEmblem tier={next.tier} size={space[6]} locked />
               <AppText variant="sm" weight={600} tone="heroText">
-                {tierName(next.tier)}
+                {tierName(next.tier, side.role, true)}
               </AppText>
             </View>
             {need !== undefined ? (
@@ -62,12 +62,12 @@ export function MembershipHero({ side }: { side: MembershipSide }) {
         <AppText variant="sm" weight={600} tone="heroTextMuted" accessibilityRole="header">
           {roleLabel(side.role)}
         </AppText>
-        <ProgressRing size={176} stroke={10} fraction={(pct / 100) * e} accent={accent} percent={pct} label={next ? t("membership.progressA11y", { tier: tierName(next.tier) }) : text} valueText={text}>
+        <ProgressRing size={176} stroke={10} fraction={(pct / 100) * e} accent={accent} percent={pct} label={next ? t("membership.progressA11y", { tier: tierName(next.tier, side.role) }) : text} valueText={text}>
           <TierEmblem tier={side.tier} size={96} />
         </ProgressRing>
         <View style={{ alignItems: "center" }}>
           <AppText variant="3xl" weight={700} tone="heroText">
-            {tierName(side.tier)}
+            {tierName(side.tier, side.role)}
           </AppText>
           <AppText variant="sm" tone="heroTextMuted">
             {levelText(side.tier)}
@@ -77,7 +77,7 @@ export function MembershipHero({ side }: { side: MembershipSide }) {
           <View style={{ alignItems: "center", gap: space[2] }}>
             <Pips total={total} filled={Math.floor(e * side.jobsCounted)} accent={accent} />
             <AppText variant="lg" weight={600} tone="heroText" style={{ textAlign: "center" }}>
-              {tn("membership.moreJobs", next.jobsNeeded, { tier: tierName(next.tier) })}
+              {tn("membership.moreJobs", next.jobsNeeded, { tier: tierName(next.tier, side.role) })}
             </AppText>
             <AppText variant="sm" tone="heroTextMuted" style={{ textAlign: "center" }}>
               {t("membership.countedOver", { window: windowPhrase(side.windowDays) })}
@@ -101,7 +101,7 @@ export function MembershipHero({ side }: { side: MembershipSide }) {
         )}
         {side.dropsTo && side.dropsOn ? (
           <AppText variant="sm" weight={600} tone="heroText" style={{ textAlign: "center" }}>
-            {t("membership.drops", { tier: tierName(side.tier), date: formatDate(side.dropsOn), dropsTo: tierName(side.dropsTo) })}
+            {t("membership.drops", { tier: tierName(side.tier, side.role), date: formatDate(side.dropsOn), dropsTo: tierName(side.dropsTo, side.role) })}
           </AppText>
         ) : null}
       </View>

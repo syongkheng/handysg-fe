@@ -34,9 +34,28 @@ describe("membership wording", () => {
     expect(plannedCommissionOf(side({ ladder: ladder.map((l) => ({ ...l, plannedCommissionPercent: 3 })) }), "GOLD")).toBe(3);
   });
 
+  it("gives a handyman's levels their own names, full and compact, in every language, and leaves the customer's alone", () => {
+    const full = { en: ["Junior Handyman", "Senior Handyman", "Principal Handyman", "Master Handyman", "Distinguished Handyman"], zh: ["初级师傅", "高级师傅", "资深师傅", "特级师傅", "杰出师傅"] };
+    expect(TIERS.map((x) => tierName(x, "HANDYMAN"))).toEqual(full.en);
+    expect(TIERS.map((x) => tierName(x, "HANDYMAN", true))).toEqual(["Junior", "Senior", "Principal", "Master", "Distinguished"]);
+    expect(TIERS.map((x) => tierName(x, "CUSTOMER", true))).toEqual(["Bronze", "Silver", "Gold", "Platinum", "Black+"]);
+    expect(TIERS.map((x) => catalogs.zh[`membership.tierH.${x}`])).toEqual(full.zh);
+    for (const l of ["en", "zh", "ms", "ta"] as const) {
+      const names = TIERS.map((k) => catalogs[l][`membership.tierH.${k}`]);
+      expect(new Set(names).size).toBe(5);
+      for (const k of TIERS) {
+        expect(catalogs[l][`membership.tierHShort.${k}`]).toBeTruthy();
+        expect(names).not.toContain(catalogs.en[`membership.tier.${k}`]);
+      }
+    }
+    expect(tierName("DIAMOND" as never, "HANDYMAN")).toBe("DIAMOND");
+    expect(noticeText({ type: "TIER_UP", tier: "GOLD", role: "HANDYMAN" })).toBe("Your level went up to Principal Handyman.");
+    expect(noticeText({ type: "TIER_DOWN", tier: "SILVER", role: "HANDYMAN" })).toBe("Your level changed to Senior Handyman.");
+  });
+
   it("has five levels and the same tier names in every language", () => {
     expect(TIERS.map(tierLevel)).toEqual([1, 2, 3, 4, 5]);
-    expect(TIERS.map(tierName)).toEqual(["Bronze", "Silver", "Gold", "Platinum", "Black+"]);
+    expect(TIERS.map((x) => tierName(x, "CUSTOMER"))).toEqual(["Bronze", "Silver", "Gold", "Platinum", "Black+"]);
     for (const l of ["zh", "ms", "ta"] as const) for (const k of TIERS) expect(catalogs[l][`membership.tier.${k}`]).toBe(catalogs.en[`membership.tier.${k}`]);
   });
 
@@ -49,10 +68,10 @@ describe("membership wording", () => {
   });
 
   it("words notices from the type and tier only", () => {
-    expect(noticeText({ type: "TIER_UP", tier: "GOLD" })).toBe("Your level went up to Gold.");
-    expect(noticeText({ type: "TIER_DOWN", tier: "SILVER" })).toBe("Your level changed to Silver.");
-    expect(noticeText({ type: "TIER_DOWN_WARNING_30", tier: "SILVER" })).toMatch(/30 days/);
-    expect(noticeText({ type: "SOMETHING_NEW" as never, tier: "SILVER" })).toBe("Your membership level changed.");
+    expect(noticeText({ type: "TIER_UP", tier: "GOLD", role: "CUSTOMER" })).toBe("Your level went up to Gold.");
+    expect(noticeText({ type: "TIER_DOWN", tier: "SILVER", role: "CUSTOMER" })).toBe("Your level changed to Silver.");
+    expect(noticeText({ type: "TIER_DOWN_WARNING_30", tier: "SILVER", role: "CUSTOMER" })).toMatch(/30 days/);
+    expect(noticeText({ type: "SOMETHING_NEW" as never, tier: "SILVER", role: "CUSTOMER" })).toBe("Your membership level changed.");
   });
 });
 

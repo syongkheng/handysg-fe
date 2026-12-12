@@ -74,8 +74,9 @@ describe("Wallet's Membership card", () => {
   it("shows the handyman tier above the earnings", async () => {
     await signInHandyman();
     await renderRouter(appRoutes, { initialUrl: "/wallet" });
-    expect(await screen.findByRole("link", { name: "Membership, As a handyman: Gold, level 3 of 5. Opens membership." })).toBeOnTheScreen();
+    expect(await screen.findByRole("link", { name: "Membership, As a handyman: Principal Handyman, level 3 of 5. Opens membership." })).toBeOnTheScreen();
     expect(await screen.findByText("Quoted earnings")).toBeOnTheScreen();
+    expect(screen.getByText("Principal Handyman").props.numberOfLines).toBe(2);
   });
 
   it("has no card without a handyman profile", async () => {
@@ -131,7 +132,7 @@ describe("Membership page", () => {
     expect(await screen.findByText("As a customer")).toBeOnTheScreen();
     expect(screen.getByText("As a handyman")).toBeOnTheScreen();
     expect(screen.getByText("2 more completed jobs to Gold")).toBeOnTheScreen();
-    expect(screen.getByText("3 more completed jobs to Platinum")).toBeOnTheScreen();
+    expect(screen.getByText("3 more completed jobs to Master Handyman")).toBeOnTheScreen();
     expect(screen.getAllByRole("progressbar")).toHaveLength(2);
     expect(screen.getByRole("progressbar", { name: "Progress to Gold" })).toHaveProp("accessibilityValue", { min: 0, max: 100, now: 60, text: "3 of 5 completed jobs to Gold, counted over the last 12 months" });
     expect(screen.getAllByText("Roadmap")).toHaveLength(2);

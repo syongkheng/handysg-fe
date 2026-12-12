@@ -88,8 +88,8 @@ const LevelItem = memo(function LevelItem({ side, tier, state, selected, onSelec
   const lines = benefitsFor(side, tier).filter((b) => b.onCard);
   const brings = lines.map((b) => spoken(b, t("membership.active"), t("membership.plannedShort"))).join(" ");
   const label = needText
-    ? t("membership.rm.cardA11y", { tier: tierName(tier), level, total: TIER_COUNT, state: stateA11y, need: needText, brings })
-    : t("membership.rm.cardA11yNoNeed", { tier: tierName(tier), level, total: TIER_COUNT, state: stateA11y, brings });
+    ? t("membership.rm.cardA11y", { tier: tierName(tier, side.role), level, total: TIER_COUNT, state: stateA11y, need: needText, brings })
+    : t("membership.rm.cardA11yNoNeed", { tier: tierName(tier, side.role), level, total: TIER_COUNT, state: stateA11y, brings });
   return (
     <View style={{ width: STEP }}>
       <View style={{ flexDirection: "row", alignItems: "center", height: NODE }}>
@@ -118,7 +118,7 @@ const LevelItem = memo(function LevelItem({ side, tier, state, selected, onSelec
           <TierEmblem tier={tier} size={space[10] + space[2]} locked={state === "locked" || state === "next"} />
           <View>
             <AppText weight={700} tone="heroText">
-              {tierName(tier)}
+              {tierName(tier, side.role, true)}
             </AppText>
             <AppText variant="sm" tone="heroTextMuted">
               {t("membership.level", { level, total: TIER_COUNT })}
@@ -157,7 +157,7 @@ function Detail({ side, tier }: { side: MembershipSide; tier: Tier }) {
   return (
     <View testID="roadmap-detail" accessibilityLiveRegion="polite" style={{ backgroundColor: color.heroBgRaised, borderRadius: radius.lg, padding: space[4], gap: space[3], marginHorizontal: space[4] }}>
       <AppText weight={700} tone="heroText" accessibilityRole="header">
-        {t("membership.rm.detailTitle", { tier: tierName(tier) })}
+        {t("membership.rm.detailTitle", { tier: tierName(tier, side.role) })}
       </AppText>
       {lines.map((b) => (
         <View key={b.id} style={{ gap: space[1] }}>
@@ -205,7 +205,7 @@ export function Roadmap({ side }: { side: MembershipSide }) {
     // iOS does not read a changed region by itself: say what the detail now shows.
     if (Platform.OS === "ios") {
       const spokenLines = benefitsFor(side, tier).map((b) => spoken(b, t("membership.active"), t("membership.plannedShort")));
-      AccessibilityInfo.announceForAccessibility([t("membership.rm.detailTitle", { tier: tierName(tier) }), ...spokenLines].join(" "));
+      AccessibilityInfo.announceForAccessibility([t("membership.rm.detailTitle", { tier: tierName(tier, side.role) }), ...spokenLines].join(" "));
     }
     },
     [side, t],
@@ -221,7 +221,7 @@ export function Roadmap({ side }: { side: MembershipSide }) {
           {side.next ? (
             <>
               <AppText weight={600} tone="heroText">
-                {tn("membership.roadmapNext", side.next.jobsNeeded, { tier: tierName(side.next.tier) })}
+                {tn("membership.roadmapNext", side.next.jobsNeeded, { tier: tierName(side.next.tier, side.role) })}
               </AppText>
               <AppText variant="sm" tone="heroTextMuted">
                 {t("membership.countedOver", { window: windowPhrase(side.windowDays) })}
