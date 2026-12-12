@@ -10,6 +10,7 @@ import { Pips } from "./Pips";
 import { ProgressRing } from "./ProgressRing";
 import { frameOf, TierBackdrop } from "./TierBackdrop";
 import { heroOf, metalOf, TierEmblem } from "./TierEmblem";
+import { TappableEmblem } from "./TappableEmblem";
 import { useEased } from "./useEased";
 
 const PEEK = size.row;
@@ -63,7 +64,7 @@ export function MembershipHero({ side }: { side: MembershipSide }) {
           {roleLabel(side.role)}
         </AppText>
         <ProgressRing size={176} stroke={10} fraction={(pct / 100) * e} accent={accent} track={heroOf(color, side.role).track} percent={pct} label={next ? t("membership.progressA11y", { tier: tierName(next.tier, side.role) }) : text} valueText={text}>
-          <TierEmblem tier={side.tier} size={96} role={side.role} />
+          <TappableEmblem tier={side.tier} size={96} role={side.role} />
         </ProgressRing>
         <View style={{ alignItems: "center" }}>
           <AppText variant="3xl" weight={700} tone="heroText">

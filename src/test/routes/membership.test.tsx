@@ -56,6 +56,16 @@ describe("Profile's Membership card", () => {
     expect(screen).toHavePathname("/membership");
   });
 
+  it("plays the shimmer on an emblem tap without opening the page, while the rest of the card still does", async () => {
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/profile" });
+    const card = await screen.findByRole("link", { name: "Membership, As a customer: Silver, level 2 of 5. Opens membership." });
+    await fireEvent.press(screen.getByTestId("emblem-tap", { includeHiddenElements: true }));
+    expect(screen).not.toHavePathname("/membership");
+    await fireEvent.press(card);
+    expect(screen).toHavePathname("/membership");
+  });
+
   it.each([
     ["off (null)", () => api.get.mockResolvedValue(null)],
     ["an older server (404)", () => api.get.mockRejectedValue(new ApiError(404, "not_found", "Not found"))],

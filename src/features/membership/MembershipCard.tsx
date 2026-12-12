@@ -8,7 +8,8 @@ import { radius, size, space, useTheme } from "@/theme";
 import { levelText, progressPercent, progressText, roleLabel, tierLevel, TIER_COUNT, tierName } from "./membershipText";
 import { ProgressRing } from "./ProgressRing";
 import { frameOf, TierBackdrop } from "./TierBackdrop";
-import { heroOf, metalOf, TierEmblem } from "./TierEmblem";
+import { heroOf, metalOf } from "./TierEmblem";
+import { TappableEmblem } from "./TappableEmblem";
 import { useMembership } from "./useMembership";
 
 /**
@@ -36,7 +37,7 @@ export function MembershipCard({ role }: { role: MemberRole }) {
     >
       <TierBackdrop tier={side.tier} role={role} glowX="18%" glowY="50%" glow={0.12} />
       <ProgressRing size={72} stroke={6} fraction={pct / 100} accent={accent} track={heroOf(color, role).track} percent={pct} label={t("membership.progressA11y", { tier: side.next ? tierName(side.next.tier, role) : tierName(side.tier, role) })} valueText={progressText(side)}>
-        <TierEmblem tier={side.tier} size={40} role={role} />
+        <TappableEmblem tier={side.tier} size={40} role={role} />
       </ProgressRing>
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space[2] }}>
