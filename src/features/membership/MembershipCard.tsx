@@ -1,44 +1,60 @@
 import { useRouter } from "expo-router";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import type { MemberRole } from "@/api/membership";
-import { AppText, Icon, PressableCard } from "@/components";
+import { AppText, Icon } from "@/components";
+import { usePressScale } from "@/components/pressFeedback";
 import { useT } from "@/i18n";
-import { size, space, useTheme } from "@/theme";
-import { roleLabel, tierLevel, TIER_COUNT, tierName } from "./membershipText";
-import { TierBadge } from "./TierBadge";
+import { radius, size, space, useTheme } from "@/theme";
+import { levelText, progressPercent, progressText, roleLabel, tierLevel, TIER_COUNT, tierName } from "./membershipText";
+import { ProgressRing } from "./ProgressRing";
+import { frameOf, TierBackdrop } from "./TierBackdrop";
+import { metalOf, TierEmblem } from "./TierEmblem";
 import { useMembership } from "./useMembership";
 
 /**
- * Profile's card for the customer level and Wallet's for the handyman level: the tier, and a tap opens Membership. Shows
- * nothing at all while membership is off (a 404, an error or an older server), while loading, or when this person has no
- * such side. The level is private to its owner: never put this on a job card, offer or favourite.
+ * Profile's card for the customer level and Wallet's for the handyman level: a compact version of the Membership hero (the
+ * emblem in its progress ring, the tier and its level). A tap opens Membership. Shows nothing at all while membership is
+ * off (a 404, an error or an older server), while loading, or when this person has no such side. The level is private to
+ * its owner: never put this on a job card, offer or favourite.
  */
 export function MembershipCard({ role }: { role: MemberRole }) {
   const { t } = useT();
   const { color } = useTheme();
   const router = useRouter();
+  const pressScale = usePressScale();
   const state = useMembership({ quiet: true });
   const side = state.status === "done" ? (role === "CUSTOMER" ? state.membership?.customer : state.membership?.handyman) : undefined;
   if (!side) return null;
+  const accent = metalOf(color, side.tier);
+  const pct = progressPercent(side);
   return (
-    <PressableCard
+    <Pressable
       accessibilityRole="link"
       accessibilityLabel={t("membership.cardA11y", { role: roleLabel(role), tier: tierName(side.tier), level: tierLevel(side.tier), total: TIER_COUNT })}
       onPress={() => router.push({ pathname: "/membership", params: { role: role.toLowerCase() } })}
-      style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}
+      style={({ pressed }) => [{ minHeight: size.row, borderRadius: radius.lg, overflow: "hidden", padding: space[4], flexDirection: "row", alignItems: "center", gap: space[4], ...frameOf(color, side.tier) }, pressScale(pressed)]}
     >
-      <View style={{ flex: 1, gap: space[2] }}>
-        <View>
-          <AppText variant="md" weight={600}>
+      <TierBackdrop tier={side.tier} glowX="18%" glowY="50%" glow={0.12} />
+      <ProgressRing size={72} stroke={6} fraction={pct / 100} accent={accent} percent={pct} label={t("membership.progressA11y", { tier: side.next ? tierName(side.next.tier) : tierName(side.tier) })} valueText={progressText(side)}>
+        <TierEmblem tier={side.tier} size={40} />
+      </ProgressRing>
+      <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space[2] }}>
+          <AppText variant="sm" weight={600} tone="heroText">
             {t("membership.title")}
           </AppText>
-          <AppText variant="sm" tone="textMuted">
+          <AppText variant="sm" tone="heroTextMuted">
             {roleLabel(role)}
           </AppText>
         </View>
-        <TierBadge tier={side.tier} />
+        <AppText variant="2xl" weight={700} tone="heroText" maxFontSizeMultiplier={1.3} adjustsFontSizeToFit numberOfLines={1}>
+          {tierName(side.tier)}
+        </AppText>
+        <AppText variant="sm" tone="heroTextMuted">
+          {levelText(side.tier)}
+        </AppText>
       </View>
-      <Icon name="chevronRight" size={size.iconSm} color={color.textMuted} />
-    </PressableCard>
+      <Icon name="chevronRight" size={size.iconSm} color={color.heroTextMuted} />
+    </Pressable>
   );
 }

@@ -28,15 +28,23 @@ export interface MembershipSide {
   dropsOn: string | null;
   plannedBenefits: PlannedBenefits;
   /** The five tiers in order: the jobs each needs for this role and, for handymen, the planned commission (not applied). Absent from an older server. */
-  ladder?: { tier: Tier; minJobs: number; plannedCommissionPercent: number | null }[];
+  ladder?: { tier: Tier; minJobs: number; plannedCommissionPercent: number | null; /** Optional keys of benefits this level lists; only keys the app knows are shown (see `membershipBenefits.ts`). */ benefits?: string[] }[];
   /** Not sent: the jobs each tier needs, in tier order. Used only when `ladder` is absent. */
   thresholds?: number[];
+  /** Singapore date the first level was reached (YYYY-MM-DD…). Absent from an older server. */
+  memberSince?: string;
+  /** The private member code (Black+ card). Absent from an older server. */
+  memberCode?: string;
+  /** Added by the app from the root `perksActive`; never sent on a side. */
+  perksActive?: boolean;
 }
 
 export interface Membership {
   customer: MembershipSide | null;
   /** Null without a handyman profile. */
   handyman: MembershipSide | null;
+  /** Whether the customer perks (priority matching and support) are live. Absent from an older server: treat as planned. */
+  perksActive?: boolean;
 }
 
 export type MembershipNoticeType = "TIER_UP" | "TIER_DOWN_WARNING_30" | "TIER_DOWN_WARNING_7" | "TIER_DOWN";
@@ -50,6 +58,16 @@ export interface MembershipNotice {
   /** ISO 8601, Singapore time. */
   at: string;
   read: boolean;
+}
+
+/** The year recap: counts only, never names, amounts or other people. `eligible` is true only at the top level with perks active. */
+export interface MembershipRecap {
+  windowDays: number;
+  eligible: boolean;
+  jobsCompleted: number;
+  tradesBreakdown: { PLUMBER?: number; ELECTRICIAN?: number; LOCKSMITH?: number };
+  distinctHandymen: number;
+  bookedAgainCount: number;
 }
 
 export interface MembershipNotices {
@@ -68,6 +86,8 @@ const whenOff = (e: unknown): null => {
 export const membershipApi = {
   /** Null when the server has membership off (or is older). */
   get: (token: string | null, signal?: AbortSignal) => api.get<Membership>("/membership", { token, signal }).catch(whenOff),
+  /** Null when membership is off or the server is older (404). */
+  recap: (token: string | null, signal?: AbortSignal) => api.get<MembershipRecap>("/membership/recap", { token, signal }).catch(whenOff),
   notices: (token: string | null, signal?: AbortSignal) => api.get<MembershipNotices>("/membership/notices", { token, signal }).catch(whenOff),
   /** Without ids, all of them. */
   markRead: (ids: string[] | undefined, token: string | null) => api.post<{ unread: number }>("/membership/notices/read", ids ? { ids } : {}, { token }),

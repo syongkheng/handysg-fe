@@ -39,6 +39,7 @@ beforeEach(async () => {
   api.get.mockResolvedValue(both);
   api.notices.mockResolvedValue({ unread: 0, items: [] });
   api.markRead.mockResolvedValue({ unread: 0 });
+  api.recap.mockResolvedValue(null);
   (jest.requireMock("@/api/handyman").handymanApi.earnings as jest.Mock).mockResolvedValue({ currency: "SGD", thisWeekCents: 0, thisMonthCents: 0, allTimeCents: 0, jobsThisWeek: 0, jobsThisMonth: 0, jobsTotal: 0, items: [] });
 });
 afterEach(() => resetLanguage());
@@ -86,24 +87,63 @@ describe("Wallet's Membership card", () => {
   });
 });
 
+describe("Home's membership strip", () => {
+  it("shows the customer level in one line and opens the page", async () => {
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/" });
+    const strip = await screen.findByRole("link", { name: "Membership: Silver · 2 more jobs to Gold. Opens membership." });
+    await fireEvent.press(strip);
+    expect(screen).toHavePathname("/membership");
+  });
+
+  it.each([
+    ["off", () => api.get.mockResolvedValue(null)],
+    ["failing", () => api.get.mockRejectedValue(new ApiError(500, "server_error", "Oops"))],
+    ["without a customer level", () => api.get.mockResolvedValue({ customer: null, handyman: handymanSide() })],
+  ])("is not there when membership is %s", async (_n, arrange) => {
+    arrange();
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/" });
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(screen.queryByRole("link", { name: /Membership/ })).toBeNull();
+  });
+});
+
 describe("Membership page", () => {
+  it("sends a customer to book and a handyman to open jobs", async () => {
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    await fireEvent.press((await screen.findAllByRole("button", { name: "See open jobs" }))[0]);
+    expect(screen).toHavePathname("/work");
+  });
+
+  it("books from the customer call to action", async () => {
+    api.get.mockResolvedValue({ customer: side(), handyman: null });
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    await fireEvent.press(await screen.findByRole("button", { name: "Book a job" }));
+    expect(screen).toHavePathname("/");
+  });
+
   it("shows the tier, accessible progress, the ladder and honest planned benefits for each role", async () => {
     await signInHandyman();
     await renderRouter(appRoutes, { initialUrl: "/membership" });
     expect(await screen.findByText("As a customer")).toBeOnTheScreen();
     expect(screen.getByText("As a handyman")).toBeOnTheScreen();
-    expect(screen.getByText("3 of 5 completed jobs to Gold, counted over the last 12 months")).toBeOnTheScreen();
-    expect(screen.getByText("12 of 15 completed jobs to Platinum, counted over the last 12 months")).toBeOnTheScreen();
+    expect(screen.getByText("2 more completed jobs to Gold")).toBeOnTheScreen();
+    expect(screen.getByText("3 more completed jobs to Platinum")).toBeOnTheScreen();
     expect(screen.getAllByRole("progressbar")).toHaveLength(2);
     expect(screen.getByRole("progressbar", { name: "Progress to Gold" })).toHaveProp("accessibilityValue", { min: 0, max: 100, now: 60, text: "3 of 5 completed jobs to Gold, counted over the last 12 months" });
-    expect(screen.getAllByText("All levels")).toHaveLength(2);
-    expect(screen.getAllByText("Your level").length).toBe(2);
+    expect(screen.getAllByText("Roadmap")).toHaveLength(2);
+    expect(screen.getAllByText("Milestones")).toHaveLength(2);
+    expect(screen.getAllByText("You are here")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Back to Profile" })).toBeOnTheScreen();
     // Planned, never active, never taken.
-    expect(screen.getAllByText("Planned, not active yet")).toHaveLength(2);
-    expect(screen.getByText("At your level the planned commission would be 3%. This is not applied to any job.")).toBeOnTheScreen();
+    // The customer's next level lists the undecided coupons as planned; the handyman's lists nothing planned without a ladder.
+    expect(screen.getAllByText("Planned, not active yet")).toHaveLength(1);
+    expect(screen.getByText("Member coupons and discounts are planned. Details are not decided yet.")).toBeOnTheScreen();
+    expect(screen.queryByText(/Discounts and coupons/)).toBeNull();
     expect(screen.getAllByText("HandySG does not take any payment or commission today.")).toHaveLength(2);
-    expect(screen.getByText("Discounts and coupons")).toBeOnTheScreen();
   });
 
   it("shows each tier's job need and, for handymen, its planned commission with the planned note", async () => {
@@ -117,7 +157,7 @@ describe("Membership page", () => {
     expect(screen.getByText("10 completed jobs")).toBeOnTheScreen();
     expect(screen.getByText("Planned commission 5%")).toBeOnTheScreen();
     expect(screen.getByText("Planned commission 1%")).toBeOnTheScreen();
-    expect(screen.getByText("Planned, not active yet. HandySG does not take any payment or commission today.")).toBeOnTheScreen();
+    expect(screen.getByText("HandySG does not take any payment or commission today.")).toBeOnTheScreen();
   });
 
   it("shows the commission only when the API sends it", async () => {
@@ -154,6 +194,30 @@ describe("Membership page", () => {
     await waitFor(() => expect(api.markRead).toHaveBeenCalledWith(undefined, "access-1"));
   });
 
+  it("celebrates a new level once, and never again on a later open", async () => {
+    const up = { id: "Mn000009", type: "TIER_UP" as const, role: "CUSTOMER" as const, tier: "SILVER" as const, at: "2026-12-10T10:00:00+08:00", read: false };
+    api.notices.mockResolvedValue({ unread: 1, items: [up] });
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    expect(await screen.findByText("You reached Silver")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Got it" }));
+    expect(screen.queryByText("You reached Silver")).toBeNull();
+  });
+
+  it("does not celebrate a level already seen", async () => {
+    api.notices.mockResolvedValue({ unread: 0, items: [{ id: "Mn000010", type: "TIER_UP", role: "CUSTOMER", tier: "SILVER", at: "2026-12-10T10:00:00+08:00", read: true }] });
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+    expect(await screen.findByText("Your level went up to Silver.")).toBeOnTheScreen();
+    expect(screen.queryByText("You reached Silver")).toBeNull();
+  });
+
+  it("goes back to Wallet when opened from the handyman card, Profile otherwise", async () => {
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership?role=handyman" });
+    expect(await screen.findByRole("button", { name: "Back to Wallet" })).toBeOnTheScreen();
+  });
+
   it("does not mark anything read when there is nothing new", async () => {
     await signInHandyman();
     await renderRouter(appRoutes, { initialUrl: "/membership" });
@@ -184,5 +248,77 @@ describe("Membership page", () => {
     expect(await screen.findByText("作为客户")).toBeOnTheScreen();
     expect(screen.getAllByText("Silver").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Black+").length).toBeGreaterThan(0);
+  });
+});
+
+describe("Black+ member card and year recap", () => {
+  const top = (over: Partial<MembershipSide> = {}) => side({ tier: "BLACK_PLUS", next: null, jobsCounted: 16, memberSince: "2027-12-03", memberCode: "HSG-ABCD-EF12", ...over });
+  const recap = (over = {}) => ({ windowDays: 365, eligible: true, jobsCompleted: 12, tradesBreakdown: { PLUMBER: 7, ELECTRICIAN: 5, LOCKSMITH: 0 }, distinctHandymen: 3, bookedAgainCount: 0, ...over });
+  const open = async (customer: MembershipSide | null, handyman: MembershipSide | null = null, perksActive = true) => {
+    api.get.mockResolvedValue({ customer, handyman, perksActive });
+    await signInHandyman();
+    await renderRouter(appRoutes, { initialUrl: "/membership" });
+  };
+
+  it("shows the member card for Black+ with the date and the private code", async () => {
+    await open(top());
+    const card = await screen.findByTestId("member-card");
+    expect(card).toBeOnTheScreen();
+    expect(screen.getByText("At Black+ since Dec 2027")).toBeOnTheScreen();
+    expect(screen.getByText("HSG-ABCD-EF12")).toBeOnTheScreen();
+    expect(screen.queryByText(/At this level since/)).toBeNull();
+    expect(card.props.accessibilityLabel).toContain("H S G - A B C D - E F 1 2");
+  });
+
+  it("shows no member card while perks are not active, and the hero keeps its level-since line", async () => {
+    await open(top(), null, false);
+    await screen.findByText("As a customer");
+    expect(screen.queryByTestId("member-card")).toBeNull();
+    expect(screen.getByText(/At this level since/)).toBeOnTheScreen();
+  });
+
+  it("shows no card below Black+, and no code", async () => {
+    await open(side({ memberSince: "2026-12-31T23:59:00+08:00", memberCode: "HSG-ZZZZ-0000" }));
+    await screen.findByText("As a customer");
+    expect(screen.queryByTestId("member-card")).toBeNull();
+    expect(screen.queryByText("HSG-ZZZZ-0000")).toBeNull();
+  });
+
+  it("has no card without a member date, and none for a handyman", async () => {
+    await open(top({ memberSince: undefined, memberCode: undefined }), top({ role: "HANDYMAN" }));
+    await screen.findByText("As a customer");
+    expect(screen.queryByTestId("member-card")).toBeNull();
+    expect(screen.queryByText(/Black\+ since/)).toBeNull();
+  });
+
+  it("shows the recap only when eligible, hiding any stat that is zero", async () => {
+    api.recap.mockResolvedValue(recap());
+    await open(top());
+    expect(await screen.findByText("Year recap")).toBeOnTheScreen();
+    expect(screen.getByText("12 completed jobs in the last 12 months")).toBeOnTheScreen();
+    expect(screen.getByText("Plumber: 7")).toBeOnTheScreen();
+    expect(screen.getByText("Electrician: 5")).toBeOnTheScreen();
+    expect(screen.queryByText(/Locksmith/)).toBeNull();
+    expect(screen.getByText("You worked with 3 handymen")).toBeOnTheScreen();
+    expect(screen.queryByText(/asked for a favourite handyman/)).toBeNull();
+  });
+
+  it.each([
+    ["not eligible", () => api.recap.mockResolvedValue(recap({ eligible: false }))],
+    ["no jobs", () => api.recap.mockResolvedValue(recap({ jobsCompleted: 0 }))],
+    ["an older server", () => api.recap.mockResolvedValue(null)],
+    ["failing", () => api.recap.mockRejectedValue(new ApiError(500, "server_error", "Oops"))],
+  ])("shows no recap when %s", async (_n, arrange) => {
+    arrange();
+    await open(top());
+    await screen.findByText("As a customer");
+    await waitFor(() => expect(api.recap).toHaveBeenCalled());
+    expect(screen.queryByText("Year recap")).toBeNull();
+  });
+
+  it("does not even ask below Black+ or for a handyman", async () => {
+    await open(side(), top({ role: "HANDYMAN" }));
+    await screen.findByText("As a handyman");
+    expect(api.recap).not.toHaveBeenCalled();
   });
 });

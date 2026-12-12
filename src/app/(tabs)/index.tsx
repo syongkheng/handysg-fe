@@ -7,6 +7,7 @@ import { AppText, Screen, Section, SkeletonList, TextLink, useRegisterRefresh } 
 import { IconButton } from "@/components/IconButton";
 import { SignInPrompt } from "@/features/auth/SignInPrompt";
 import { AddressChip } from "@/features/home/AddressChip";
+import { MembershipStrip } from "@/features/membership/MembershipStrip";
 import { TradeTiles } from "@/features/home/TradeTiles";
 import { useAddresses } from "@/features/address/useAddresses";
 import { formatAddress } from "@/features/jobs/jobFormat";
@@ -60,6 +61,8 @@ export default function HomeScreen() {
         {/* i18n-ok */}
         <AddressChip address={defaultAddress ? formatAddress(defaultAddress) : undefined} onPress={() => requireAuth("save your service address", () => router.push("/addresses"))} />
       </View>
+
+      <MembershipStrip />
 
       <Section title={t("home.chooseService")}>
         <TradeTiles
