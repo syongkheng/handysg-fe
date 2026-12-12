@@ -28,7 +28,7 @@ export interface MembershipSide {
   dropsOn: string | null;
   plannedBenefits: PlannedBenefits;
   /** The five tiers in order: the jobs each needs for this role and, for handymen, the planned commission (not applied). Absent from an older server. */
-  ladder?: { tier: Tier; minJobs: number; plannedCommissionPercent: number | null }[];
+  ladder?: { tier: Tier; minJobs: number; plannedCommissionPercent: number | null; /** Optional keys of benefits this level lists; only keys the app knows are shown (see `membershipBenefits.ts`). */ benefits?: string[] }[];
   /** Not sent: the jobs each tier needs, in tier order. Used only when `ladder` is absent. */
   thresholds?: number[];
 }

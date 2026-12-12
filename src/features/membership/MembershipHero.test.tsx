@@ -1,10 +1,11 @@
-import { act, renderHook, screen } from "@testing-library/react-native";
+import { act, fireEvent, renderHook, screen } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { TIERS, type MembershipNotices, type MembershipSide } from "@/api/membership";
 import { resetReducedMotionForTests } from "@/hooks/useReducedMotion";
 import type { ThemeColors } from "@/theme";
 import { renderWithTheme } from "@/test/render";
-import { Journey } from "./Journey";
+import { Roadmap } from "./Roadmap";
+import { benefitsFor } from "./membershipBenefits";
 import { forgetCelebrations, levelUpFor, LevelUpCard, useLevelUp } from "./LevelUp";
 import { MembershipHero } from "./MembershipHero";
 import { Milestones } from "./Milestones";
@@ -139,26 +140,78 @@ describe("calls to action", () => {
     expect(screen.getByRole("button", { name: "See open jobs" })).toBeTruthy();
   });
   it("never says save, free, reward, or pressure, in any new string", () => {
-    const en = Object.entries(catalogs.en).filter(([k]) => /^membership\.(cta|strip|moreJobs|countedOver|peek)/.test(k));
+    const en = Object.entries(catalogs.en).filter(([k]) => /^membership\.(cta|strip|moreJobs|countedOver|peek|roadmap|rm)/.test(k));
     const text = en.map(([, v]) => (typeof v === "string" ? v : `${v.one} ${v.other}`)).join("\n");
     expect(text).not.toMatch(/\b(save|free|rewards?|bonus|limited|hurry|miss out|streak|points?|lose|losing|only \d+ days)\b/i);
   });
 });
 
-describe("Journey and Milestones", () => {
-  it("labels every planned commission as planned, and applies none", async () => {
-    await renderWithTheme(<Journey side={side()} />);
-    expect(screen.getAllByText("Planned, not active yet")).toHaveLength(5);
-    expect(screen.getByText("Planned commission 4%")).toBeTruthy();
-    expect(screen.getByText("Your level")).toBeTruthy();
+describe("Roadmap and milestones", () => {
+  it("shows five levels with your place, reached, next and locked ones", async () => {
+    await renderWithTheme(<Roadmap side={side()} />);
+    expect(screen.getAllByRole("button")).toHaveLength(5);
+    expect(screen.getByText("You are here")).toBeTruthy();
+    expect(screen.getByText("Reached")).toBeTruthy();
     expect(screen.getByText("Next level")).toBeTruthy();
     expect(screen.getAllByText("Not reached yet")).toHaveLength(2);
-    expect(screen.getByText("HandySG does not take any payment or commission today.", { exact: false })).toBeTruthy();
+    expect(screen.getByText("5 completed jobs")).toBeTruthy();
+    expect(screen.getByLabelText("Membership levels. Scroll sideways to see them all.")).toBeTruthy();
   });
 
-  it("shows no planned chip when the server sent no commission", async () => {
-    await renderWithTheme(<Journey side={side({ ladder: undefined })} />);
-    expect(screen.queryByText("Planned, not active yet")).toBeNull();
+  it("announces each card's state in words and the jobs it needs", async () => {
+    await renderWithTheme(<Roadmap side={side()} />);
+    expect(screen.getByRole("button", { name: "Silver, level 2 of 5. Current level. 1 completed job. Shows what this level brings." })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Gold, level 3 of 5\. Locked\. 5 completed jobs/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Bronze, level 1 of 5\. Reached\./ })).toBeTruthy();
+  });
+
+  it("chases the next level with the gap and a hedged, calm line", async () => {
+    await renderWithTheme(<Roadmap side={side()} />);
+    expect(screen.getByText("+2 jobs")).toBeTruthy();
+    expect(screen.getByText("2 more completed jobs to reach Gold")).toBeTruthy();
+    expect(screen.getByText("Jobs confirmed as completed in the last 12 months can count.")).toBeTruthy();
+  });
+
+  it("shows the next level's detail first and switches on a tap, with a planned chip on planned lines", async () => {
+    await renderWithTheme(<Roadmap side={side()} />);
+    expect(screen.getByText("Gold: what this level brings")).toBeTruthy();
+    expect(screen.getAllByText("Planned, not active yet")).toHaveLength(1);
+    await fireEvent.press(screen.getByRole("button", { name: /^Platinum,/ }));
+    expect(screen.getByText("Platinum: what this level brings")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Platinum,/ }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getAllByText("HandySG does not take any payment or commission today.")).toHaveLength(1);
+  });
+
+  it("tells a customer only the honest line: coupons are planned and undecided, no numbers", async () => {
+    await renderWithTheme(<Roadmap side={side({ role: "CUSTOMER", ladder: undefined })} />);
+    expect(screen.getByText("Member coupons and discounts are planned. Details are not decided yet.")).toBeTruthy();
+    expect(screen.getAllByText("Planned, not active yet")).toHaveLength(1);
+    expect(screen.queryByText(/%|S\$/)).toBeNull();
+  });
+
+  it("has every node lit and a proud line at the top level", async () => {
+    await renderWithTheme(<Roadmap side={side({ tier: "BLACK_PLUS", next: null })} />);
+    expect(screen.getByText("You reached the top level")).toBeTruthy();
+    expect(screen.getAllByText("Reached")).toHaveLength(4);
+    expect(screen.queryByText("Not reached yet")).toBeNull();
+    expect(screen.queryByText("Next level")).toBeNull();
+    expect(screen.queryByTestId("gap")).toBeNull();
+  });
+
+  it("draws the same, without animation, with reduced motion", async () => {
+    reduceMotion(true);
+    await renderWithTheme(<Roadmap side={side()} />);
+    expect(screen.getAllByRole("button")).toHaveLength(5);
+  });
+
+  it("builds each level's lines from one config, ignoring keys it does not know and an absent list", () => {
+    const known = { priority_help: () => "Priority help" };
+    const withKeys = side({ ladder: side().ladder!.map((l) => (l.tier === "GOLD" ? { ...l, benefits: ["priority_help", "mystery"] } : l)) });
+    expect(benefitsFor(withKeys, "GOLD", known, {}).map((b) => b.text)).toEqual(["Shown as your level in the app", "Planned commission 3%", "Priority help"]);
+    expect(benefitsFor(withKeys, "GOLD", known, {}).at(-1)?.planned).toBe(true);
+    expect(benefitsFor(side(), "GOLD", known, {}).map((b) => b.id)).toEqual(["recognition", "commission"]);
+    expect(benefitsFor(side(), "GOLD", known, { HANDYMAN: { GOLD: ["priority_help"] } }).map((b) => b.id)).toContain("priority_help");
+    expect(benefitsFor(side({ ladder: undefined, plannedBenefits: { active: false, status: "PLANNED" } }), "GOLD").map((b) => b.id)).toEqual(["recognition"]);
   });
 
   it("lights the milestones the data supports and says how to earn the rest", async () => {
@@ -176,7 +229,7 @@ describe("Journey and Milestones", () => {
     await renderWithTheme(
       <>
         <MembershipHero side={side()} />
-        <Journey side={side()} />
+        <Roadmap side={side()} />
         <Milestones side={side()} />
       </>,
     );

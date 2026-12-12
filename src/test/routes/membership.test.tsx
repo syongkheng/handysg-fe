@@ -133,15 +133,16 @@ describe("Membership page", () => {
     expect(screen.getByText("3 more completed jobs to Platinum")).toBeOnTheScreen();
     expect(screen.getAllByRole("progressbar")).toHaveLength(2);
     expect(screen.getByRole("progressbar", { name: "Progress to Gold" })).toHaveProp("accessibilityValue", { min: 0, max: 100, now: 60, text: "3 of 5 completed jobs to Gold, counted over the last 12 months" });
-    expect(screen.getAllByText("Your journey")).toHaveLength(2);
+    expect(screen.getAllByText("Roadmap")).toHaveLength(2);
     expect(screen.getAllByText("Milestones")).toHaveLength(2);
-    expect(screen.getAllByText("Your level").length).toBe(2);
+    expect(screen.getAllByText("You are here")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Back to Profile" })).toBeOnTheScreen();
     // Planned, never active, never taken.
-    expect(screen.getAllByText("Planned, not active yet")).toHaveLength(2);
-    expect(screen.getByText("At your level the planned commission would be 3%. This is not applied to any job.")).toBeOnTheScreen();
+    // The customer's next level lists the undecided coupons as planned; the handyman's lists nothing planned without a ladder.
+    expect(screen.getAllByText("Planned, not active yet")).toHaveLength(1);
+    expect(screen.getByText("Member coupons and discounts are planned. Details are not decided yet.")).toBeOnTheScreen();
+    expect(screen.queryByText(/Discounts and coupons/)).toBeNull();
     expect(screen.getAllByText("HandySG does not take any payment or commission today.")).toHaveLength(2);
-    expect(screen.getByText("Discounts and coupons")).toBeOnTheScreen();
   });
 
   it("shows each tier's job need and, for handymen, its planned commission with the planned note", async () => {
@@ -155,7 +156,7 @@ describe("Membership page", () => {
     expect(screen.getByText("10 completed jobs")).toBeOnTheScreen();
     expect(screen.getByText("Planned commission 5%")).toBeOnTheScreen();
     expect(screen.getByText("Planned commission 1%")).toBeOnTheScreen();
-    expect(screen.getByText("Planned, not active yet. HandySG does not take any payment or commission today.")).toBeOnTheScreen();
+    expect(screen.getByText("HandySG does not take any payment or commission today.")).toBeOnTheScreen();
   });
 
   it("shows the commission only when the API sends it", async () => {
