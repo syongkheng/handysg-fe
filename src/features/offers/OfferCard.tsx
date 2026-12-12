@@ -60,6 +60,14 @@ export function OfferCard({
             </AppText>
           </View>
         ) : null}
+        {offer.workedInYourDistrict === true ? (
+          <View accessible accessibilityLabel={t("offers.workedInDistrict")} style={{ flexDirection: "row", alignItems: "center", gap: space[1] }}>
+            <Icon name="pin" size={size.iconSm} color={color.textMuted} />
+            <AppText variant="xs" tone="textMuted" style={{ flex: 1 }}>
+              {t("offers.workedInDistrict")}
+            </AppText>
+          </View>
+        ) : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: space[1] }}>
           {rated ? <Icon name="star" filled size={size.iconXs} color={color.primary} /> : null}
           <AppText variant="xs" tone="textMuted" style={{ flexShrink: 1 }}>

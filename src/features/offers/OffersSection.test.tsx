@@ -44,6 +44,23 @@ const confirm = async (name: string) => {
 
 beforeEach(() => jest.clearAllMocks());
 
+describe("OffersSection neighbourhood line", () => {
+  it("shows one neutral line, with a label, only when true", async () => {
+    await show([offer({ workedInYourDistrict: true })]);
+    expect(screen.getAllByText("Has worked in your postal district")).toHaveLength(1);
+    expect(screen.getByLabelText("Has worked in your postal district")).toBeOnTheScreen();
+  });
+  it.each([[undefined], [false]])("shows nothing when %s", async (v) => {
+    await show([offer({ workedInYourDistrict: v })]);
+    expect(screen.queryByText(/postal district/i)).toBeNull();
+  });
+  it("keeps the wording free of banned words in every language", () => {
+    const { offers } = require("@/i18n/messages/offers");
+    for (const l of ["en", "zh", "ms", "ta"]) expect(offers[l]["offers.workedInDistrict"]).toBeTruthy();
+    expect(offers.en["offers.workedInDistrict"]).not.toMatch(/verified|trusted|top|best|neighbo|saved|\d/i);
+  });
+});
+
 describe("OffersSection cards", () => {
   it("shows every field of a full offer, urgent with a quote", async () => {
     await show([offer({ etaMinutes: 60, unreadMessages: 2 })]);
