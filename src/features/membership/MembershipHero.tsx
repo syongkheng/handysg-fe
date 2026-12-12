@@ -4,6 +4,7 @@ import { AppText, Icon } from "@/components";
 import { formatDate } from "@/features/jobs/jobFormat";
 import { useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
+import { MemberCard } from "./MemberCard";
 import { levelText, progressPercent, progressText, roleLabel, thresholdOf, tierName, totalJobs, windowPhrase } from "./membershipText";
 import { Pips } from "./Pips";
 import { ProgressRing } from "./ProgressRing";
@@ -92,6 +93,7 @@ export function MembershipHero({ side }: { side: MembershipSide }) {
             </AppText>
           </View>
         )}
+        <MemberCard side={side} />
         <AppText variant="sm" tone="heroTextMuted" style={{ textAlign: "center" }}>
           {t("membership.since", { date: formatDate(side.since) })}
         </AppText>

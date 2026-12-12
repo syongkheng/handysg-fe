@@ -9,7 +9,7 @@ import { benefitsFor } from "./membershipBenefits";
 import { forgetCelebrations, levelUpFor, LevelUpCard, useLevelUp } from "./LevelUp";
 import { MembershipHero } from "./MembershipHero";
 import { Milestones } from "./Milestones";
-import { milestonesOf, progressPercent } from "./membershipText";
+import { memberSinceText, milestonesOf, progressPercent } from "./membershipText";
 import { TierEmblem, metalOf } from "./TierEmblem";
 import { frameOf, surfaceOf, TierBackdrop } from "./TierBackdrop";
 import { MembershipCta } from "./MembershipCta";
@@ -140,9 +140,9 @@ describe("calls to action", () => {
     expect(screen.getByRole("button", { name: "See open jobs" })).toBeTruthy();
   });
   it("never says save, free, reward, or pressure, in any new string", () => {
-    const en = Object.entries(catalogs.en).filter(([k]) => /^membership\.(cta|strip|moreJobs|countedOver|peek|roadmap|rm|benefit|active|plannedShort)/.test(k));
+    const en = Object.entries(catalogs.en).filter(([k]) => /^membership\.(cta|strip|moreJobs|countedOver|peek|roadmap|rm|benefit|active|plannedShort|card|recap)/.test(k));
     const text = en.map(([, v]) => (typeof v === "string" ? v : `${v.one} ${v.other}`)).join("\n");
-    expect(text).not.toMatch(/\b(save|free|rewards?|bonus|limited|hurry|miss out|streak|points?|lose|losing|only \d+ days)\b/i);
+    expect(text).not.toMatch(/\b(save|free|rewards?|bonus|limited|hurry|miss out|streak|points?|lose|losing|only \d+ days|exclusive|vip|guaranteed|top \d+ ?%)\b/i);
   });
 });
 
@@ -267,6 +267,23 @@ describe("Roadmap and milestones", () => {
       } finally {
         (Platform as { OS: string }).OS = os;
       }
+    });
+
+    it("lists the Black+ perks cumulatively, in modest words", () => {
+      const all = perks({ tier: "BLACK_PLUS", ladder: TIERS.map((tier, i) => ({ tier, minJobs: [0, 1, 5, 10, 15][i], plannedCommissionPercent: null, benefits: i === 4 ? ["PRIORITY_MATCHING", "PRIORITY_SUPPORT", "TIER_PROTECTION", "MEMBER_CARD", "YEAR_RECAP"] : [] })) });
+      const texts = benefitsFor(all, "BLACK_PLUS").map((x) => x.text);
+      expect(texts).toContain("Level protection: you keep Black+ for longer than other levels after your count falls below it.");
+      expect(texts).toContain("Member card: your member-since date and member code.");
+      expect(texts).toContain("Year recap: a private summary of your last 12 months on HandySG.");
+      expect(benefitsFor(all, "PLATINUM").map((x) => x.text).join()).not.toContain("Year recap");
+    });
+
+    it("formats the member-since date from the text, with no time-zone shift", () => {
+      expect(memberSinceText("2027-12-03")).toBe("Dec 2027");
+      expect(memberSinceText("2027-01-01T00:00:00+08:00")).toBe("Jan 2027");
+      expect(memberSinceText("2026-12-31T23:59:59+08:00")).toBe("Dec 2026");
+      expect(memberSinceText("nonsense")).toBeUndefined();
+      expect(memberSinceText("2027-13-01")).toBeUndefined();
     });
 
     it("leaves a handyman's levels alone", () => {

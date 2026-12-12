@@ -25,6 +25,9 @@ export interface Benefit {
 export const KNOWN_BENEFITS: Record<string, () => string> = {
   PRIORITY_MATCHING: () => t("membership.benefit.priorityMatching"),
   PRIORITY_SUPPORT: () => t("membership.benefit.prioritySupport"),
+  TIER_PROTECTION: () => t("membership.benefit.tierProtection"),
+  MEMBER_CARD: () => t("membership.benefit.memberCard"),
+  YEAR_RECAP: () => t("membership.benefit.yearRecap"),
 };
 export const LEVEL_BENEFITS: Partial<Record<MemberRole, Partial<Record<Tier, string[]>>>> = {};
 

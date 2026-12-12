@@ -1,0 +1,46 @@
+import { Platform, View } from "react-native";
+import type { MembershipSide } from "@/api/membership";
+import { AppText } from "@/components";
+import { useT } from "@/i18n";
+import { radius, space, useTheme } from "@/theme";
+import { memberSinceText, spelled } from "./membershipText";
+import { Sheen } from "./Sheen";
+import { metalOf } from "./TierEmblem";
+
+/**
+ * The Black+ member card inside the hero: "At Black+ since Dec 2027" (the date this level was reached) and the private member code, in a foil-edged strip with one
+ * soft sheen when it opens (none with reduced motion). Customers only. Only for Black+ and only when the server sent both; every other level,
+ * or an older server, gets nothing here (the hero already says "At this level since"). The code is the person's own: never shown to anyone else.
+ */
+export function MemberCard({ side }: { side: MembershipSide }) {
+  const { t } = useT();
+  const { color } = useTheme();
+  if (side.role !== "CUSTOMER") return null;
+  const date = side.memberSince ? memberSinceText(side.memberSince) : undefined;
+  if (!date) return null;
+  if (side.tier !== "BLACK_PLUS" || !side.memberCode) return null;
+  const since = t("membership.card.since", { date });
+  const foil = metalOf(color, "BLACK_PLUS");
+  return (
+    <View
+      testID="member-card"
+      accessible
+      accessibilityLabel={t("membership.card.a11y", { since, code: spelled(side.memberCode) })}
+      style={{ alignSelf: "stretch", overflow: "hidden", borderRadius: radius.md, borderWidth: 1, borderColor: foil, backgroundColor: color.tierBlackPlusSurface, padding: space[4], gap: space[2], alignItems: "center" }}
+    >
+      <Sheen color={color.tierBlackPlus} />
+      <AppText variant="sm" weight={600} tone="heroText">
+        {since}
+      </AppText>
+      <AppText variant="xs" tone="heroTextMuted">
+        {t("membership.card.code")}
+      </AppText>
+      <AppText variant="xl" weight={700} tone="heroText" style={{ fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }), letterSpacing: 2 }}>
+        {side.memberCode}
+      </AppText>
+      <AppText variant="xs" tone="heroTextMuted">
+        {t("membership.card.private")}
+      </AppText>
+    </View>
+  );
+}

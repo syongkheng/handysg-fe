@@ -13,6 +13,17 @@ export const levelText = (tier: Tier): string => t("membership.level", { level: 
 
 export const roleLabel = (role: MemberRole): string => t(`membership.role.${role}`);
 
+/** "Dec 2027" (month and year only) in the user's language from a Singapore date string ("2027-12-03" or an ISO time); read from the text, never through a Date, so no time zone can move it. */
+export function memberSinceText(iso: string): string | undefined {
+  const m = /^(\d{4})-(\d{2})/.exec(iso);
+  const n = m ? Number(m[2]) : 0;
+  if (!m || n < 1 || n > 12) return undefined;
+  return t("membership.card.monthYear", { month: t(`job.date.month.${n}` as "job.date.month.1"), year: m[1] });
+}
+
+/** A code read letter by letter: "H, S, G, dash, …" would be noisy, so the characters are just spaced apart. */
+export const spelled = (code: string): string => code.split("").join(" ");
+
 /** "the last 12 months": from the window the server counts over, so the words follow its setting. */
 export function windowPhrase(windowDays: number): string {
   return windowDays >= 60 ? tn("membership.window.months", Math.round(windowDays / 30.4)) : tn("membership.window.days", windowDays);

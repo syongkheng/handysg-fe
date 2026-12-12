@@ -49,7 +49,7 @@ jest.mock("@/api/favourites", () => ({
 // Membership is off (404) unless a test says otherwise: no Membership card, and no membership call reaches the network.
 jest.mock("@/api/membership", () => ({
   ...jest.requireActual("@/api/membership"),
-  membershipApi: { get: jest.fn(() => Promise.resolve(null)), notices: jest.fn(() => Promise.resolve(null)), markRead: jest.fn(() => Promise.resolve({ unread: 0 })) },
+  membershipApi: { get: jest.fn(() => Promise.resolve(null)), notices: jest.fn(() => Promise.resolve(null)), recap: jest.fn(() => Promise.resolve(null)), markRead: jest.fn(() => Promise.resolve({ unread: 0 })) },
 }));
 
 // Home's bell asks for notifications on every signed-in render: none, unless a test says otherwise.
