@@ -7,14 +7,14 @@ import { Notice } from "@/features/auth/Notice";
 import { sgDate } from "@/features/jobs/jobFormat";
 import { money, useT } from "@/i18n";
 import { space } from "@/theme";
-import { amountInput, methodLabel, parseAmount, statementErrorMessage, validateEntry, type EntryErrors } from "./statementText";
+import { amountInput, isStale, methodLabel, parseAmount, statementErrorMessage, validateEntry, type EntryErrors } from "./statementText";
 
 /**
  * "Record your payment" (or "Correct your payment record"): what this person says was paid or received. The amount starts
  * as the approved total; a different amount is allowed and says so. Nothing here says HandySG checked anything. The server
  * decides who may still change it (`canEdit`); the form is only drawn then.
  */
-export function PaymentForm({ statement, side, onSaved }: { statement: Statement; side: StatementSide; onSaved: (s: Statement) => void }) {
+export function PaymentForm({ statement, side, onSaved, onStale }: { statement: Statement; side: StatementSide; onSaved: (s: Statement) => void; onStale: () => void }) {
   const { t } = useT();
   const { getAccessToken } = useSessionActions();
   const mine = statement.myEntry;
@@ -50,6 +50,7 @@ export function PaymentForm({ statement, side, onSaved }: { statement: Statement
       setSaved(true);
     } catch (e) {
       setFailure(statementErrorMessage(e));
+      if (isStale(e)) onStale();
     } finally {
       busyRef.current = false;
       setBusy(false);

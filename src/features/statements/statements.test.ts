@@ -19,7 +19,13 @@ describe("amounts and dates", () => {
     expect(parseAmount("45")).toBe(4500);
     expect(parseAmount("45.5")).toBe(4550);
     expect(parseAmount(" 150.50 ")).toBe(15050);
-    for (const bad of ["", "0", "0.00", "-3", "4,5", "45.123", "abc", "1e3", "$45"]) expect(parseAmount(bad)).toBeNull();
+    for (const bad of ["", "0", "0.00", "-3", "45.123", "abc", "1e3", "$45", ".", "1,200", "1.200", "1,2,3", "12345678"]) expect(parseAmount(bad)).toBeNull();
+    expect(parseAmount("4,5")).toBe(450);
+    expect(parseAmount("45.")).toBe(4500);
+    expect(parseAmount(".5")).toBe(50);
+    expect(parseAmount("1,200.00")).toBe(120000);
+    expect(parseAmount("1.200,50")).toBe(120050);
+    expect(parseAmount("1,200,000")).toBe(120000000);
     expect(amountInput(15050)).toBe("150.50");
     expect(amountInput(5)).toBe("0.05");
   });
@@ -44,13 +50,13 @@ describe("amounts and dates", () => {
 
 describe("state wording", () => {
   it("is neutral and role-aware", () => {
-    expect(stateText("NONE", "CUSTOMER")).toBe("No payment recorded");
-    expect(stateText("CUSTOMER_ONLY", "CUSTOMER")).toBe("You said you paid. Waiting for the handyman to record it");
-    expect(stateText("CUSTOMER_ONLY", "HANDYMAN")).toBe("The customer has recorded a payment");
-    expect(stateText("HANDYMAN_ONLY", "HANDYMAN")).toBe("You said you were paid. Waiting for the customer to record it");
-    expect(stateText("HANDYMAN_ONLY", "CUSTOMER")).toBe("The handyman has recorded a payment");
-    expect(stateText("BOTH_AGREE", "CUSTOMER")).toBe("You both recorded the same amount");
-    expect(stateText("DIFFERENT", "HANDYMAN")).toBe("The amounts you each recorded are different");
+    expect(stateText("NONE", "CUSTOMER")).toBe("Not recorded");
+    expect(stateText("CUSTOMER_ONLY", "CUSTOMER")).toBe("You say you paid. The handyman has not recorded it yet");
+    expect(stateText("CUSTOMER_ONLY", "HANDYMAN")).toBe("The customer says they paid. You have not recorded it yet");
+    expect(stateText("HANDYMAN_ONLY", "HANDYMAN")).toBe("You say you received it. The customer has not recorded paying yet");
+    expect(stateText("HANDYMAN_ONLY", "CUSTOMER")).toBe("The handyman says they received a payment. You have not recorded yours yet");
+    expect(stateText("BOTH_AGREE", "CUSTOMER")).toBe("Both say paid");
+    expect(stateText("DIFFERENT", "HANDYMAN")).toBe("Amounts differ");
   });
 
   it("never claims anything was checked, in any language", () => {
@@ -74,6 +80,7 @@ describe("error words", () => {
   it("maps the server's answers", () => {
     expect(statementErrorMessage(new ApiError(409, "statement_closed", "x"))).toBe("This statement is closed. Payment records can no longer be changed.");
     expect(statementErrorMessage(new ApiError(409, "too_many_corrections", "x"))).toBe("This payment record has been changed as many times as it can be.");
+    expect(statementErrorMessage(new ApiError(403, "handyman_not_approved", "x"))).toBe("This statement can’t be used while your handyman account is not active.");
     expect(statementErrorMessage(new ApiError(404, "not_found", "x"))).toBe("This statement isn’t available.");
     expect(statementErrorMessage(new ApiError(400, "invalid_request", "x", "paidOn", "range"))).toBe("That date isn’t allowed. Please check it.");
     expect(statementErrorMessage(new ApiError(400, "invalid_request", "x", "amountCents", "range"))).toBe("That amount isn’t allowed. Please check it.");
@@ -102,7 +109,7 @@ describe("the share text", () => {
 
   it("has no handyman line on the handyman's side, no entry when none, and never a state or the other side's words", () => {
     const text = shareText(statement({ counterpart: null, paymentState: "CUSTOMER_ONLY" }), "HANDYMAN");
-    expect(text).not.toMatch(/Handyman:|My payment record|recorded|said/);
+    expect(text).not.toMatch(/Handyman:|My payment record|recorded|said|says/);
     expect(text).toContain("not a tax invoice");
     // Even if a server sent an unexpected field, the text is built from named fields only.
     const sneaky = { ...statement(), address: "1 Marina Boulevard", description: "leak", otherEntry: { amountCents: 999 } } as Statement;

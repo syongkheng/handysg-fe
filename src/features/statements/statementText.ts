@@ -36,11 +36,25 @@ export const licenceText = (type: string): string | null => (type && type !== "N
 /** 4500 → "45.00" for the amount field. */
 export const amountInput = (cents: number): string => `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
 
-/** "45", "45.5" or "45.50" → 4500 / 4550; anything else (blank, "0", "-3", "4,5", more than two decimals) → null. */
+/**
+ * Dollars typed by a person into cents: "45", "45.", ".5", "45.5", "4,5" (comma as the decimal mark), "1,200.00" and
+ * "1.200,50" (grouping then decimals). Anything that could be read two ways ("1,200", "1.200") is refused rather than
+ * guessed, as are blanks, zero, negatives and more than two decimals. Returns null for those.
+ */
 export function parseAmount(input: string): number | null {
-  const m = /^(\d{1,7})(?:\.(\d{1,2}))?$/.exec(input.trim());
-  if (!m) return null;
-  const cents = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0") || 0);
+  const v = input.trim().replace(/\s/g, "");
+  let whole: string;
+  let frac = "";
+  let m: RegExpExecArray | null;
+  if ((m = /^(\d{1,7})[.,]?$/.exec(v))) whole = m[1];
+  else if ((m = /^(\d{0,7})[.,](\d{1,2})$/.exec(v))) [, whole, frac] = m;
+  else if ((m = /^(\d{1,3}(?:,\d{3})+)\.(\d{1,2})$/.exec(v)) || (m = /^(\d{1,3}(?:\.\d{3})+),(\d{1,2})$/.exec(v))) {
+    whole = m[1].replace(/[.,]/g, "");
+    frac = m[2];
+  } else if ((m = /^(\d{1,3}(?:,\d{3}){2,}|\d{1,3}(?:\.\d{3}){2,})$/.exec(v))) whole = m[1].replace(/[.,]/g, "");
+  else return null;
+  if (whole.length > 7) return null;
+  const cents = Number(whole || 0) * 100 + Number(frac.padEnd(2, "0") || 0);
   return cents >= 1 ? cents : null;
 }
 
@@ -85,11 +99,15 @@ export function validateEntry(
 }
 
 /** What went wrong saving, in plain words. */
+/** A save refused because the statement changed under us (closed, or no corrections left): the page reloads it. */
+export const isStale = (e: unknown): boolean => e instanceof ApiError && e.httpStatus === 409 && (e.code === "statement_closed" || e.code === "too_many_corrections");
+
 export function statementErrorMessage(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.httpStatus === 409 && e.code === "statement_closed") return t("statements.err.closed");
     if (e.httpStatus === 409 && e.code === "too_many_corrections") return t("statements.err.tooMany");
     if (e.httpStatus === 404) return t("statements.unavailable");
+    if (e.httpStatus === 403 && e.code === "handyman_not_approved") return t("statements.err.notApproved");
     if (e.httpStatus === 400 && e.fieldName === "amountCents") return t("statements.err.amountRange");
     if (e.httpStatus === 400 && e.fieldName === "paidOn") return t("statements.err.dateRange");
   }

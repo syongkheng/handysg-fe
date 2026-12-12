@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { statementsApi, type Statement, type StatementSide } from "@/api/statements";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { authErrorMessage } from "@/features/auth/authErrors";
+import { statementErrorMessage } from "./statementText";
 import { ApiError } from "@/api/ApiError";
 
 export type StatementState = { status: "loading" } | { status: "done"; statement: Statement } | { status: "missing" } | { status: "error"; message: string };
@@ -20,7 +20,7 @@ export function useStatement(side: StatementSide, jobId: string): { state: State
       .catch((e) => {
         if (controller.signal.aborted) return;
         if (e instanceof ApiError && e.httpStatus === 404) return setState({ status: "missing" });
-        setState((prev) => (prev.status === "done" ? prev : { status: "error", message: authErrorMessage(e) }));
+        setState((prev) => (prev.status === "done" ? prev : { status: "error", message: statementErrorMessage(e) }));
       });
     return () => controller.abort();
   }, [side, jobId, getAccessToken, tick]);

@@ -80,7 +80,7 @@ describe("the entry points", () => {
     await renderRouter(appRoutes, { initialUrl: "/job/Jb12abCD" });
     await fireEvent.press(await screen.findByRole("button", { name: "Job statement" }));
     expect(screen).toHavePathname("/statements/Jb12abCD");
-    expect(await screen.findByText("No payment recorded")).toBeOnTheScreen();
+    expect(await screen.findByText("Not recorded")).toBeOnTheScreen();
   });
 
   it("an open job has no statement link", async () => {
@@ -89,7 +89,8 @@ describe("the entry points", () => {
     jobsApi.get.mockResolvedValue(customerJob({ status: "OPEN" }));
     await renderRouter(appRoutes, { initialUrl: "/job/Jb12abCD" });
     await screen.findByRole("header", { name: /job$/ });
-    await waitFor(() => expect(api.list).toHaveBeenCalled());
+    await act(async () => {});
+    expect(api.list).not.toHaveBeenCalledWith("CUSTOMER", expect.anything(), null, expect.anything());
     expect(screen.queryByRole("button", { name: "Job statement" })).toBeNull();
   });
 
@@ -110,7 +111,7 @@ describe("the list", () => {
     api.list.mockResolvedValueOnce({ items: [stmt({ jobId: "Jb99zzYY", trade: "ELECTRICIAN", completedDate: "2026-01-10", paymentState: "NONE" })], next: null });
     await signInHandyman();
     await renderRouter(appRoutes, { initialUrl: "/statements" });
-    expect(await screen.findByText("You both recorded the same amount")).toBeOnTheScreen();
+    expect(await screen.findByText("Both say paid")).toBeOnTheScreen();
     expect(screen.getByText("S$150.50")).toBeOnTheScreen();
     expect(screen.getByText("15 Jan 2026")).toBeOnTheScreen();
     await press("Show more statements");
@@ -139,7 +140,7 @@ describe("the statement page", () => {
     await open();
     expect(screen.getAllByRole("header", { name: "Job statement" }).length).toBeGreaterThan(0);
     expect(screen.getByText("This is a record of the job, not a tax invoice. HandySG is not the seller and does not take or check payments. Payment entries are made by the customer and the handyman.")).toBeOnTheScreen();
-    for (const text of ["S$40.00", "S$80.00", "S$30.50", "S$150.50", "sam_the_plumber · PUB licence", "No payment recorded"]) expect(screen.getByText(text)).toBeOnTheScreen();
+    for (const text of ["S$40.00", "S$80.00", "S$30.50", "S$150.50", "sam_the_plumber · PUB licence", "Not recorded"]) expect(screen.getByText(text)).toBeOnTheScreen();
     expect(screen.getByText("You can change this until 14 Feb 2026.")).toBeOnTheScreen();
   });
 
@@ -151,11 +152,11 @@ describe("the statement page", () => {
   });
 
   it.each([
-    ["CUSTOMER_ONLY", "", "You said you paid. Waiting for the handyman to record it"],
-    ["CUSTOMER_ONLY", "?role=handyman", "The customer has recorded a payment"],
-    ["HANDYMAN_ONLY", "", "The handyman has recorded a payment"],
-    ["HANDYMAN_ONLY", "?role=handyman", "You said you were paid. Waiting for the customer to record it"],
-    ["BOTH_AGREE", "", "You both recorded the same amount"],
+    ["CUSTOMER_ONLY", "", "You say you paid. The handyman has not recorded it yet"],
+    ["CUSTOMER_ONLY", "?role=handyman", "The customer says they paid. You have not recorded it yet"],
+    ["HANDYMAN_ONLY", "", "The handyman says they received a payment. You have not recorded yours yet"],
+    ["HANDYMAN_ONLY", "?role=handyman", "You say you received it. The customer has not recorded paying yet"],
+    ["BOTH_AGREE", "", "Both say paid"],
   ] as const)("says %s%s neutrally", async (paymentState, role, words) => {
     await open({ paymentState }, role);
     expect(screen.getByText(words)).toBeOnTheScreen();
@@ -163,7 +164,8 @@ describe("the statement page", () => {
 
   it("DIFFERENT while the job is DONE links to the chat; once completed it does not", async () => {
     await open({ paymentState: "DIFFERENT", status: "DONE", completedDate: null, closesOn: null });
-    expect(screen.getByText("The amounts you each recorded are different")).toBeOnTheScreen();
+    expect(screen.getByText("Amounts differ")).toBeOnTheScreen();
+    expect(screen.getByText("The amounts you each entered are not the same.")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Check with the other person in chat" }));
     expect(screen).toHavePathname("/job/Jb12abCD/messages");
   });
@@ -188,7 +190,7 @@ describe("the statement page", () => {
     await waitFor(() => expect(api.put).toHaveBeenCalledWith("CUSTOMER", "Jb12abCD", { amountCents: 14000, method: "PAYNOW", paidOn: "2026-01-15" }, "access-1"));
     expect(await screen.findByText("Your payment record is saved.")).toBeOnTheScreen();
     expect(screen.getByText("S$140.00 · PayNow · 15 Jan 2026")).toBeOnTheScreen();
-    expect(screen.getByText("You said you paid. Waiting for the handyman to record it")).toBeOnTheScreen();
+    expect(screen.getByText("You say you paid. The handyman has not recorded it yet")).toBeOnTheScreen();
   });
 
   it("refuses a bad amount or date before sending, with announced errors", async () => {
@@ -210,7 +212,7 @@ describe("the statement page", () => {
     api.put.mockResolvedValue(stmt({ myEntry: { ...ENTRY, amountCents: 10000 }, paymentState: "DIFFERENT" }));
     await press("Save correction");
     await waitFor(() => expect(api.put).toHaveBeenCalledWith("CUSTOMER", "Jb12abCD", { ...ENTRY, amountCents: 10000 }, "access-1"));
-    expect(await screen.findByText("The amounts you each recorded are different")).toBeOnTheScreen();
+    expect(await screen.findByText("Amounts differ")).toBeOnTheScreen();
   });
 
   it("after closing it is read only and says when changes stopped", async () => {
@@ -236,6 +238,25 @@ describe("the statement page", () => {
     await press("Save payment record");
     expect(await screen.findByText(words)).toBeOnTheScreen();
     expect(screen.getByText("Couldn’t save your payment record")).toBeOnTheScreen();
+  });
+
+  it("a refused save because it closed reloads the statement, which then reads only", async () => {
+    await open();
+    await fireEvent.press(screen.getByRole("radio", { name: "Cash" }));
+    api.put.mockRejectedValue(new ApiError(409, "statement_closed", "x"));
+    api.get.mockResolvedValue(stmt({ canEdit: false }));
+    await press("Save payment record");
+    expect(await screen.findByText("This statement is closed. No payment was recorded.")).toBeOnTheScreen();
+    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("button", { name: "Save payment record" })).toBeNull();
+  });
+
+  it("a suspended handyman gets a specific message", async () => {
+    await open({ counterpart: null }, "?role=handyman");
+    await fireEvent.press(screen.getByRole("radio", { name: "Cash" }));
+    api.put.mockRejectedValue(new ApiError(403, "handyman_not_approved", "x"));
+    await press("Save payment record");
+    expect(await screen.findByText("This statement can’t be used while your handyman account is not active.")).toBeOnTheScreen();
   });
 
   it("a 404 says the statement isn't available, and nothing else", async () => {

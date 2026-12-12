@@ -16,7 +16,7 @@ import { entryLine, licenceText, shareText, stateText, statementDay } from "./st
  * Statements are rendered from the server's fields only (no address, description, full name or licence number) and
  * the page never shows the other side's amount, method or date.
  */
-export function StatementView({ statement, side, onChange }: { statement: Statement; side: StatementSide; onChange: (s: Statement) => void }) {
+export function StatementView({ statement, side, onChange, onStale }: { statement: Statement; side: StatementSide; onChange: (s: Statement) => void; onStale: () => void }) {
   const { t } = useT();
   const router = useRouter();
   const [shareError, setShareError] = useState(false);
@@ -60,6 +60,11 @@ export function StatementView({ statement, side, onChange }: { statement: Statem
           <AppText weight={600} accessibilityLiveRegion="polite" accessibilityLabel={t("statements.stateA11y", { state })}>
             {state}
           </AppText>
+          {statement.paymentState === "DIFFERENT" ? (
+            <AppText variant="sm" tone="textMuted">
+              {t("statements.state.differentNote")}
+            </AppText>
+          ) : null}
           {statement.paymentState === "DIFFERENT" && chatOpen ? (
             <TextLink
               label={t("statements.chatLink")}
@@ -77,7 +82,7 @@ export function StatementView({ statement, side, onChange }: { statement: Statem
           ) : null}
           {statement.canEdit ? (
             <>
-              <PaymentForm statement={statement} side={side} onSaved={onChange} />
+              <PaymentForm statement={statement} side={side} onSaved={onChange} onStale={onStale} />
               {statement.closesOn ? (
                 <AppText variant="sm" tone="textMuted">
                   {t("statements.changeUntil", { date: formatDate(statement.closesOn) })}

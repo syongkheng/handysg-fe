@@ -35,5 +35,5 @@ function Statement({ jobId, side }: { jobId: string; side: StatementSide }) {
       </>
     );
   }
-  return <StatementView statement={state.statement} side={side} onChange={replace} />;
+  return <StatementView statement={state.statement} side={side} onChange={replace} onStale={reload} />;
 }

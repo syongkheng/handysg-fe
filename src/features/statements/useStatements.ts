@@ -2,7 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { statementsApi, type Statement, type StatementSide } from "@/api/statements";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
-import { authErrorMessage } from "@/features/auth/authErrors";
+import { statementErrorMessage } from "./statementText";
 
 /** `items` is null when the server has statements off (or is older). */
 export type StatementsState = { status: "loading" } | { status: "done"; items: Statement[] | null; next: string | null } | { status: "error"; message: string };
@@ -63,9 +63,9 @@ export function useStatements(side: StatementSide, options: { quiet?: boolean } 
         if (controller.signal.aborted) return;
         set((prev) => {
           if (prev.status === "done") return prev;
-          return quiet ? { status: "done", items: null, next: null } : { status: "error", message: authErrorMessage(e) };
+          return quiet ? { status: "done", items: null, next: null } : { status: "error", message: statementErrorMessage(e) };
         });
-        if (!quiet) setRefreshError(authErrorMessage(e));
+        if (!quiet) setRefreshError(statementErrorMessage(e));
       });
     return () => controller.abort();
   }, [userId, side, getAccessToken, quiet, set]);
@@ -90,7 +90,7 @@ export function useStatements(side: StatementSide, options: { quiet?: boolean } 
         const seen = new Set(items.map((i) => i.jobId));
         set({ status: "done", items: [...items, ...page.items.filter((i) => !seen.has(i.jobId))], next: page.next });
       })
-      .catch((e) => setMoreError(authErrorMessage(e)))
+      .catch((e) => setMoreError(statementErrorMessage(e)))
       .finally(() => {
         moreRef.current = false;
         setLoadingMore(false);
