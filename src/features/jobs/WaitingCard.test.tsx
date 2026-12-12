@@ -77,3 +77,15 @@ describe("openForText", () => {
     expect(openForText("nope", NOW)).toBe("Just posted");
   });
 });
+
+describe("WaitingCard hidden-until note", () => {
+  const note = "Handymen will see your job from Sun 10 Jan. You can still change or cancel it.";
+  it("shows it first when the server sends a future date, and nothing when absent", async () => {
+    await renderWithTheme(<WaitingCard job={{ ...open, visibleToHandymenFrom: "2027-01-10" }} now={NOW} />);
+    expect(texts()[0]).toBe(note);
+  });
+  it("is absent without the field (older server) or when null", async () => {
+    await renderWithTheme(<WaitingCard job={{ ...open, visibleToHandymenFrom: null }} now={NOW} />);
+    expect(screen.queryByText(/Handymen will see your job/)).toBeNull();
+  });
+});

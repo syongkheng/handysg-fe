@@ -138,6 +138,8 @@ export interface JobOptions {
   urgentExpiryHours: number;
   /** A window today can be booked only if it starts at least this many minutes from now. */
   sameDayLeadMinutes: number;
+  /** Days before its day that a scheduled job becomes visible to handymen. Absent from older servers: then the app says nothing about it. */
+  openDaysBefore?: number;
 }
 
 export interface PostJobInput {
@@ -192,6 +194,8 @@ export interface CustomerJob {
   expiresDt: string | null;
   /** While OPEN: when it was posted or last reopened (ISO 8601, Singapore time). Absent from older servers. */
   openSince?: string | null;
+  /** A scheduled job booked far ahead is hidden from handymen until this Singapore date ("YYYY-MM-DD"). Null or absent (older servers): visible already, say nothing. */
+  visibleToHandymenFrom?: string | null;
   /** While OPEN, on one job only: how many handymen can see it. Null below the server's privacy floor, in lists, and from older servers. */
   eligibleHandymen?: number | null;
   /** True when `eligibleHandymen` is capped: "that many or more". */

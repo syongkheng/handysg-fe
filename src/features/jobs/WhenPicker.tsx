@@ -5,6 +5,7 @@ import { holidayNote, publicHoliday } from "@/features/booking/holidays";
 import { OptionCard } from "@/features/account/OptionCard";
 import { useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
+import { CALENDAR_FROM_DAYS, DayCalendar } from "./DayCalendar";
 import { dayChip, dayLabel, sgDate } from "./jobFormat";
 
 export interface WhenValue {
@@ -48,6 +49,11 @@ export function WhenPicker({
   const lastDay = options.dates.at(-1);
   const { urgentExpiryHours: hours, sameDayLeadMinutes: lead } = options;
   const tooSoon = lead ? t("book.tooSoonLead", { lead }) : t("book.tooSoon");
+  // Keep the window if it's open on the new day too. A day the server doesn't offer is never chosen.
+  const pickDay = (date: string) => {
+    const open = options.dates.find((d) => d.date === date)?.timeSlots;
+    if (open) onChange({ urgency: "SCHEDULED", date, timeSlot: value.timeSlot && open.includes(value.timeSlot) ? value.timeSlot : undefined });
+  };
   const dayHoliday = day ? publicHoliday(day.date) : undefined;
 
   return (
@@ -75,35 +81,38 @@ export function WhenPicker({
             <AppText variant="xs" overline tone="textMuted">
               {t("book.day")}
             </AppText>
-            {/* Framed: the row scrolls right to the card's edges (it isn't cut at the card's padding). */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              accessibilityRole="radiogroup"
-              accessibilityLabel={t("book.day")}
-              style={framed ? { marginHorizontal: -space[4] } : undefined}
-              contentContainerStyle={framed ? { paddingHorizontal: space[4] } : undefined}
-            >
-              <View style={{ flexDirection: "row", gap: space[2] }}>
-                {options.dates.map((d) => {
-                  const chip = dayChip(d.date);
-                  const selected = d.date === value.date;
-                  return (
-                    <ChoiceChip
-                      key={d.date}
-                      label={chip.weekday}
-                      sublabel={chip.day}
-                      note={publicHoliday(d.date) ? t("book.holiday") : undefined}
-                      selected={selected}
-                      accessibilityLabel={`${dayLabel(d.date)}${chip.weekday === t("job.date.today") || chip.weekday === t("job.date.tomorrow") ? `, ${chip.day}` : ""}${publicHoliday(d.date) ? `, ${t("book.publicHoliday")}` : ""}`}
-                      // Keep the window if it's open on the new day too.
-                      onPress={() => onChange({ urgency: "SCHEDULED", date: d.date, timeSlot: value.timeSlot && d.timeSlots.includes(value.timeSlot) ? value.timeSlot : undefined })}
-                      minWidth={size.tapTarget * 2}
-                    />
-                  );
-                })}
-              </View>
-            </ScrollView>
+            {/* Many bookable days: a month calendar. Up to a week (older servers): the row of day chips, which scrolls right to the card's edges when framed. */}
+            {options.dates.length >= CALENDAR_FROM_DAYS ? (
+              <DayCalendar label={t("book.day")} days={options.dates.map((d) => d.date)} value={value.date} onSelect={pickDay} />
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                accessibilityRole="radiogroup"
+                accessibilityLabel={t("book.day")}
+                style={framed ? { marginHorizontal: -space[4] } : undefined}
+                contentContainerStyle={framed ? { paddingHorizontal: space[4] } : undefined}
+              >
+                <View style={{ flexDirection: "row", gap: space[2] }}>
+                  {options.dates.map((d) => {
+                    const chip = dayChip(d.date);
+                    const selected = d.date === value.date;
+                    return (
+                      <ChoiceChip
+                        key={d.date}
+                        label={chip.weekday}
+                        sublabel={chip.day}
+                        note={publicHoliday(d.date) ? t("book.holiday") : undefined}
+                        selected={selected}
+                        accessibilityLabel={`${dayLabel(d.date)}${chip.weekday === t("job.date.today") || chip.weekday === t("job.date.tomorrow") ? `, ${chip.day}` : ""}${publicHoliday(d.date) ? `, ${t("book.publicHoliday")}` : ""}`}
+                        onPress={() => pickDay(d.date)}
+                        minWidth={size.tapTarget * 2}
+                      />
+                    );
+                  })}
+                </View>
+              </ScrollView>
+            )}
           </View>
 
           <View style={{ gap: space[2] }}>

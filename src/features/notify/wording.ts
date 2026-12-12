@@ -67,6 +67,8 @@ export function notificationTitle(n: Pick<JobNotification, "type" | "side" | "by
       return t("notify.rateNudge", { trade });
     case "JOB_OPEN":
       return t("notify.jobOpen", { trade });
+    case "JOB_REMINDER":
+      return mine ? t("notify.jobReminder.mine") : t("notify.jobReminder.cust");
     case "MESSAGE":
       return mine ? t("notify.message.mine") : t("notify.message.cust", { trade });
     default:
@@ -95,6 +97,8 @@ export function notificationIcon(type: JobNotification["type"]): IconName {
       return "checkCircle";
     case "DONE_NUDGE":
       return "alert";
+    case "JOB_REMINDER":
+      return "calendar";
     case "RATE_NUDGE":
       return "star";
     case "OFFER_NOT_CHOSEN":

@@ -208,6 +208,22 @@ export function whenLabel(job: Pick<CustomerJob, "urgency" | "scheduledDate" | "
   return job.timeSlot ? t("job.dayAndSlot", { day, slot: TIME_SLOT_LABELS[job.timeSlot] }) : day;
 }
 
+/**
+ * "Handymen will see your job from Mon 23 Nov. You can still change or cancel it." for a scheduled job the
+ * server holds back (`visibleToHandymenFrom`). Nothing when the field is absent (older server), null, or
+ * not in the future: then handymen can already see it.
+ */
+export function visibleFromNote(from: string | null | undefined, now: Date = new Date()): string | undefined {
+  if (!from || !/^\d{4}-\d{2}-\d{2}$/.test(from) || from <= sgDate(0, now)) return undefined;
+  return t("book.visibleFrom", { date: dayLabel(from, now) });
+}
+
+/** The same note while booking, before the server has the job: the day minus `openDaysBefore` (only when the server told us it). */
+export function bookingVisibleFrom(scheduledDate: string | undefined, openDaysBefore: number | undefined): string | undefined {
+  if (!scheduledDate || !openDaysBefore || openDaysBefore < 1) return undefined;
+  return new Date(Date.parse(`${scheduledDate}T00:00:00Z`) - openDaysBefore * 86_400_000).toISOString().slice(0, 10);
+}
+
 export const photoCountText = (n: number) => tn("job.photoCount", n);
 
 /** The job's first line, shortened, as its title in lists. */
