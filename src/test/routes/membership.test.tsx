@@ -254,8 +254,8 @@ describe("Membership page", () => {
 describe("Black+ member card and year recap", () => {
   const top = (over: Partial<MembershipSide> = {}) => side({ tier: "BLACK_PLUS", next: null, jobsCounted: 16, memberSince: "2027-12-03", memberCode: "HSG-ABCD-EF12", ...over });
   const recap = (over = {}) => ({ windowDays: 365, eligible: true, jobsCompleted: 12, tradesBreakdown: { PLUMBER: 7, ELECTRICIAN: 5, LOCKSMITH: 0 }, distinctHandymen: 3, bookedAgainCount: 0, ...over });
-  const open = async (customer: MembershipSide | null, handyman: MembershipSide | null = null) => {
-    api.get.mockResolvedValue({ customer, handyman });
+  const open = async (customer: MembershipSide | null, handyman: MembershipSide | null = null, perksActive = true) => {
+    api.get.mockResolvedValue({ customer, handyman, perksActive });
     await signInHandyman();
     await renderRouter(appRoutes, { initialUrl: "/membership" });
   };
@@ -266,7 +266,15 @@ describe("Black+ member card and year recap", () => {
     expect(card).toBeOnTheScreen();
     expect(screen.getByText("At Black+ since Dec 2027")).toBeOnTheScreen();
     expect(screen.getByText("HSG-ABCD-EF12")).toBeOnTheScreen();
+    expect(screen.queryByText(/At this level since/)).toBeNull();
     expect(card.props.accessibilityLabel).toContain("H S G - A B C D - E F 1 2");
+  });
+
+  it("shows no member card while perks are not active, and the hero keeps its level-since line", async () => {
+    await open(top(), null, false);
+    await screen.findByText("As a customer");
+    expect(screen.queryByTestId("member-card")).toBeNull();
+    expect(screen.getByText(/At this level since/)).toBeOnTheScreen();
   });
 
   it("shows no card below Black+, and no code", async () => {

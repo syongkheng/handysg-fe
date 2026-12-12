@@ -21,7 +21,7 @@ export function YearRecap({ side }: { side: MembershipSide }) {
   const { t, tn } = useT();
   const { color } = useTheme();
   const recap = useRecap(side.role === "CUSTOMER" && side.tier === "BLACK_PLUS");
-  if (!recap || recap.eligible !== true || num(recap.jobsCompleted) === 0) return null;
+  if (side.tier !== "BLACK_PLUS" || !recap || recap.eligible !== true || num(recap.jobsCompleted) === 0) return null;
   const trades = TRADES.map((trade) => ({ trade, count: num((recap.tradesBreakdown as Record<string, unknown> | undefined)?.[trade.id]) })).filter((x) => x.count > 0);
   const handymen = num(recap.distinctHandymen);
   const again = num(recap.bookedAgainCount);

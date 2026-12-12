@@ -21,7 +21,7 @@ export function memberSinceText(iso: string): string | undefined {
   return t("membership.card.monthYear", { month: t(`job.date.month.${n}` as "job.date.month.1"), year: m[1] });
 }
 
-/** A code read letter by letter: "H, S, G, dash, …" would be noisy, so the characters are just spaced apart. */
+/** The code with a space between characters, so a screen reader says each one rather than trying to read a word. */
 export const spelled = (code: string): string => code.split("").join(" ");
 
 /** "the last 12 months": from the window the server counts over, so the words follow its setting. */

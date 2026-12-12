@@ -332,7 +332,7 @@ export const membership = defineMessages({
     "membership.card.private": "இந்தக் குறியீட்டை நீங்கள் மட்டுமே பார்க்க முடியும்.",
     "membership.card.a11y": "உறுப்பினர் அட்டை. {since}. உறுப்பினர் குறியீடு: {code}. நீங்கள் மட்டுமே பார்க்க முடியும்.",
     "membership.recap.title": "ஆண்டு மீள்பார்வை",
-    "membership.recap.jobs": {one: "{window} {count} முடிந்த வேலை", other: "{window} {count} முடிந்த வேலைகள்"},
+    "membership.recap.jobs": {one: "{window} நீங்கள் {count} வேலையை முடித்தீர்கள்", other: "{window} நீங்கள் {count} வேலைகளை முடித்தீர்கள்"},
     "membership.recap.handymen": {one: "நீங்கள் {count} பணியாளருடன் பணியாற்றினீர்கள்", other: "நீங்கள் {count} பணியாளர்களுடன் பணியாற்றினீர்கள்"},
     "membership.recap.again": {one: "நீங்கள் சேமித்த பணியாளரை {count} முறை கோரினீர்கள்", other: "நீங்கள் சேமித்த பணியாளரை {count} முறை கோரினீர்கள்"},
     "membership.recap.trade": "{trade}: {count}",
