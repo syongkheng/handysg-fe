@@ -1,4 +1,5 @@
 import { useLocalSearchParams } from "expo-router";
+import { useMemo } from "react";
 import { View } from "react-native";
 import type { MembershipSide } from "@/api/membership";
 import { AppBar, AppText, Button, Screen, SkeletonList } from "@/components";
@@ -36,8 +37,13 @@ function Membership() {
   const { role } = useLocalSearchParams<{ role?: string }>();
   const state = useMembership();
   const { notices, error } = useMembershipNotices();
-  const held = state.status === "done" && state.membership ? [state.membership.customer, state.membership.handyman].filter((s): s is MembershipSide => !!s) : [];
-  const levelUp = useLevelUp(notices, held);
+  const membership = state.status === "done" ? state.membership : null;
+  // One object per side, rebuilt only when the answer changes, so the roadmap's memoized cards keep their props.
+  const sides = useMemo(
+    () => (membership ? [membership.customer, membership.handyman].filter((s): s is MembershipSide => !!s).map((s) => ({ ...s, perksActive: membership.perksActive === true })) : []),
+    [membership],
+  );
+  const levelUp = useLevelUp(notices, sides);
   if (state.status === "loading") return <SkeletonList label={t("membership.loading")} count={2} />;
   if (state.status === "error") {
     return (
@@ -48,9 +54,7 @@ function Membership() {
     );
   }
   if (!state.membership) return <AppText tone="textMuted">{t("membership.off")}</AppText>;
-  const { customer, handyman } = state.membership;
   // The card you came from decides which side leads; the other side, if you have one, follows.
-  const sides = [customer, handyman].filter((s): s is MembershipSide => !!s).map((s) => ({ ...s, perksActive: state.membership?.perksActive === true }));
   const ordered = role === "handyman" ? [...sides].sort((a) => (a.role === "HANDYMAN" ? -1 : 1)) : sides;
   return (
     <>

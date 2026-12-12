@@ -1,5 +1,5 @@
 import { act, fireEvent, renderHook, screen } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Platform } from "react-native";
 import { TIERS, type MembershipNotices, type MembershipSide } from "@/api/membership";
 import { resetReducedMotionForTests } from "@/hooks/useReducedMotion";
 import type { ThemeColors } from "@/theme";
@@ -160,7 +160,7 @@ describe("Roadmap and milestones", () => {
 
   it("announces each card's state in words and the jobs it needs", async () => {
     await renderWithTheme(<Roadmap side={side()} />);
-    expect(screen.getByRole("button", { name: "Silver, level 2 of 5. Current level. 1 completed job. Shows what this level brings." })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Silver, level 2 of 5. Current level. 1 completed job. Shown as your level in the app. Planned commission 4%." })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Gold, level 3 of 5\. Locked\. 5 completed jobs/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Bronze, level 1 of 5\. Reached\./ })).toBeTruthy();
   });
@@ -223,7 +223,7 @@ describe("Roadmap and milestones", () => {
     it("says what each perk is, modestly", () => {
       const texts = benefitsFor(perks(), "PLATINUM").map((b) => b.text);
       expect(texts).toContain("Priority matching: your open jobs are listed higher for handymen.");
-      expect(texts).toContain("Priority support: your reports are reviewed ahead of others.");
+      expect(texts).toContain("Priority support: your reports are listed ahead of others for our team.");
     });
 
     it("is planned when the server says nothing or says not live, and active when live", async () => {
@@ -244,6 +244,29 @@ describe("Roadmap and milestones", () => {
       await renderWithTheme(<Roadmap side={perks({ perksActive: true })} />);
       expect(screen.getAllByText("Active").length).toBeGreaterThan(0);
       expect(screen.getAllByText("Planned, not active yet")).toHaveLength(1);
+    });
+
+    it("does not treat inherited object members as benefits, or crash on odd shapes", () => {
+      const odd = (benefits: unknown) => perks({ ladder: perks().ladder!.map((l) => ({ ...l, benefits: benefits as string[] })) });
+      for (const bad of [["constructor", "toString", "hasOwnProperty", "__proto__", "valueOf"], "PRIORITY_MATCHING", { PRIORITY_MATCHING: true }, null, 42, [null, 7, {}]]) {
+        expect(benefitsFor(odd(bad), "PLATINUM").map((b) => b.id)).toEqual(["recognition", "customer-planned"]);
+      }
+      expect(benefitsFor(perks({ ladder: "nope" as never }), "GOLD").map((b) => b.id)).toEqual(["recognition", "customer-planned"]);
+    });
+
+    it("announces the selected level's detail on iOS, and reads the card's lines in its label", async () => {
+      const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+      const os = Platform.OS;
+      (Platform as { OS: string }).OS = "ios";
+      try {
+        await renderWithTheme(<Roadmap side={perks({ perksActive: true })} />);
+        expect(screen.getByRole("button", { name: /^Gold, level 3 of 5\..*Priority matching: your open jobs are listed higher for handymen\. Active\./ })).toBeTruthy();
+        await fireEvent.press(screen.getByRole("button", { name: /^Platinum,/ }));
+        expect(announce).toHaveBeenCalledWith(expect.stringContaining("Platinum: what this level brings"));
+        expect(announce).toHaveBeenCalledWith(expect.stringContaining("Priority support"));
+      } finally {
+        (Platform as { OS: string }).OS = os;
+      }
     });
 
     it("leaves a handyman's levels alone", () => {

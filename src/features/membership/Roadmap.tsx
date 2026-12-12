@@ -1,5 +1,5 @@
-import { memo, useRef, useState } from "react";
-import { Pressable, ScrollView, View, type ScrollViewInstance } from "react-native";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Platform, Pressable, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { TIERS, type MembershipSide, type Tier } from "@/api/membership";
 import { AppText, Icon, Section } from "@/components";
 import { useT } from "@/i18n";
@@ -9,9 +9,15 @@ import { thresholdOf, tierLevel, tierName, TIER_COUNT, windowPhrase } from "./me
 import { frameOf, TierBackdrop } from "./TierBackdrop";
 import { metalOf, TierEmblem } from "./TierEmblem";
 
+/** A benefit read out as a sentence, with its status in words (Active, or Planned unless the line already says so). */
+function spoken(b: Benefit, active: string, planned: string): string {
+  const text = /[.!?。]$/.test(b.text) ? b.text : `${b.text}.`;
+  const status = b.active ? active : b.planned && b.id !== "commission" ? planned : undefined;
+  return status ? `${text} ${status}.` : text;
+}
+
 /** One level's slot: the track on top, the card under it. */
 const STEP = 184;
-const CARD = STEP - space[3];
 const NODE = space[6] + space[1];
 
 type State = "current" | "reached" | "next" | "locked";
@@ -80,9 +86,10 @@ const LevelItem = memo(function LevelItem({ side, tier, state, selected, onSelec
   const stateText = { current: t("membership.rm.here"), reached: t("membership.ladderReached"), next: t("membership.ladderNext"), locked: t("membership.ladderLocked") }[state];
   const stateA11y = state === "current" ? t("membership.rm.stateCurrent") : state === "reached" ? t("membership.ladderReached") : t("membership.rm.stateLocked");
   const lines = benefitsFor(side, tier).filter((b) => b.onCard);
+  const brings = lines.map((b) => spoken(b, t("membership.active"), t("membership.plannedShort"))).join(" ");
   const label = needText
-    ? t("membership.rm.cardA11y", { tier: tierName(tier), level, total: TIER_COUNT, state: stateA11y, need: needText })
-    : t("membership.rm.cardA11yNoNeed", { tier: tierName(tier), level, total: TIER_COUNT, state: stateA11y });
+    ? t("membership.rm.cardA11y", { tier: tierName(tier), level, total: TIER_COUNT, state: stateA11y, need: needText, brings })
+    : t("membership.rm.cardA11yNoNeed", { tier: tierName(tier), level, total: TIER_COUNT, state: stateA11y, brings });
   return (
     <View style={{ width: STEP }}>
       <View style={{ flexDirection: "row", alignItems: "center", height: NODE }}>
@@ -90,10 +97,12 @@ const LevelItem = memo(function LevelItem({ side, tier, state, selected, onSelec
         <Node tier={tier} state={state} />
         {level < TIER_COUNT ? <Rail lit={level < here} /> : <View style={{ flex: 1 }} />}
         {gap !== undefined ? (
-          <View testID="gap" style={{ position: "absolute", left: space[2], backgroundColor: color.heroBg, paddingHorizontal: space[2], paddingVertical: space[1], borderRadius: radius.full, borderWidth: 1, borderColor: color.heroTextMuted }}>
-            <AppText variant="xs" weight={600} tone="heroText">
+          <View testID="gap" style={{ position: "absolute", bottom: NODE + space[1], left: 0, right: 0, alignItems: "center" }}>
+            <View style={{ maxWidth: STEP - space[4], paddingHorizontal: space[3], paddingVertical: space[1], borderRadius: radius.lg, borderWidth: 1, borderColor: color.heroTextMuted }}>
+            <AppText variant="xs" weight={600} tone="heroText" style={{ textAlign: "center" }}>
               {tn("membership.rm.gap", gap)}
             </AppText>
+            </View>
           </View>
         ) : null}
       </View>
@@ -178,8 +187,29 @@ export function Roadmap({ side }: { side: MembershipSide }) {
   const { color } = useTheme();
   const here = tierLevel(side.tier);
   const [selected, setSelected] = useState<Tier>(side.next?.tier ?? side.tier);
+  const [shownTier, setShownTier] = useState(side.tier);
+  const [ready, setReady] = useState(false);
   const scroller = useRef<ScrollViewInstance>(null);
-  const placed = useRef(false);
+  const x = Math.max(0, (here - 1) * STEP);
+  // Your level changed while this was open: the selection and the scroll follow it.
+  if (shownTier !== side.tier) {
+    setShownTier(side.tier);
+    setSelected(side.next?.tier ?? side.tier);
+  }
+  useEffect(() => {
+    scroller.current?.scrollTo({ x, animated: false });
+  }, [x]);
+  const choose = useCallback(
+    (tier: Tier) => {
+    setSelected(tier);
+    // iOS does not read a changed region by itself: say what the detail now shows.
+    if (Platform.OS === "ios") {
+      const spokenLines = benefitsFor(side, tier).map((b) => spoken(b, t("membership.active"), t("membership.plannedShort")));
+      AccessibilityInfo.announceForAccessibility([t("membership.rm.detailTitle", { tier: tierName(tier) }), ...spokenLines].join(" "));
+    }
+    },
+    [side, t],
+  );
   const stateOf = (tier: Tier): State => {
     const level = tierLevel(tier);
     return level === here ? "current" : level < here ? "reached" : level === here + 1 ? "next" : "locked";
@@ -210,16 +240,17 @@ export function Roadmap({ side }: { side: MembershipSide }) {
           showsHorizontalScrollIndicator={false}
           decelerationRate="fast"
           snapToOffsets={TIERS.map((_, i) => i * STEP)}
-          contentContainerStyle={{ paddingHorizontal: space[4] }}
-          // The level you are on starts in view. Always an instant jump: nothing animates, so Reduce Motion needs no exception.
+          style={{ opacity: ready ? 1 : 0 }}
+          contentOffset={{ x, y: 0 }}
+          contentContainerStyle={{ paddingHorizontal: space[4], paddingTop: space[10] }}
+          // The level you are on starts in view: an instant jump, hidden until done so there is no first-frame flash. Nothing animates.
           onContentSizeChange={() => {
-            if (placed.current) return;
-            placed.current = true;
-            scroller.current?.scrollTo({ x: Math.max(0, (here - 1) * STEP), animated: false });
+            scroller.current?.scrollTo({ x, animated: false });
+            setReady(true);
           }}
         >
           {TIERS.map((tier) => (
-            <LevelItem key={tier} side={side} tier={tier} state={stateOf(tier)} selected={selected === tier} onSelect={setSelected} gap={stateOf(tier) === "next" && side.next ? side.next.jobsNeeded : undefined} />
+            <LevelItem key={tier} side={side} tier={tier} state={stateOf(tier)} selected={selected === tier} onSelect={choose} gap={stateOf(tier) === "next" && side.next ? side.next.jobsNeeded : undefined} />
           ))}
         </ScrollView>
         <AppText variant="xs" tone="heroTextMuted" style={{ paddingHorizontal: space[4] }}>

@@ -44,11 +44,14 @@ export function benefitsFor(side: MembershipSide, tier: Tier, known: Known = KNO
   }
   // Cumulative: a level keeps what the levels below it list, whatever the server repeats.
   const upTo = TIERS.slice(0, tierLevel(tier));
-  const keys = upTo.flatMap((lower) => [...(perLevel[side.role]?.[lower] ?? []), ...(side.ladder?.find((l) => l.tier === lower)?.benefits ?? [])]);
+  const ladder = Array.isArray(side.ladder) ? side.ladder : [];
+  const listed = (v: unknown): string[] => (Array.isArray(v) ? v.filter((k): k is string => typeof k === "string") : []);
+  const keys = upTo.flatMap((lower) => [...listed(perLevel[side.role]?.[lower]), ...listed(ladder.find((l) => l?.tier === lower)?.benefits)]);
   const live = side.perksActive === true;
   for (const key of new Set(keys)) {
-    const message = known[key];
-    if (message) out.push({ id: key, text: message(), planned: !live, active: live, onCard: true });
+    // Own keys only: "constructor", "toString" or "__proto__" from a server are not benefits.
+    const message = Object.prototype.hasOwnProperty.call(known, key) ? known[key] : undefined;
+    if (typeof message === "function") out.push({ id: key, text: message(), planned: !live, active: live, onCard: true });
   }
   // Coupons and discounts stay undecided, so this line stays planned next to any real perk.
   if (side.role === "CUSTOMER") out.push({ id: "customer-planned", text: t("membership.rm.customerPlanned"), planned: true, onCard: false });
