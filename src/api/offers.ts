@@ -21,6 +21,8 @@ export interface CustomerOffer {
   /** Their waiting quote (call-out fee included), or none yet. */
   quote: { id: string; totalCents: number } | null;
   unreadMessages: number;
+  /** Only ever true or absent (backend/docs/flows/neighbourhood.md): absent = feature off or an older server. Never a number or the district. */
+  workedInYourDistrict?: boolean;
 }
 
 const base = (jobId: string) => `/jobs/${encodeURIComponent(jobId)}/offers`;
