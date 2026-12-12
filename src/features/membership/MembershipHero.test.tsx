@@ -17,7 +17,7 @@ import { catalogs } from "@/i18n/messages";
 import { color as palette } from "@/theme/tokens.generated";
 
 const side = (over: Partial<MembershipSide> = {}): MembershipSide => ({
-  role: "HANDYMAN", tier: "SILVER", since: "2026-10-01T09:00:00+08:00", jobsCounted: 3, windowDays: 365,
+  role: "CUSTOMER", tier: "SILVER", since: "2026-10-01T09:00:00+08:00", jobsCounted: 3, windowDays: 365,
   next: { tier: "GOLD", jobsNeeded: 2 }, dropsTo: null, dropsOn: null, plannedBenefits: { active: false, status: "PLANNED" },
   ladder: TIERS.map((tier, i) => ({ tier, minJobs: [0, 1, 5, 10, 15][i], plannedCommissionPercent: [5, 4, 3, 2, 1][i] })), ...over,
 });
@@ -135,7 +135,7 @@ describe("calls to action", () => {
     expect(screen.getByRole("button", { name: "Book a job" })).toBeTruthy();
   });
   it("has a handyman version, and a top-level version", async () => {
-    await renderWithTheme(<MembershipCta side={side({ next: null, tier: "BLACK_PLUS" })} />);
+    await renderWithTheme(<MembershipCta side={side({ next: null, tier: "BLACK_PLUS", role: "HANDYMAN" })} />);
     expect(screen.getByText("Jobs confirmed as completed in the last 12 months can count toward your level.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "See open jobs" })).toBeTruthy();
   });
@@ -159,10 +159,10 @@ describe("Roadmap and milestones", () => {
   });
 
   it("announces each card's state in words and the jobs it needs", async () => {
-    await renderWithTheme(<Roadmap side={side()} />);
-    expect(screen.getByRole("button", { name: "Silver, level 2 of 5. Current level. 1 completed job. Shown as your level in the app. Planned commission 4%." })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Gold, level 3 of 5\. Locked\. 5 completed jobs/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Bronze, level 1 of 5\. Reached\./ })).toBeTruthy();
+    await renderWithTheme(<Roadmap side={side({ role: "HANDYMAN" })} />);
+    expect(screen.getByRole("button", { name: "Senior Handyman, level 2 of 5. Current level. 1 completed job. Shown as your level in the app. Planned commission 4%." })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Principal Handyman, level 3 of 5\. Locked\. 5 completed jobs/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Junior Handyman, level 1 of 5\. Reached\./ })).toBeTruthy();
   });
 
   it("chases the next level with the gap and a hedged, calm line", async () => {
@@ -294,12 +294,12 @@ describe("Roadmap and milestones", () => {
 
   it("builds each level's lines from one config, ignoring keys it does not know and an absent list", () => {
     const known = { priority_help: () => "Priority help" };
-    const withKeys = side({ ladder: side().ladder!.map((l) => (l.tier === "GOLD" ? { ...l, benefits: ["priority_help", "mystery"] } : l)) });
+    const withKeys = side({ role: "HANDYMAN", ladder: side().ladder!.map((l) => (l.tier === "GOLD" ? { ...l, benefits: ["priority_help", "mystery"] } : l)) });
     expect(benefitsFor(withKeys, "GOLD", known, {}).map((b) => b.text)).toEqual(["Shown as your level in the app", "Planned commission 3%", "Priority help"]);
     expect(benefitsFor(withKeys, "GOLD", known, {}).at(-1)?.planned).toBe(true);
-    expect(benefitsFor(side(), "GOLD", known, {}).map((b) => b.id)).toEqual(["recognition", "commission"]);
-    expect(benefitsFor(side(), "GOLD", known, { HANDYMAN: { GOLD: ["priority_help"] } }).map((b) => b.id)).toContain("priority_help");
-    expect(benefitsFor(side({ ladder: undefined, plannedBenefits: { active: false, status: "PLANNED" } }), "GOLD").map((b) => b.id)).toEqual(["recognition"]);
+    expect(benefitsFor(side({ role: "HANDYMAN" }), "GOLD", known, {}).map((b) => b.id)).toEqual(["recognition", "commission"]);
+    expect(benefitsFor(side({ role: "HANDYMAN" }), "GOLD", known, { HANDYMAN: { GOLD: ["priority_help"] } }).map((b) => b.id)).toContain("priority_help");
+    expect(benefitsFor(side({ role: "HANDYMAN", ladder: undefined, plannedBenefits: { active: false, status: "PLANNED" } }), "GOLD").map((b) => b.id)).toEqual(["recognition"]);
   });
 
   it("lights the milestones the data supports and says how to earn the rest", async () => {

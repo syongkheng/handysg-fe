@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import type { MembershipNotice, MembershipNotices as Notices } from "@/api/membership";
+import type { MemberRole, MembershipNotice, MembershipNotices as Notices } from "@/api/membership";
 import { AppText, Card, Section } from "@/components";
 import { Notice } from "@/features/auth/Notice";
 import { formatWhen } from "@/features/jobs/jobFormat";
@@ -8,12 +8,12 @@ import { radius, space, useTheme } from "@/theme";
 import { roleLabel, tierName } from "./membershipText";
 
 /** What a notice says, from its type and tier only. A type this app doesn't know says the level changed. */
-export function noticeText(n: Pick<MembershipNotice, "type" | "tier">): string {
+export function noticeText(n: Pick<MembershipNotice, "type" | "tier"> & { role?: MemberRole }): string {
   switch (n.type) {
     case "TIER_UP":
-      return tr("membership.notice.up", { tier: tierName(n.tier) });
+      return tr("membership.notice.up", { tier: tierName(n.tier, n.role) });
     case "TIER_DOWN":
-      return tr("membership.notice.down", { tier: tierName(n.tier) });
+      return tr("membership.notice.down", { tier: tierName(n.tier, n.role) });
     case "TIER_DOWN_WARNING_30":
       return tr("membership.notice.warn30");
     case "TIER_DOWN_WARNING_7":

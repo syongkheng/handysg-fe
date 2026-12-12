@@ -6,7 +6,16 @@ export const tierLevel = (tier: Tier): number => TIERS.indexOf(tier) + 1;
 export const TIER_COUNT = TIERS.length;
 
 /** The tier's name. The same in every language: Bronze, Silver, Gold, Platinum, Black+. */
-export const tierName = (tier: Tier): string => t(`membership.tier.${tier}`);
+/**
+ * The level's name. A handyman's levels have their own names (Junior Handyman … Distinguished Handyman) so they never clash with
+ * a customer's Bronze … Black+; the keys stay the same. `compact` is the short form for chips and tight lists ("Master"); the full
+ * form is for headings, sentences and notices. A tier this app doesn't know is shown as it came.
+ */
+export function tierName(tier: Tier, role: MemberRole = "CUSTOMER", compact = false): string {
+  if (!TIERS.includes(tier)) return String(tier);
+  if (role === "HANDYMAN") return t(`membership.${compact ? "tierHShort" : "tierH"}.${tier}` as "membership.tierH.GOLD");
+  return t(`membership.tier.${tier}`);
+}
 
 /** "Level 3 of 5": the tier is never shown by colour or shape alone. */
 export const levelText = (tier: Tier): string => t("membership.level", { level: tierLevel(tier), total: TIER_COUNT });
@@ -34,7 +43,7 @@ export function progressText(side: MembershipSide): string {
   const window = windowPhrase(side.windowDays);
   if (!side.next) return t("membership.top", { window });
   const total = side.jobsCounted + side.next.jobsNeeded;
-  return tn("membership.progress", total, { done: side.jobsCounted, tier: tierName(side.next.tier), window });
+  return tn("membership.progress", total, { done: side.jobsCounted, tier: tierName(side.next.tier, side.role), window });
 }
 
 /** Completed jobs the next tier needs in all (done plus still needed); 0 at the top. */
@@ -88,8 +97,8 @@ export function milestonesOf(side: MembershipSide): Milestone[] {
       id: tier,
       tier,
       earned: here >= tierLevel(tier),
-      title: t("membership.ms.reached", { tier: tierName(tier) }),
-      how: need === undefined ? t("membership.ms.reachedHow", { tier: tierName(tier) }) : tn("membership.ms.reachedJobs", need, { tier: tierName(tier) }),
+      title: t("membership.ms.reached", { tier: tierName(tier, side.role, true) }),
+      how: need === undefined ? t("membership.ms.reachedHow", { tier: tierName(tier, side.role) }) : tn("membership.ms.reachedJobs", need, { tier: tierName(tier, side.role) }),
     };
   };
   const out: Milestone[] = [
@@ -97,7 +106,7 @@ export function milestonesOf(side: MembershipSide): Milestone[] {
     reach("SILVER"),
     reach("GOLD"),
     reach("PLATINUM"),
-    { id: "top", tier: "BLACK_PLUS", earned: here >= TIER_COUNT, title: t("membership.ms.top"), how: t("membership.ms.topHow", { tier: tierName("BLACK_PLUS") }) },
+    { id: "top", tier: "BLACK_PLUS", earned: here >= TIER_COUNT, title: t("membership.ms.top"), how: t("membership.ms.topHow", { tier: tierName("BLACK_PLUS", side.role) }) },
   ];
   return out.map((m) => (m.earned ? { ...m, how: undefined } : m));
 }

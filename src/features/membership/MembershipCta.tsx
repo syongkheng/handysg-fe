@@ -15,7 +15,7 @@ export function MembershipCta({ side }: { side: MembershipSide }) {
   const window = windowPhrase(side.windowDays);
   const customer = side.role === "CUSTOMER";
   const body = side.next
-    ? t(customer ? "membership.cta.customerBody" : "membership.cta.handymanBody", { tier: tierName(side.next.tier), window })
+    ? t(customer ? "membership.cta.customerBody" : "membership.cta.handymanBody", { tier: tierName(side.next.tier, side.role), window })
     : t("membership.cta.topBody", { window });
   return (
     <Card>

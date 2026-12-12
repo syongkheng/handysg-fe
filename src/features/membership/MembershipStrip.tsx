@@ -22,7 +22,7 @@ export function MembershipStrip() {
   const state = useMembership({ quiet: true });
   const side = state.status === "done" ? state.membership?.customer : undefined;
   if (!side) return null;
-  const summary = side.next ? tn("membership.strip", side.next.jobsNeeded, { tier: tierName(side.tier), next: tierName(side.next.tier) }) : t("membership.stripTop", { tier: tierName(side.tier) });
+  const summary = side.next ? tn("membership.strip", side.next.jobsNeeded, { tier: tierName(side.tier, side.role, true), next: tierName(side.next.tier, side.role, true) }) : t("membership.stripTop", { tier: tierName(side.tier, side.role, true) });
   return (
     <Pressable
       accessibilityRole="link"
