@@ -3,7 +3,10 @@ import { AccessibilityInfo, Animated } from "react-native";
 import { TIERS } from "@/api/membership";
 import { resetReducedMotionForTests } from "@/hooks/useReducedMotion";
 import { renderWithTheme } from "@/test/render";
+import { metalOf } from "./TierEmblem";
 import { TappableEmblem } from "./TappableEmblem";
+import type { ThemeColors } from "@/theme";
+import { color as palette } from "@/theme/tokens.generated";
 
 const reduceMotion = (on: boolean) => jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(on);
 const H = { includeHiddenElements: true } as const;
@@ -87,6 +90,27 @@ describe("tappable emblem", () => {
     expect(runs).toHaveLength(0);
   });
 
+  it("recovers when reduced motion is switched on and off mid-sweep, and never replays an old tap", async () => {
+    reduceMotion(false);
+    const handlers: ((v: boolean) => void)[] = [];
+    jest.spyOn(AccessibilityInfo, "addEventListener").mockImplementation(((_n: string, h: (v: boolean) => void) => {
+      handlers.push(h);
+      return { remove: () => undefined };
+    }) as never);
+    const runs = fakeTiming();
+    await renderWithTheme(<TappableEmblem tier="BLACK_PLUS" role="CUSTOMER" size={96} />);
+    await layout();
+    await tap();
+    expect(runs).toHaveLength(1);
+    await act(async () => handlers.forEach((h) => h(true)));
+    expect(screen.queryByTestId("sheen", H)).toBeNull();
+    await act(async () => handlers.forEach((h) => h(false)));
+    await layout();
+    expect(runs).toHaveLength(1);
+    await tap();
+    expect(runs).toHaveLength(2);
+  });
+
   it("is a decorative, 44px-or-larger hit area that is not a tab stop", async () => {
     reduceMotion(false);
     await renderWithTheme(<TappableEmblem tier="SILVER" role="CUSTOMER" size={40} />);
@@ -95,5 +119,13 @@ describe("tappable emblem", () => {
     expect(press.props.importantForAccessibility).toBe("no");
     expect(press.props.focusable).toBe(false);
     expect(JSON.stringify(press.props.style)).toContain('"width":44');
+    expect(JSON.stringify(screen.toJSON())).not.toContain('"overflow":"hidden","borderRadius"');
+  });
+});
+
+describe("accents per role", () => {
+  it("shimmers in a handyman accent for a handyman and a customer accent for a customer", () => {
+    const c = palette.light as never as ThemeColors;
+    for (const tier of TIERS) expect(metalOf(c, tier, "HANDYMAN")).not.toBe(metalOf(c, tier, "CUSTOMER"));
   });
 });
