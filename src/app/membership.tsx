@@ -50,7 +50,7 @@ function Membership() {
   if (!state.membership) return <AppText tone="textMuted">{t("membership.off")}</AppText>;
   const { customer, handyman } = state.membership;
   // The card you came from decides which side leads; the other side, if you have one, follows.
-  const sides = [customer, handyman].filter((s): s is MembershipSide => !!s);
+  const sides = [customer, handyman].filter((s): s is MembershipSide => !!s).map((s) => ({ ...s, perksActive: state.membership?.perksActive === true }));
   const ordered = role === "handyman" ? [...sides].sort((a) => (a.role === "HANDYMAN" ? -1 : 1)) : sides;
   return (
     <>

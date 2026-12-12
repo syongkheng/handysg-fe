@@ -28,6 +28,18 @@ function PlannedChip() {
   );
 }
 
+function ActiveChip() {
+  const { t } = useT();
+  const { color } = useTheme();
+  return (
+    <View style={{ alignSelf: "flex-start", borderWidth: 1, borderColor: color.heroText, borderRadius: radius.full, paddingVertical: space[1], paddingHorizontal: space[3] }}>
+      <AppText variant="xs" weight={600} tone="heroText">
+        {t("membership.active")}
+      </AppText>
+    </View>
+  );
+}
+
 /** The line joining two nodes: lit up to the level you have reached. */
 function Rail({ lit }: { lit: boolean }) {
   const { color } = useTheme();
@@ -112,9 +124,16 @@ const LevelItem = memo(function LevelItem({ side, tier, state, selected, onSelec
             </AppText>
           ) : null}
           {lines.map((b) => (
-            <AppText key={b.id} variant="xs" tone="heroTextMuted">
-              {b.text}
-            </AppText>
+            <View key={b.id} style={{ gap: space[1] }}>
+              <AppText variant="xs" tone="heroTextMuted">
+                {b.text}
+              </AppText>
+              {b.active || (b.planned && b.id !== "commission") ? (
+                <AppText variant="xs" weight={600} tone="heroText">
+                  {b.active ? t("membership.active") : t("membership.plannedShort")}
+                </AppText>
+              ) : null}
+            </View>
           ))}
         </View>
       </Pressable>
@@ -136,7 +155,7 @@ function Detail({ side, tier }: { side: MembershipSide; tier: Tier }) {
           <AppText variant="sm" tone="heroText">
             {b.text}
           </AppText>
-          {b.planned ? <PlannedChip /> : null}
+          {b.active ? <ActiveChip /> : b.planned ? <PlannedChip /> : null}
         </View>
       ))}
       <AppText variant="sm" weight={600} tone="heroTextMuted">

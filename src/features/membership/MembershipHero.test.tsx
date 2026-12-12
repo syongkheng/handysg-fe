@@ -140,7 +140,7 @@ describe("calls to action", () => {
     expect(screen.getByRole("button", { name: "See open jobs" })).toBeTruthy();
   });
   it("never says save, free, reward, or pressure, in any new string", () => {
-    const en = Object.entries(catalogs.en).filter(([k]) => /^membership\.(cta|strip|moreJobs|countedOver|peek|roadmap|rm)/.test(k));
+    const en = Object.entries(catalogs.en).filter(([k]) => /^membership\.(cta|strip|moreJobs|countedOver|peek|roadmap|rm|benefit|active|plannedShort)/.test(k));
     const text = en.map(([, v]) => (typeof v === "string" ? v : `${v.one} ${v.other}`)).join("\n");
     expect(text).not.toMatch(/\b(save|free|rewards?|bonus|limited|hurry|miss out|streak|points?|lose|losing|only \d+ days)\b/i);
   });
@@ -202,6 +202,54 @@ describe("Roadmap and milestones", () => {
     reduceMotion(true);
     await renderWithTheme(<Roadmap side={side()} />);
     expect(screen.getAllByRole("button")).toHaveLength(5);
+  });
+
+  describe("customer perks", () => {
+    const perks = (over: Partial<MembershipSide> = {}) =>
+      side({
+        role: "CUSTOMER", tier: "SILVER", next: { tier: "GOLD", jobsNeeded: 2 }, plannedBenefits: { active: false, status: "PLANNED" },
+        ladder: TIERS.map((tier, i) => ({ tier, minJobs: [0, 1, 5, 10, 15][i], plannedCommissionPercent: null, benefits: i >= 3 ? ["PRIORITY_MATCHING", "PRIORITY_SUPPORT"] : i >= 2 ? ["PRIORITY_MATCHING"] : [] })), ...over,
+      });
+
+    it("lists the perks cumulatively from Gold, then the undecided coupons line", () => {
+      const ids = (tier: (typeof TIERS)[number], over = {}) => benefitsFor(perks(over), tier).map((b) => b.id);
+      expect(ids("SILVER")).toEqual(["recognition", "customer-planned"]);
+      expect(ids("GOLD")).toEqual(["recognition", "PRIORITY_MATCHING", "customer-planned"]);
+      expect(ids("PLATINUM")).toEqual(["recognition", "PRIORITY_MATCHING", "PRIORITY_SUPPORT", "customer-planned"]);
+      // A server that lists only the level's own key still gets the cumulative list.
+      expect(benefitsFor(perks({ ladder: perks().ladder!.map((l) => (l.tier === "PLATINUM" ? { ...l, benefits: ["PRIORITY_SUPPORT"] } : l)) }), "PLATINUM").map((b) => b.id)).toEqual(["recognition", "PRIORITY_MATCHING", "PRIORITY_SUPPORT", "customer-planned"]);
+    });
+
+    it("says what each perk is, modestly", () => {
+      const texts = benefitsFor(perks(), "PLATINUM").map((b) => b.text);
+      expect(texts).toContain("Priority matching: your open jobs are listed higher for handymen.");
+      expect(texts).toContain("Priority support: your reports are reviewed ahead of others.");
+    });
+
+    it("is planned when the server says nothing or says not live, and active when live", async () => {
+      expect(benefitsFor(perks(), "GOLD").find((b) => b.id === "PRIORITY_MATCHING")).toMatchObject({ planned: true, active: false });
+      expect(benefitsFor(perks({ perksActive: false }), "GOLD").find((b) => b.id === "PRIORITY_MATCHING")).toMatchObject({ planned: true, active: false });
+      expect(benefitsFor(perks({ perksActive: true }), "GOLD").find((b) => b.id === "PRIORITY_MATCHING")).toMatchObject({ planned: false, active: true });
+      expect(benefitsFor(perks({ perksActive: true }), "GOLD").find((b) => b.id === "customer-planned")).toMatchObject({ planned: true });
+    });
+
+    it("shows a planned chip for planned perks and an Active chip for live ones, coupons always planned", async () => {
+      await renderWithTheme(<Roadmap side={perks()} />);
+      expect(screen.getAllByText("Priority matching: your open jobs are listed higher for handymen.").length).toBeGreaterThan(1);
+      expect(screen.getAllByText("Planned, not active yet")).toHaveLength(2);
+      expect(screen.queryByText("Active")).toBeNull();
+    });
+
+    it("shows the Active chip when live", async () => {
+      await renderWithTheme(<Roadmap side={perks({ perksActive: true })} />);
+      expect(screen.getAllByText("Active").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("Planned, not active yet")).toHaveLength(1);
+    });
+
+    it("leaves a handyman's levels alone", () => {
+      const h = side({ ladder: side().ladder!.map((l) => ({ ...l, benefits: ["PRIORITY_MATCHING"] })), perksActive: true });
+      expect(benefitsFor({ ...h, role: "HANDYMAN" }, "GOLD").map((b) => b.id)).toContain("PRIORITY_MATCHING");
+    });
   });
 
   it("builds each level's lines from one config, ignoring keys it does not know and an absent list", () => {

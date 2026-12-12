@@ -31,12 +31,16 @@ export interface MembershipSide {
   ladder?: { tier: Tier; minJobs: number; plannedCommissionPercent: number | null; /** Optional keys of benefits this level lists; only keys the app knows are shown (see `membershipBenefits.ts`). */ benefits?: string[] }[];
   /** Not sent: the jobs each tier needs, in tier order. Used only when `ladder` is absent. */
   thresholds?: number[];
+  /** Added by the app from the root `perksActive`; never sent on a side. */
+  perksActive?: boolean;
 }
 
 export interface Membership {
   customer: MembershipSide | null;
   /** Null without a handyman profile. */
   handyman: MembershipSide | null;
+  /** Whether the customer perks (priority matching and support) are live. Absent from an older server: treat as planned. */
+  perksActive?: boolean;
 }
 
 export type MembershipNoticeType = "TIER_UP" | "TIER_DOWN_WARNING_30" | "TIER_DOWN_WARNING_7" | "TIER_DOWN";

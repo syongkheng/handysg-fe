@@ -1,12 +1,14 @@
-import type { MemberRole, MembershipSide, Tier } from "@/api/membership";
+import { TIERS, type MemberRole, MembershipSide, Tier } from "@/api/membership";
 import { t } from "@/i18n";
-import { plannedCommissionOf } from "./membershipText";
+import { plannedCommissionOf, tierLevel } from "./membershipText";
 
 /** One line under a level on the roadmap. `planned` lines always carry the "Planned, not active yet" chip. */
 export interface Benefit {
   id: string;
   text: string;
   planned: boolean;
+  /** Live now (the server says so): shown with an "Active" chip instead of the planned one. */
+  active?: boolean;
   /** Short enough for the level's card; the rest show only in the detail panel. */
   onCard: boolean;
 }
@@ -17,10 +19,13 @@ export interface Benefit {
  *  2. register its key here (`KNOWN_BENEFITS`, e.g. `{ priority_help: () => t("membership.benefit.priorityHelp") }`);
  *  3. list the key for the role and tier in `LEVEL_BENEFITS`, or let the server send it in that tier's `benefits` list on the
  *     ladder. Keys the app does not know are ignored; a server list that is absent changes nothing.
- * Everything listed here or by the server is shown as PLANNED until the product actually gives it (then change `planned` below).
- * Nothing is decided today, so both are empty: never invent a percentage, amount, coupon or perk.
+ * Everything listed here or by the server is shown as PLANNED unless the server says the perks are live (`perksActive`), then
+ * as "Active". Never invent a percentage, amount, coupon or perk: only keys the server sends (or this file lists) appear.
  */
-export const KNOWN_BENEFITS: Record<string, () => string> = {};
+export const KNOWN_BENEFITS: Record<string, () => string> = {
+  PRIORITY_MATCHING: () => t("membership.benefit.priorityMatching"),
+  PRIORITY_SUPPORT: () => t("membership.benefit.prioritySupport"),
+};
 export const LEVEL_BENEFITS: Partial<Record<MemberRole, Partial<Record<Tier, string[]>>>> = {};
 
 type Known = Record<string, () => string>;
@@ -33,16 +38,19 @@ type PerLevel = Partial<Record<MemberRole, Partial<Record<Tier, string[]>>>>;
  */
 export function benefitsFor(side: MembershipSide, tier: Tier, known: Known = KNOWN_BENEFITS, perLevel: PerLevel = LEVEL_BENEFITS): Benefit[] {
   const out: Benefit[] = [{ id: "recognition", text: t("membership.rm.recognition"), planned: false, onCard: true }];
-  if (side.role === "CUSTOMER") {
-    out.push({ id: "customer-planned", text: t("membership.rm.customerPlanned"), planned: true, onCard: false });
-  } else {
+  if (side.role === "HANDYMAN") {
     const percent = plannedCommissionOf(side, tier) ?? (tier === side.tier ? side.plannedBenefits.commissionPercent : undefined);
     if (typeof percent === "number") out.push({ id: "commission", text: t("membership.ladderCommission", { percent: String(percent) }), planned: true, onCard: true });
   }
-  const keys = [...(perLevel[side.role]?.[tier] ?? []), ...(side.ladder?.find((l) => l.tier === tier)?.benefits ?? [])];
+  // Cumulative: a level keeps what the levels below it list, whatever the server repeats.
+  const upTo = TIERS.slice(0, tierLevel(tier));
+  const keys = upTo.flatMap((lower) => [...(perLevel[side.role]?.[lower] ?? []), ...(side.ladder?.find((l) => l.tier === lower)?.benefits ?? [])]);
+  const live = side.perksActive === true;
   for (const key of new Set(keys)) {
     const message = known[key];
-    if (message) out.push({ id: key, text: message(), planned: true, onCard: true });
+    if (message) out.push({ id: key, text: message(), planned: !live, active: live, onCard: true });
   }
+  // Coupons and discounts stay undecided, so this line stays planned next to any real perk.
+  if (side.role === "CUSTOMER") out.push({ id: "customer-planned", text: t("membership.rm.customerPlanned"), planned: true, onCard: false });
   return out;
 }

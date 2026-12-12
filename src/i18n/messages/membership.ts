@@ -8,6 +8,10 @@ import { defineMessages } from "../types";
 export const membership = defineMessages({
   en: {
     "membership.title": "Membership",
+    "membership.benefit.priorityMatching": "Priority matching: your open jobs are listed higher for handymen.",
+    "membership.benefit.prioritySupport": "Priority support: your reports are reviewed ahead of others.",
+    "membership.active": "Active",
+    "membership.plannedShort": "Planned",
     "membership.roadmap": "Roadmap",
     "membership.roadmapNext": {one: "{count} more completed job to reach {tier}", other: "{count} more completed jobs to reach {tier}"},
     "membership.roadmapTop": "You reached the top level",
@@ -96,6 +100,10 @@ export const membership = defineMessages({
   },
   zh: {
     "membership.title": "会员等级",
+    "membership.benefit.priorityMatching": "优先匹配：您的开放工单会在师傅的列表中排得更靠前。",
+    "membership.benefit.prioritySupport": "优先支持：您的问题报告会比其他报告优先审核。",
+    "membership.active": "已生效",
+    "membership.plannedShort": "计划中",
     "membership.roadmap": "等级路线",
     "membership.roadmapNext": {one: "再完成 {count} 个工单即可达到 {tier}", other: "再完成 {count} 个工单即可达到 {tier}"},
     "membership.roadmapTop": "您已达到最高等级",
@@ -184,6 +192,10 @@ export const membership = defineMessages({
   },
   ms: {
     "membership.title": "Keahlian",
+    "membership.benefit.priorityMatching": "Pemadanan keutamaan: kerja terbuka anda disenaraikan lebih tinggi untuk tukang.",
+    "membership.benefit.prioritySupport": "Sokongan keutamaan: laporan anda disemak lebih awal daripada yang lain.",
+    "membership.active": "Aktif",
+    "membership.plannedShort": "Dirancang",
     "membership.roadmap": "Peta jalan",
     "membership.roadmapNext": {one: "{count} lagi kerja siap untuk mencapai {tier}", other: "{count} lagi kerja siap untuk mencapai {tier}"},
     "membership.roadmapTop": "Anda telah mencapai tahap tertinggi",
@@ -272,6 +284,10 @@ export const membership = defineMessages({
   },
   ta: {
     "membership.title": "உறுப்பினர் நிலை",
+    "membership.benefit.priorityMatching": "முன்னுரிமைப் பொருத்தம்: உங்கள் திறந்த வேலைகள் பணியாளர்களுக்கான பட்டியலில் மேலே காட்டப்படும்.",
+    "membership.benefit.prioritySupport": "முன்னுரிமை ஆதரவு: உங்கள் புகார்கள் மற்றவற்றுக்கு முன் பரிசீலிக்கப்படும்.",
+    "membership.active": "செயலில்",
+    "membership.plannedShort": "திட்டத்தில்",
     "membership.roadmap": "நிலை வரைபடம்",
     "membership.roadmapNext": {one: "{tier} நிலையை அடைய மேலும் {count} முடிந்த வேலை", other: "{tier} நிலையை அடைய மேலும் {count} முடிந்த வேலைகள்"},
     "membership.roadmapTop": "நீங்கள் உயர்ந்த நிலையை அடைந்துவிட்டீர்கள்",
