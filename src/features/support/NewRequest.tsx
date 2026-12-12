@@ -76,6 +76,7 @@ export function NewRequest({ category: initialCategory, jobId: initialJob }: { c
           <Button label={t("support.new.removeJob")} variant="secondary" onPress={() => setJobId(undefined)} disabled={busy} />
         </View>
       ) : null}
+      <SupportNotes options={options} />
       <View style={{ gap: space[1] }}>
         <TextField
           label={t("support.new.message")}
@@ -91,7 +92,6 @@ export function NewRequest({ category: initialCategory, jobId: initialJob }: { c
           {t("support.new.counter", { count: String(text.length), max: String(max) })}
         </AppText>
       </View>
-      <SupportNotes options={options} />
       {error ? <Notice title={t("support.err.title")}>{error}</Notice> : null}
       <Button label={t("support.new.send")} loading={busy} onPress={send} />
     </>

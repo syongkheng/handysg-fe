@@ -23,6 +23,6 @@ export const supportPill = (s: SupportStatus): { label: string; tone: PillTone }
 
 /** The username and role only; never anything else about the person. */
 export const supportWho = (r: Pick<AdminSupportItem, "user" | "userRole">): string => `${r.user?.username ?? "Account deleted"} (${r.userRole === "HANDYMAN" ? "handyman" : "customer"})`;
-/** What the server's two booleans say, in plain words. `aged` is the server's limit (3 days). */
-export const AGED_LABEL = "Waiting over 3 days";
+/** What the server's two booleans say, in plain words. `aged` is the server's limit (the server's limit). */
+export const AGED_LABEL = "Waiting a long time";
 export const PRIORITY_LABEL = "Priority";

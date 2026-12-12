@@ -121,7 +121,13 @@ function Respond({ detail, onChange, fail, reload }: { detail: AdminSupportDetai
     } catch (e) {
       if (isAccessRefused(e) || (e instanceof ApiError && e.httpStatus === 404)) fail(e);
       else {
-        setError(e instanceof ApiError && e.httpStatus === 409 && e.code === "support_closed" ? "This request was closed in the meantime." : adminErrorMessage(e));
+        setError(
+          e instanceof ApiError && e.httpStatus === 409 && e.code === "support_closed"
+            ? "This request was closed in the meantime."
+            : e instanceof ApiError && e.httpStatus === 400
+              ? `Your reply wasn’t accepted. It may be empty or longer than the server allows. Please shorten it and try again.`
+              : adminErrorMessage(e),
+        );
         if (e instanceof ApiError && e.code === "support_closed") reload();
       }
     } finally {

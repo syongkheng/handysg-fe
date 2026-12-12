@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View } from "react-native";
 import { supportApi, type SupportMessage, type SupportThread } from "@/api/support";
 import { useSessionActions } from "@/auth/SessionProvider";
@@ -33,9 +33,11 @@ export function ThreadView({ thread, onChange, onStale }: { thread: SupportThrea
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string>();
+  const inFlight = useRef(false);
 
   async function run(action: () => Promise<SupportThread>, after?: () => void) {
-    if (busy) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError(undefined);
     try {
@@ -45,6 +47,7 @@ export function ThreadView({ thread, onChange, onStale }: { thread: SupportThrea
       setError(supportErrorMessage(e));
       if (isClosedError(e)) onStale();
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }

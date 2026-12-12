@@ -51,15 +51,15 @@ describe("the Support section", () => {
     expect(screen.queryByText(/@|email/i)).toBeNull();
   });
 
-  it("shows 'Waiting over 3 days' and a small 'Priority' tag only when the API says so", async () => {
+  it("shows 'Waiting a long time' and a small 'Priority' tag only when the API says so", async () => {
     api.list.mockResolvedValue({
       warningKey: "x",
       items: [item({ id: "Sr000001", aged: true, priority: true }), item({ id: "Sr000002", category: "ACCOUNT", user: { id: "Us000002", username: "sam" }, userRole: "HANDYMAN" })],
     });
     await renderRouter(appRoutes, { initialUrl: "/admin" });
     await fireEvent.press(await screen.findByRole("radio", { name: "Support" }));
-    expect(await screen.findByRole("button", { name: /^A payment record\..*Open\. Waiting over 3 days\. Priority$/ })).toBeOnTheScreen();
-    expect(screen.getAllByText("Waiting over 3 days")).toHaveLength(1);
+    expect(await screen.findByRole("button", { name: /^A payment record\..*Open\. Waiting a long time\. Priority$/ })).toBeOnTheScreen();
+    expect(screen.getAllByText("Waiting a long time")).toHaveLength(1);
     expect(screen.getAllByText("Priority")).toHaveLength(1);
     expect(screen.getByRole("button", { name: /^My account\. sam \(handyman\)/ })).toBeOnTheScreen();
   });
@@ -94,7 +94,7 @@ describe("a support request for staff", () => {
     expect(await screen.findByLabelText(/^tan_ah_kow, .*: The amounts differ\.$/)).toBeOnTheScreen();
     expect(screen.getByLabelText(/^HandySG support, .*: Checked, thanks\.$/)).toBeOnTheScreen();
     expect(screen.getByText(/Treat everything here as personal data/)).toBeOnTheScreen();
-    expect(screen.getByText("Waiting over 3 days")).toBeOnTheScreen();
+    expect(screen.getByText("Waiting a long time")).toBeOnTheScreen();
     expect(api.get).toHaveBeenCalledWith("Sr12abCD", "access-1", expect.anything());
   });
 
@@ -133,6 +133,14 @@ describe("a support request for staff", () => {
     await press("Send reply");
     expect(await screen.findByText("This request is closed. It can’t be answered.")).toBeOnTheScreen();
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+  });
+
+  it("a reply the server refuses for its text (400) gets a clear message", async () => {
+    api.reply.mockRejectedValue(new ApiError(400, "validation_error", "text: invalid"));
+    await renderRouter(appRoutes, { initialUrl: "/admin/support/Sr12abCD" });
+    await fireEvent.changeText(await screen.findByLabelText("Your reply"), "Hello");
+    await press("Send reply");
+    expect(await screen.findByText(/Your reply wasn’t accepted/)).toBeOnTheScreen();
   });
 
   it("an account that was deleted shows no text and cannot be answered", async () => {

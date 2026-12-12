@@ -26,8 +26,6 @@ export function StatementView({ statement, side, onChange, onStale }: { statemen
   const licence = statement.counterpart ? licenceText(statement.counterpart.licenceType) : null;
   // Chat is open only while the job is DONE (it is read only once completed), so only then is it a way to sort a difference out.
   const chatOpen = statement.status === "DONE";
-  // Contact support is offered only when the server has it on; it opens a new request about this payment record.
-  const supportOn = useSupportOn();
 
   async function share() {
     setShareError(false);
@@ -75,13 +73,7 @@ export function StatementView({ statement, side, onChange, onStale }: { statemen
               onPress={() => router.push(side === "CUSTOMER" ? { pathname: "/job/[id]/messages", params: { id: statement.jobId } } : { pathname: "/work/[id]/messages", params: { id: statement.jobId } })}
             />
           ) : null}
-          {statement.paymentState === "DIFFERENT" && supportOn ? (
-            <TextLink
-              label={t("support.statementLink")}
-              icon="chevronRight"
-              onPress={() => router.push({ pathname: "/support/new", params: { category: "PAYMENT_RECORD", jobId: statement.jobId } })}
-            />
-          ) : null}
+          {statement.paymentState === "DIFFERENT" ? <SupportLink jobId={statement.jobId} /> : null}
           {statement.myEntry ? (
             <View style={{ gap: space[1] }}>
               <AppText variant="sm" tone="textMuted">
@@ -111,4 +103,13 @@ export function StatementView({ statement, side, onChange, onStale }: { statemen
       <Button label={t("statements.share")} variant="secondary" accessibilityLabel={t("statements.shareA11y")} onPress={share} />
     </>
   );
+}
+
+/** Contact support about this payment record: drawn only while the server has support on, and only asked for when the amounts differ. */
+function SupportLink({ jobId }: { jobId: string }) {
+  const { t } = useT();
+  const router = useRouter();
+  const supportOn = useSupportOn();
+  if (!supportOn) return null;
+  return <TextLink label={t("support.statementLink")} icon="chevronRight" onPress={() => router.push({ pathname: "/support/new", params: { category: "PAYMENT_RECORD", jobId } })} />;
 }
