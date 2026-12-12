@@ -46,6 +46,12 @@ jest.mock("@/api/favourites", () => ({
   favouritesApi: { list: jest.fn(() => Promise.resolve(null)), save: jest.fn(), remove: jest.fn() },
 }));
 
+// Job statements are off (404) unless a test says otherwise: no Statements row or link, and no statements call reaches the network.
+jest.mock("@/api/statements", () => ({
+  ...jest.requireActual("@/api/statements"),
+  statementsApi: { list: jest.fn(() => Promise.resolve(null)), get: jest.fn(), put: jest.fn() },
+}));
+
 // Membership is off (404) unless a test says otherwise: no Membership card, and no membership call reaches the network.
 jest.mock("@/api/membership", () => ({
   ...jest.requireActual("@/api/membership"),

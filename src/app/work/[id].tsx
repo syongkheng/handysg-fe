@@ -7,6 +7,7 @@ import { useSessionActions } from "@/auth/SessionProvider";
 import { AppBar, AppText, BottomBar, Button, FilterChips, Screen, TextLink } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { authErrorMessage } from "@/features/auth/authErrors";
+import { StatementLink } from "@/features/statements/StatementLink";
 import { ReportEntry } from "@/features/report/ReportEntry";
 import { Notice } from "@/features/auth/Notice";
 import { ProposeTime } from "@/features/jobs/ProposeTime";
@@ -320,6 +321,7 @@ function WorkJob({ id }: { id: string }) {
             setGivingUp(open);
             if (open) setProposing(false);
           }} busy={!!busy} onGiveUp={(reason, note) => void giveUp(reason, note)} /> : null}
+        <StatementLink side="HANDYMAN" jobId={job.id} status={job.status} />
         {quoting ? null : <ReportEntry side="HANDYMAN" jobId={job.id} reported={job.reportOpen} />}
         <DangerDialog
           visible={!!asking}
