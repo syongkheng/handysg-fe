@@ -101,6 +101,9 @@ function AppStack() {
               <Stack.Screen name="addresses" />
               <Stack.Screen name="statements/index" />
               <Stack.Screen name="statements/[jobId]" />
+              <Stack.Screen name="support/index" />
+              <Stack.Screen name="support/new" />
+              <Stack.Screen name="support/[id]" />
               <Stack.Screen name="notifications" />
               <Stack.Screen name="account/password" />
               <Stack.Screen name="account/sign-in-methods" />
@@ -109,6 +112,7 @@ function AppStack() {
               <Stack.Screen name="admin/[id]" />
               <Stack.Screen name="admin/report/[id]" />
               <Stack.Screen name="admin/job/[id]" />
+              <Stack.Screen name="admin/support/[id]" />
             </Stack.Protected>
             {/* Open to everyone, locked or not: the legal pages, Help and safety and the account's PDPA rights. */}
             <Stack.Screen name="terms" />

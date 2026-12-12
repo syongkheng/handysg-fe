@@ -38,6 +38,9 @@ import AddressesScreen from "@/app/addresses";
 import FavouritesScreen from "@/app/favourites";
 import StatementsScreen from "@/app/statements/index";
 import StatementScreen from "@/app/statements/[jobId]";
+import SupportScreen from "@/app/support/index";
+import NewSupportScreen from "@/app/support/new";
+import SupportThreadScreen from "@/app/support/[id]";
 import MembershipScreen from "@/app/membership";
 import HandymanScreen from "@/app/handyman";
 import ApprovedTradeScreen from "@/app/handyman/[trade]";
@@ -45,6 +48,7 @@ import JobDetailScreen from "@/app/job/[id]";
 import PrivacyScreen from "@/app/privacy";
 import AdminReportScreen from "@/app/admin/report/[id]";
 import AdminJobScreen from "@/app/admin/job/[id]";
+import AdminSupportScreen from "@/app/admin/support/[id]";
 import HandymanReportScreen from "@/app/work/[id]/report";
 import CustomerReportScreen from "@/app/job/[id]/report";
 import NotificationsScreen from "@/app/notifications";
@@ -88,6 +92,9 @@ export const appRoutes = {
   membership: MembershipScreen,
   "statements/index": StatementsScreen,
   "statements/[jobId]": StatementScreen,
+  "support/index": SupportScreen,
+  "support/new": NewSupportScreen,
+  "support/[id]": SupportThreadScreen,
   notifications: NotificationsScreen,
   handyman: HandymanScreen,
   "handyman/[trade]": ApprovedTradeScreen,
@@ -102,6 +109,7 @@ export const appRoutes = {
   "admin/[id]": AdminApplicationScreen,
   "admin/report/[id]": AdminReportScreen,
   "admin/job/[id]": AdminJobScreen,
+  "admin/support/[id]": AdminSupportScreen,
   diagnostics: DiagnosticsScreen,
   "date-of-birth": DateOfBirthScreen,
   terms: TermsScreen,

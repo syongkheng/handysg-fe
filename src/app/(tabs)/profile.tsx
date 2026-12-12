@@ -3,6 +3,7 @@ import { useSession, useSessionActions } from "@/auth/SessionProvider";
 import { AppText, Button, Screen } from "@/components";
 import { useAddresses } from "@/features/address/useAddresses";
 import { StatementsRow } from "@/features/statements/StatementsRow";
+import { SupportRow } from "@/features/support/SupportRow";
 import { useFavourites } from "@/features/favourites/useFavourites";
 import { GuestTab } from "@/features/auth/GuestTab";
 import { handymanAccess } from "@/features/handyman/access";
@@ -86,6 +87,7 @@ export default function ProfileScreen() {
         </SettingsGroup>
       ) : null}
       <StatementsRow side="CUSTOMER" />
+      <SupportRow />
       <SettingsGroup title={t("settings.security")}>
         <LinkRow label={t("settings.changePassword")} href="/account/password" />
         {showSignInMethods ? <LinkRow label={t("social.methods.bar")} href="/account/sign-in-methods" /> : null}

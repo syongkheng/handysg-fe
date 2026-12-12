@@ -7,6 +7,7 @@ import { EarningsView } from "@/features/handyman/EarningsView";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
 import { MembershipCard } from "@/features/membership/MembershipCard";
 import { StatementsRow } from "@/features/statements/StatementsRow";
+import { SupportRow } from "@/features/support/SupportRow";
 import { WalletNote } from "@/features/handyman/WalletNote";
 
 export default function WalletScreen() {
@@ -28,6 +29,7 @@ export default function WalletScreen() {
       {earns ? <MembershipCard role="HANDYMAN" /> : null}
       {earns ? <EarningsView /> : <WalletNote />}
       {earns ? <StatementsRow side="HANDYMAN" /> : null}
+      <SupportRow />
     </Screen>
   );
 }

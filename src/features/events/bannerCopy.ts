@@ -3,10 +3,13 @@ import type { IconName } from "@/components";
 import { tradeName } from "@/features/jobs/jobFormat";
 import type { TradeId } from "@/features/home/trades";
 import { LICENCE_PATH, noticeParams, notificationIcon, notificationPath, notificationTitle } from "@/features/notify/wording";
-import type { EventSignal, MembershipSignal } from "./eventStream";
+import type { EventSignal, MembershipSignal, SupportSignal } from "./eventStream";
 
 /** The page a membership notice (and its live banner) opens. */
 export const MEMBERSHIP_PATH = "/membership" as const;
+
+/** The page a support notice (and its live banner) opens: the request, by its id. */
+export const SUPPORT_PATH = "/support/[id]" as const;
 
 /** A customer's chat with one offeror, before anyone is chosen. */
 export const OFFER_CHAT_PATH = "/job/[id]/offers/[offerId]" as const;
@@ -19,7 +22,7 @@ export interface BannerContent {
   /** The person has to answer: the warning look, as on the Active job panel. */
   needsYou: boolean;
   /** The page a tap opens, for the reader's side. */
-  path: ReturnType<typeof notificationPath> | typeof LICENCE_PATH | typeof OFFER_CHAT_PATH | typeof MEMBERSHIP_PATH;
+  path: ReturnType<typeof notificationPath> | typeof LICENCE_PATH | typeof OFFER_CHAT_PATH | typeof MEMBERSHIP_PATH | typeof SUPPORT_PATH;
   /** Page params beyond the job's id: the offer to open, or `to: "offers"` to scroll the job to its offers. */
   params?: Record<string, string>;
 }
@@ -128,6 +131,22 @@ export function membershipBanner(signal: Pick<MembershipSignal, "kind" | "role">
     case "TIER_DOWN_WARNING_30":
     case "TIER_DOWN_WARNING_7":
       return { title: t("membership.banner.maySoon"), icon: "alert", needsYou: true, path: MEMBERSHIP_PATH };
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * A support signal: that staff replied or closed a request, and nothing else (no text, category or job). Tapping opens that
+ * request. A kind this app doesn't know shows nothing.
+ */
+export function supportBanner(signal: Pick<SupportSignal, "kind" | "requestId">): BannerContent | undefined {
+  const params = { id: signal.requestId };
+  switch (signal.kind) {
+    case "SUPPORT_REPLY":
+      return { title: t("support.banner.reply"), icon: "message", needsYou: true, path: SUPPORT_PATH, params };
+    case "SUPPORT_CLOSED":
+      return { title: t("support.banner.closed"), icon: "checkCircle", needsYou: false, path: SUPPORT_PATH, params };
     default:
       return undefined;
   }

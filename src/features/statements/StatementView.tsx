@@ -6,6 +6,7 @@ import { AppText, Button, Card, Section, TextLink } from "@/components";
 import { Notice } from "@/features/auth/Notice";
 import { FactRow } from "@/features/jobs/FactRow";
 import { formatDate, tradeName } from "@/features/jobs/jobFormat";
+import { useSupportOn } from "@/features/support/useSupportOptions";
 import { money, useT } from "@/i18n";
 import { space } from "@/theme";
 import { PaymentForm } from "./PaymentForm";
@@ -72,6 +73,7 @@ export function StatementView({ statement, side, onChange, onStale }: { statemen
               onPress={() => router.push(side === "CUSTOMER" ? { pathname: "/job/[id]/messages", params: { id: statement.jobId } } : { pathname: "/work/[id]/messages", params: { id: statement.jobId } })}
             />
           ) : null}
+          {statement.paymentState === "DIFFERENT" ? <SupportLink jobId={statement.jobId} /> : null}
           {statement.myEntry ? (
             <View style={{ gap: space[1] }}>
               <AppText variant="sm" tone="textMuted">
@@ -101,4 +103,13 @@ export function StatementView({ statement, side, onChange, onStale }: { statemen
       <Button label={t("statements.share")} variant="secondary" accessibilityLabel={t("statements.shareA11y")} onPress={share} />
     </>
   );
+}
+
+/** Contact support about this payment record: drawn only while the server has support on, and only asked for when the amounts differ. */
+function SupportLink({ jobId }: { jobId: string }) {
+  const { t } = useT();
+  const router = useRouter();
+  const supportOn = useSupportOn();
+  if (!supportOn) return null;
+  return <TextLink label={t("support.statementLink")} icon="chevronRight" onPress={() => router.push({ pathname: "/support/new", params: { category: "PAYMENT_RECORD", jobId } })} />;
 }
