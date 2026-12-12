@@ -440,4 +440,10 @@ describe("handyman badge family (HFE-31)", () => {
     expect(j).toContain(light().tierHPrincipal);
     expect(j).not.toContain(light().tierGold);
   });
+  it("draws the first-job medal in the handyman palette, with no customer colour", async () => {
+    await renderWithTheme(<Milestones side={side({ role: "HANDYMAN", tier: "GOLD", jobsCounted: 5 })} />);
+    const j = JSON.stringify(screen.toJSON());
+    expect(j).toContain(light().tierHDistinguished);
+    expect(j).not.toContain(light().tierGold);
+  });
 });

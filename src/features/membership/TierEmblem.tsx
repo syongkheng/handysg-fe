@@ -19,7 +19,7 @@ const hex = (r: number) =>
     return `${(50 + r * Math.cos(a)).toFixed(1)},${(50 + r * Math.sin(a)).toFixed(1)}`;
   }).join(" ");
 const HEX = hex(30);
-const HEX_FOIL = hex(35);
+const HEX_FOIL = hex(36);
 
 /** A level's accent colour (decorative only). A handyman's levels have their own workshop family; a customer's are metals. */
 export const metalOf = (color: ThemeColors, tier: Tier, role: MemberRole = "CUSTOMER"): string =>
@@ -89,9 +89,9 @@ export const TierEmblem = memo(function TierEmblem({ tier, size, locked = false,
 });
 
 const STARS = [
-  { x: 30, y: 14 },
-  { x: 50, y: 8 },
-  { x: 70, y: 14 },
+  { x: 29, y: 8 },
+  { x: 50, y: 5 },
+  { x: 71, y: 8 },
 ];
 
 /**
@@ -112,18 +112,18 @@ function HandymanEmblem({ tier, fill, ink, line, locked }: { tier: Tier; fill: s
           <Path d="M80 80 C94 64 94 36 80 20" {...strokeOnly} />
         </>
       ) : null}
-      {has("foil") && !locked ? <Polygon points={HEX_FOIL} fill="none" stroke={fill} strokeWidth={2} strokeLinejoin="round" /> : null}
+      {has("foil") && !locked ? <Polygon points={HEX_FOIL} fill="none" stroke={fill} strokeWidth={5} strokeLinejoin="round" /> : null}
       <Polygon points={HEX} fill={fill} />
       {has("stars")
         ? STARS.map((p) => (
-            <Circle key={p.x} cx={p.x} cy={p.y} r="4.5" fill={fill} />
+            <Circle key={p.x} cx={p.x} cy={p.y} r="6" fill={fill} />
           ))
         : null}
       {has("spanner") ? (
         <>
-          <Line x1="37" y1="63" x2="60" y2="40" {...line} strokeWidth={7} />
-          <Circle cx="64" cy="36" r="8" {...line} strokeWidth={5} />
-          <Polygon points="64,36 76,28 72,40" fill={fill} />
+          <Line x1="39" y1="61" x2="57" y2="43" {...line} strokeWidth={7} />
+          <Circle cx="61" cy="39" r="7" {...line} strokeWidth={5} />
+          <Polygon points="61,39 68,35 66,43" fill={fill} />
         </>
       ) : (
         <Circle cx="50" cy="50" r="11" fill={ink} />

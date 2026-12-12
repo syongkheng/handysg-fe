@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import type { MembershipSide } from "@/api/membership";
+import type { MemberRole, MembershipSide } from "@/api/membership";
 import { AppText, Icon, Section } from "@/components";
 import { hiddenFromReaders } from "@/components/hiddenFromReaders";
 import { useT } from "@/i18n";
@@ -26,7 +26,7 @@ export function Milestones({ side }: { side: MembershipSide }) {
             style={{ flexGrow: 1, flexBasis: "45%", gap: space[2], padding: space[4], borderRadius: radius.lg, backgroundColor: m.earned ? hero.raised : hero.bg, minHeight: size.row }}
           >
             <View {...hiddenFromReaders} style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
-              {m.tier ? <TierEmblem tier={m.tier} size={size.chip} locked={!m.earned} role={side.role} /> : <MedalIcon earned={m.earned} />}
+              {m.tier ? <TierEmblem tier={m.tier} size={size.chip} locked={!m.earned} role={side.role} /> : <MedalIcon earned={m.earned} role={side.role} />}
             </View>
             <AppText weight={600} tone="heroText">
               {m.title}
@@ -47,11 +47,12 @@ export function Milestones({ side }: { side: MembershipSide }) {
 }
 
 /** The "first job" milestone has no tier, so it gets a plain disc with a tick. */
-function MedalIcon({ earned }: { earned: boolean }) {
+function MedalIcon({ earned, role }: { earned: boolean; role: MemberRole }) {
   const { color } = useTheme();
+  const hero = heroOf(color, role);
   return (
-    <View style={{ width: size.chip, height: size.chip, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: earned ? color.tierGold : color.heroTrack }}>
-      <Icon name="check" size={size.iconMd} color={color.heroBg} />
+    <View style={{ width: size.chip, height: size.chip, borderRadius: radius.full, alignItems: "center", justifyContent: "center", backgroundColor: earned ? (role === "HANDYMAN" ? color.tierHDistinguished : color.tierGold) : hero.track }}>
+      <Icon name="check" size={size.iconMd} color={hero.bg} />
     </View>
   );
 }
