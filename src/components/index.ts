@@ -18,3 +18,4 @@ export { EmptyState } from "./EmptyState";
 export { SkeletonCard, SkeletonList } from "./Skeleton";
 export { ErrorState } from "./ErrorState";
 export { FadeIn, FADE_IN_MS } from "./FadeIn";
+export { PageTitle } from "./PageTitle";

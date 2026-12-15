@@ -1,7 +1,6 @@
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { View } from "react-native";
-import { AppText, Screen } from "@/components";
+import { PageTitle, Screen } from "@/components";
 import { useT } from "@/i18n";
 import { space } from "@/theme";
 import { SignInPrompt } from "./SignInPrompt";
@@ -11,12 +10,8 @@ export function GuestTab({ title, reason, children, footer }: { title: string; r
   const router = useRouter();
   const { t } = useT();
   return (
-    <Screen edges={["top", "left", "right"]} footer={footer}>
-      <View style={{ paddingTop: space[2] }}>
-        <AppText variant="2xl" accessibilityRole="header">
-          {title}
-        </AppText>
-      </View>
+    <Screen edges={["top", "left", "right"]} footer={footer} gap={space[6]}>
+      <PageTitle title={title} />
       <SignInPrompt
         title={t("settings.guestTitle")}
         reason={reason}

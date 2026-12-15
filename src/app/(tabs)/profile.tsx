@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { useSession, useSessionActions } from "@/auth/SessionProvider";
-import { AppText, Button, Screen } from "@/components";
+import { AppText, Button, PageTitle, Screen } from "@/components";
 import { useAddresses } from "@/features/address/useAddresses";
 import { StatementsRow } from "@/features/statements/StatementsRow";
 import { SupportRow } from "@/features/support/SupportRow";
@@ -69,11 +69,8 @@ export default function ProfileScreen() {
   }
 
   return (
-    <Screen edges={["top", "left", "right"]} footer={<AppVersion />}>
-      <AppText variant="2xl" accessibilityRole="header">
-        {t("nav.profile")}
-      </AppText>
-      <AppText tone="textMuted">{session.user.username}</AppText>
+    <Screen edges={["top", "left", "right"]} footer={<AppVersion />} gap={space[6]}>
+      <PageTitle title={t("nav.profile")} subtitle={session.user.username} />
       <MembershipCard role="CUSTOMER" />
       <HandymanProfileRows />
       {access === "approved" || access === "lapsed" ? <HandymanStatsCard /> : null}

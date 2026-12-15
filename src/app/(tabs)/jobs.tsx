@@ -3,7 +3,7 @@ import { View } from "react-native";
 import type { CustomerJob } from "@/api/jobs";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSession } from "@/auth/SessionProvider";
-import { AppText, EmptyState, ErrorState, FadeIn, Screen, SkeletonList, usePullRefresh } from "@/components";
+import { AppText, EmptyState, PageTitle, ErrorState, FadeIn, Screen, SkeletonList, usePullRefresh } from "@/components";
 import { GuestTab } from "@/features/auth/GuestTab";
 import { isFinished } from "@/features/jobs/jobFormat";
 import { JobRow } from "@/features/jobs/JobRow";
@@ -33,10 +33,8 @@ function MyJobs() {
   );
 
   return (
-    <Screen edges={["top", "left", "right"]} {...usePullRefresh(jobs.refreshNow)}>
-      <AppText variant="2xl" accessibilityRole="header">
-        {t("nav.jobs")}
-      </AppText>
+    <Screen edges={["top", "left", "right"]} gap={space[6]} {...usePullRefresh(jobs.refreshNow)}>
+      <PageTitle title={t("nav.jobs")} />
       {jobs.status === "loading" ? <SkeletonList label={t("home.loadingJobs")} /> : null}
       {jobs.status === "error" ? (
         <ErrorState title={t("home.cantLoadJobs")} onRetry={jobs.reload}>
