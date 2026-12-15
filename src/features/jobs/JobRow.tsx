@@ -6,6 +6,7 @@ import { TradeIconChip } from "@/features/handyman/TradeIconChip";
 import { TRADES } from "@/features/home/trades";
 import { t, tn, useT } from "@/i18n";
 import { radius, size, space, useTheme } from "@/theme";
+import { waitsOnCustomer } from "./needsYou";
 import { etaText, isFinished, jobSteps, jobStageLabel, jobStatusPill, jobStatusTime, jobStepIndex, jobTitle, jobWaitingFor, tradeName, whenLabel, type JobProgress, type JobSide } from "./jobFormat";
 
 /** What a job card shows, from either side. The handyman's also names the district. */
@@ -56,6 +57,8 @@ export function JobRow({ job, onPress, side = "CUSTOMER" }: { job: RowJob; onPre
   const cancelled = job.status === "CANCELLED";
   const trade = TRADES.find((t) => t.id === job.trade);
   const cues = cuesFor(job, side);
+  // An answer only the customer can give is due: the pill already says so in words; a warning border helps the card stand out in a list.
+  const needsYou = side === "CUSTOMER" && !!job.actions && waitsOnCustomer({ actions: job.actions, status: job.status, offerCount: job.offerCount });
 
   return (
     <PressableCard
@@ -65,7 +68,7 @@ export function JobRow({ job, onPress, side = "CUSTOMER" }: { job: RowJob; onPre
       accessibilityHint={onPress ? t("jobpage.row.opens") : undefined}
       disabled={!onPress}
       onPress={onPress}
-      style={{ gap: space[3] }}
+      style={[{ gap: space[3] }, needsYou && { borderColor: color.warning }]}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
         <TradeIconChip trade={trade} muted={cancelled} />
