@@ -1,10 +1,12 @@
 import { Pressable, View } from "react-native";
 import { radius, size, space, useTheme } from "@/theme";
 import { Icon, type IconName } from "./Icon";
+import { usePressScale } from "./pressFeedback";
 
 /** Round 44px icon-only button. `label` is required: it is the only thing a screen reader announces. */
 export function IconButton({ icon, label, onPress, dot = false }: { icon: IconName; label: string; onPress: () => void; /** Something new: say so in the label too. */ dot?: boolean }) {
   const { color } = useTheme();
+  const pressScale = usePressScale();
   return (
     <Pressable
       accessibilityRole="button"
@@ -12,6 +14,7 @@ export function IconButton({ icon, label, onPress, dot = false }: { icon: IconNa
       onPress={onPress}
       hitSlop={4}
       style={({ pressed }) => ({
+        ...pressScale(pressed),
         width: size.tapTarget,
         height: size.tapTarget,
         borderRadius: radius.full,

@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, View, type PressableProps } from "react-n
 import { radius, size, space, useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { hiddenFromReaders } from "./hiddenFromReaders";
-import { usePressScale } from "./pressFeedback";
+import { PRESSED_FILL_OPACITY, usePressScale } from "./pressFeedback";
 
 export interface ButtonProps extends Omit<PressableProps, "children" | "style"> {
   label: string;
@@ -72,16 +72,21 @@ export function Button({
           opacity: disabled && !loading ? 0.5 : 1,
         },
         primary
-          ? { backgroundColor: pressed ? color.primaryHover : color.primary }
+          ? { backgroundColor: pressed && !unpressable ? color.primaryHover : color.primary }
           : danger || warning
-            ? { backgroundColor: danger ? color.danger : color.warning, opacity: pressed ? 0.85 : disabled && !loading ? 0.5 : 1 }
-            : { backgroundColor: pressed ? color.surfaceMuted : color.surface, borderWidth: 1, borderColor: color.borderStrong },
+            ? { backgroundColor: danger ? color.danger : color.warning, opacity: pressed && !unpressable ? PRESSED_FILL_OPACITY : disabled && !loading ? 0.5 : 1 }
+            : { backgroundColor: pressed && !unpressable ? color.surfaceMuted : color.surface, borderWidth: 1, borderColor: color.borderStrong },
         !unpressable && pressScale(pressed),
         focused && { outlineStyle: "solid", outlineWidth: 3, outlineColor: color.focusRing, outlineOffset: 0 },
       ]}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space[2] }}>
-        {loading && <ActivityIndicator color={fg} {...hiddenFromReaders} />}
+      {/* The spinner sits just left of the label, out of the flow, so the label (and the button's width) never moves. */}
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        {loading && (
+          <View testID="button-spinner" style={{ position: "absolute", right: "100%", marginRight: space[2] }}>
+            <ActivityIndicator color={fg} {...hiddenFromReaders} />
+          </View>
+        )}
         <AppText variant="lg" style={{ color: fg }}>
           {label}
         </AppText>
