@@ -2,11 +2,14 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import { createRef, type ComponentRef } from "react";
 import type { TextInput } from "react-native";
 import { StyleSheet } from "react-native";
+import { resetLanguage, setLanguage } from "@/i18n";
 import { renderWithTheme } from "@/test/render";
 import { color, size } from "@/theme/tokens.generated";
 import { TextField } from "./TextField";
 
 const inputStyle = (label: string) => StyleSheet.flatten(screen.getByLabelText(label).props.style);
+
+afterEach(() => resetLanguage());
 
 describe("TextField", () => {
   it("shows a visible label that is also the input's accessible name, and reports typing", async () => {
@@ -87,6 +90,15 @@ describe("TextField", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "Hide password" }));
     expect(screen.getByLabelText("Password").props.secureTextEntry).toBe(true);
+  });
+
+  it("words the Show / Hide toggle in the chosen language", async () => {
+    await setLanguage("ms");
+    await renderWithTheme(<TextField label="Kata laluan" secureToggle />);
+    expect(screen.getByRole("button", { name: "Tunjuk kata laluan" })).toBeOnTheScreen();
+    expect(screen.getByText("Tunjuk")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Tunjuk kata laluan" }));
+    expect(screen.getByRole("button", { name: "Sembunyikan kata laluan" })).toBeOnTheScreen();
   });
 
   it("names the toggle after the field's label", async () => {

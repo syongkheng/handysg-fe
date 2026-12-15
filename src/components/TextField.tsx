@@ -1,7 +1,9 @@
 import { useState, type ComponentRef, type Ref } from "react";
 import { Pressable, TextInput, View, type TextInputProps } from "react-native";
+import { useT } from "@/i18n";
 import { fontFamily, radius, size, space, text, useTheme } from "@/theme";
 import { AppText } from "./AppText";
+import { Icon } from "./Icon";
 
 export interface TextFieldProps extends Omit<TextInputProps, "style"> {
   /** Always visible above the input; also its accessible name. */
@@ -20,6 +22,7 @@ export interface TextFieldProps extends Omit<TextInputProps, "style"> {
 
 export function TextField({ label, error, helper, secureToggle = false, rows = 3, maxRows, ref, onFocus, onBlur, editable = true, ...rest }: TextFieldProps) {
   const { color } = useTheme();
+  const { t } = useT();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const note = error ?? helper;
@@ -70,7 +73,7 @@ export function TextField({ label, error, helper, secureToggle = false, rows = 3
         {secureToggle ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={revealed ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+            accessibilityLabel={t(revealed ? "common.hideField" : "common.showField", { field: label.toLowerCase() })}
             onPress={() => setRevealed((r) => !r)}
             style={{
               position: "absolute",
@@ -83,15 +86,23 @@ export function TextField({ label, error, helper, secureToggle = false, rows = 3
             }}
           >
             <AppText variant="sm" weight={600} tone="link">
-              {revealed ? "Hide" : "Show"}
+              {revealed ? t("common.hide") : t("common.show")}
             </AppText>
           </Pressable>
         ) : null}
       </View>
       {note ? (
-        <AppText variant="xs" tone={error ? "danger" : "textMuted"} accessibilityLiveRegion={error ? "polite" : "none"}>
-          {note}
-        </AppText>
+        // An error also carries an alert icon, so it never rests on colour alone.
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space[1] }}>
+          {error ? (
+            <View style={{ height: text.xs.lineHeight, justifyContent: "center" }}>
+              <Icon name="alert" size={size.iconSm} color={color.danger} />
+            </View>
+          ) : null}
+          <AppText variant="xs" tone={error ? "danger" : "textMuted"} accessibilityLiveRegion={error ? "polite" : "none"} style={{ flexShrink: 1 }}>
+            {note}
+          </AppText>
+        </View>
       ) : null}
     </View>
   );
