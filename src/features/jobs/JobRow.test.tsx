@@ -1,4 +1,3 @@
-import { color } from "@/theme/tokens.generated";
 import { fireEvent, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import type { CustomerJob, JobStatus } from "@/api/jobs";
