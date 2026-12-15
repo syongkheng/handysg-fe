@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { handymanJobsApi } from "@/api/handymanJobs";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { AppText, Button, EmptyState, FilterChips, SkeletonList, useRegisterRefresh } from "@/components";
+import { AppText, EmptyState, ErrorState, FadeIn, FilterChips, SkeletonList, useRegisterRefresh } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
-import { Notice } from "@/features/auth/Notice";
 import { StaleNote } from "@/features/jobs/StaleNote";
 import { JOB_POLL_MS, useLiveData } from "@/features/jobs/useLiveData";
 import { useOpenOnce } from "@/hooks/useOpenOnce";
 import { AvailableCard } from "./AvailableCard";
 import { useT } from "@/i18n";
+import { space } from "@/theme";
 import { AVAILABLE_FILTERS, EMPTY_FILTER_TEXT, filterAvailable, type AvailableFilter } from "./availableFilter";
 import { refreshAvailableCount } from "./useAvailableCount";
 import { useRecheckAccess } from "./useRecheckAccess";
@@ -38,16 +38,13 @@ export function AvailableList() {
   if (state.status === "loading") return <SkeletonList label={t("work.loadingOpen")} />;
   if (state.status === "error") {
     return (
-      <>
-        <Notice title={t("work.cantLoadOpen")}>{authErrorMessage(state.error)}</Notice>
-        <Button label={t("common.tryAgain")} variant="secondary" onPress={reload} />
-      </>
+      <ErrorState title={t("work.cantLoadOpen")} onRetry={reload}>{authErrorMessage(state.error)}</ErrorState>
     );
   }
   const all = state.data.jobs;
   const jobs = filterAvailable(all, filter);
   return (
-    <>
+    <FadeIn style={{ gap: space[4] }}>
       {state.stale ? <StaleNote onRetry={refresh} /> : null}
       {all.length === 0 ? (
         <EmptyState icon="briefcase" title={t("work.noOpenTitle")}>
@@ -69,6 +66,6 @@ export function AvailableList() {
       {jobs.map((job) => (
         <AvailableCard key={job.id} job={job} onPress={() => open({ pathname: "/work/[id]", params: { id: job.id } })} />
       ))}
-    </>
+    </FadeIn>
   );
 }

@@ -10,6 +10,7 @@ import { SessionProvider, useSession } from "@/auth/SessionProvider";
 import { EventBanner } from "@/features/events/EventBanner";
 import { EventsProvider } from "@/features/events/EventsProvider";
 import { LaunchPage } from "@/hooks/useGoBack";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { initLanguage, refreshSystemLanguage } from "@/i18n";
 import { fontAssets, ThemeProvider, useTheme, WebKeyboard } from "@/theme";
 
@@ -51,6 +52,7 @@ export default function RootLayout() {
 
 function AppStack() {
   const { scheme, color } = useTheme();
+  const reducedMotion = useReducedMotion();
   // An account with no date of birth, or locked for being under 18, gets that page instead of the
   // app. The router drops guarded pages from history and refuses links to them.
   const session = useSession();
@@ -76,6 +78,8 @@ function AppStack() {
               contentStyle: { backgroundColor: color.bg },
               // No native headers anywhere: every page draws its own <AppBar /> (see CLAUDE.md, App rules).
               headerShown: false,
+              // The platform's own push and modal transitions; with reduced motion, a plain cross-fade (no sliding).
+              animation: reducedMotion ? "fade" : "default",
             }}
           >
             <Stack.Protected guard={gated} redirectTo="/">

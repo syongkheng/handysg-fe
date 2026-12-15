@@ -1,6 +1,7 @@
 import { useSession } from "@/auth/SessionProvider";
-import { AppText, Screen } from "@/components";
+import { PageTitle, Screen } from "@/components";
 import { useT } from "@/i18n";
+import { space } from "@/theme";
 import { GuestTab } from "@/features/auth/GuestTab";
 import { handymanAccess } from "@/features/handyman/access";
 import { EarningsView } from "@/features/handyman/EarningsView";
@@ -22,10 +23,8 @@ export default function WalletScreen() {
   const earns = access === "approved" || access === "lapsed";
 
   return (
-    <Screen edges={["top", "left", "right"]}>
-      <AppText variant="2xl" accessibilityRole="header">
-        {t("nav.wallet")}
-      </AppText>
+    <Screen edges={["top", "left", "right"]} gap={space[6]}>
+      <PageTitle title={t("nav.wallet")} />
       {earns ? <MembershipCard role="HANDYMAN" /> : null}
       {earns ? <EarningsView /> : <WalletNote />}
       {earns ? <StatementsRow side="HANDYMAN" /> : null}

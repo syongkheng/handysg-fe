@@ -1,6 +1,7 @@
 import { Pressable } from "react-native";
 import { size, useTheme } from "@/theme";
 import { Icon } from "./Icon";
+import { PRESSED_QUIET_OPACITY, usePressScale } from "./pressFeedback";
 
 /** Half of what a 44px box has around a 16px icon: taken back as margin, so the layout sees only the pencil. */
 const AROUND = (size.tapTarget - size.iconSm) / 2;
@@ -11,6 +12,7 @@ const AROUND = (size.tapTarget - size.iconSm) / 2;
  */
 export function EditPencil({ label, onPress, dropped = 0 }: { label: string; onPress: () => void; dropped?: number }) {
   const { color } = useTheme();
+  const pressScale = usePressScale();
   return (
     <Pressable
       accessibilityRole="button"
@@ -23,7 +25,8 @@ export function EditPencil({ label, onPress, dropped = 0 }: { label: string; onP
         justifyContent: "center",
         margin: -AROUND,
         marginTop: dropped - AROUND,
-        opacity: pressed ? 0.6 : 1,
+        opacity: pressed ? PRESSED_QUIET_OPACITY : 1,
+        ...pressScale(pressed),
       })}
     >
       <Icon name="edit" size={size.iconSm} color={color.link} />

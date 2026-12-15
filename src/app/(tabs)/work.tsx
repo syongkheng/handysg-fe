@@ -1,7 +1,8 @@
 import { t, useT } from "@/i18n";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { AppText, Button, FilterChips, Screen } from "@/components";
+import { space } from "@/theme";
+import { Button, FilterChips, PageTitle, Screen } from "@/components";
 import { Notice } from "@/features/auth/Notice";
 import { handymanAccess } from "@/features/handyman/access";
 import { useHandymanApplications } from "@/features/handyman/useHandymanApplications";
@@ -75,10 +76,8 @@ export default function WorkScreen() {
     if (asked === "mine" || asked === "offers" || asked === "available") setView(asked);
   }
   const frame = (content: ReactNode) => (
-    <Screen edges={["top", "left", "right"]}>
-      <AppText variant="2xl" accessibilityRole="header">
-        {t("nav.work")}
-      </AppText>
+    <Screen edges={["top", "left", "right"]} gap={space[6]}>
+      <PageTitle title={t("nav.work")} />
       {content}
     </Screen>
   );

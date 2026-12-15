@@ -235,6 +235,14 @@ describe("BookingBar", () => {
     expect(screen.getByRole("button", { name: /New time to answer\. 2 new messages\./ })).toBeOnTheScreen();
   });
 
+  it("outlines in the warning colour only a job that waits on the customer", async () => {
+    const border = (label: RegExp) => StyleSheet.flatten(screen.getByRole("button", { name: label }).props.style).borderColor;
+    await renderWithTheme(<JobRow job={job({ status: "QUOTED", actions: ["APPROVE_QUOTE"] })} onPress={jest.fn()} />);
+    expect(border(/./)).toBe(color.light.warning);
+    await renderWithTheme(<JobRow job={job({ id: "Jb77", status: "ACCEPTED", actions: [] })} side="HANDYMAN" onPress={jest.fn()} />);
+    expect(screen.getAllByRole("button").map((b) => StyleSheet.flatten(b.props.style).borderColor)).toContain(color.light.border);
+  });
+
   it("shows no unread cue on a finished job, from either side", async () => {
     await renderWithTheme(<JobRow job={job({ status: "COMPLETED", unreadMessages: 3 })} onPress={jest.fn()} />);
     expect(screen.queryByText("3 new messages")).toBeNull();

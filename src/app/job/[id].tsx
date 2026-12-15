@@ -5,7 +5,7 @@ import { ApiError } from "@/api/ApiError";
 import { authApi, type SavedAddress } from "@/api/auth";
 import { jobsApi, type CancelReason, type CustomerJob, type JobOptions, type UpdateJobInput } from "@/api/jobs";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { AppBar, AppText, Button, Card, EditPencil, Screen, Section, StatusPill, TextField, TextLink } from "@/components";
+import { AppBar, AppText, Button, Card, EditPencil, ErrorState, Screen, Section, StatusPill, TextField, TextLink } from "@/components";
 import { SignedInOnly } from "@/features/account/SignedInOnly";
 import { StatementLink } from "@/features/statements/StatementLink";
 import { FavouriteActions } from "@/features/favourites/FavouriteActions";
@@ -141,10 +141,7 @@ function JobDetail({ scrollRef }: { scrollRef: RefObject<ScrollViewInstance | nu
     return notFound ? (
       <Notice title={t("jobs.notFoundTitle")}>{t("jobs.notFoundBody")}</Notice>
     ) : (
-      <>
-        <Notice title={t("jobs.cantLoadJob")}>{authErrorMessage(state.error)}</Notice>
-        <Button label={t("common.tryAgain")} variant="secondary" onPress={reload} />
-      </>
+      <ErrorState title={t("jobs.cantLoadJob")} onRetry={reload}>{authErrorMessage(state.error)}</ErrorState>
     );
   }
 

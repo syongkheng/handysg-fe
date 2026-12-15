@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { View } from "react-native";
 import { useSession } from "@/auth/SessionProvider";
 import { useRequireAuth } from "@/auth/useRequireAuth";
-import { AppText, Screen, Section, SkeletonList, TextLink, useRegisterRefresh } from "@/components";
+import { EmptyState, ErrorState, FadeIn, Screen, Section, SkeletonList, TextLink, useRegisterRefresh, AppText } from "@/components";
 import { IconButton } from "@/components/IconButton";
 import { SignInPrompt } from "@/features/auth/SignInPrompt";
 import { AddressChip } from "@/features/home/AddressChip";
@@ -103,10 +103,10 @@ function RecentJobs() {
     }, [refresh]),
   );
   if (jobs.status === "loading") return <SkeletonList label={t("home.loadingJobs")} count={2} />;
-  if (jobs.status === "error") return <AppText tone="textMuted">{jobs.message}</AppText>;
-  if (jobs.jobs.length === 0) return <AppText tone="textMuted">{t("home.noJobs")}</AppText>;
+  if (jobs.status === "error") return <ErrorState title={t("home.cantLoadJobs")} onRetry={jobs.reload}>{jobs.message}</ErrorState>;
+  if (jobs.jobs.length === 0) return <EmptyState icon="jobs" title={t("home.noJobsTitle")}>{t("home.noJobsPick")}</EmptyState>;
   return (
-    <View style={{ gap: space[3] }}>
+    <FadeIn style={{ gap: space[3] }}>
       {jobs.stale ? <StaleNote onRetry={jobs.refreshNow} /> : null}
       {jobs.jobs.slice(0, RECENT_JOBS).map((job) => (
         <JobRow key={job.id} job={job} onPress={() => router.push({ pathname: "/job/[id]", params: { id: job.id } })} />
@@ -116,6 +116,6 @@ function RecentJobs() {
           <TextLink label={t("home.seeAllJobs")} onPress={() => router.push("/jobs")} />
         </View>
       ) : null}
-    </View>
+    </FadeIn>
   );
 }

@@ -181,7 +181,7 @@ describe("Log in with Google", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     await fireEvent.changeText(await screen.findByLabelText("Password"), "wrong");
     await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
-    expect(await screen.findByText("That password isn't right. Try again. Try signing in with Google, or reset your password.")).toBeOnTheScreen();
+    expect(await screen.findByText("That password isn’t right. Try again. Try signing in with Google, or reset your password.")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeOnTheScreen();
   });
 
@@ -193,7 +193,7 @@ describe("Log in with Google", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     await fireEvent.changeText(await screen.findByLabelText("Password"), "wrong");
     await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
-    expect(await screen.findByText("That password isn't right. Try again.")).toBeOnTheScreen();
+    expect(await screen.findByText("That password isn’t right. Try again.")).toBeOnTheScreen();
   });
 });
 

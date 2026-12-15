@@ -11,7 +11,7 @@ export const auth = defineMessages({
     "auth.enterPasswordCode": "Enter your password. We’ll then email you a 6-digit code.",
     "auth.usernameRequired": "Enter your username.",
     "auth.passwordRequired": "Enter your password.",
-    "auth.wrongPassword": "That password isn't right. Try again.",
+    "auth.wrongPassword": "That password isn’t right. Try again.",
     "auth.sessionExpiredTitle": "Your session has expired",
     "auth.sessionExpiredBody": "For your security, please log in again to continue.",
     "auth.username": "Username",

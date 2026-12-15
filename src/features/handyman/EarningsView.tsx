@@ -2,9 +2,8 @@ import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { handymanApi, type EarningsItem } from "@/api/handyman";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { AppText, Button, Card, EmptyState, Icon, Section, SkeletonList, useRegisterRefresh } from "@/components";
+import { AppText, Card, EmptyState, ErrorState, FadeIn, Icon, Section, SkeletonList, useRegisterRefresh } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
-import { Notice } from "@/features/auth/Notice";
 import { TRADES } from "@/features/home/trades";
 import { formatDate, formatFee, tradeName } from "@/features/jobs/jobFormat";
 import { useT } from "@/i18n";
@@ -31,15 +30,12 @@ export function EarningsView() {
     // Suspended: staff shut the handyman side, so there's nothing to show and nothing to scare them with.
     if (isSuspended(state.error)) return <WalletNote />;
     return (
-      <>
-        <Notice title={t("handyman.earn.cantLoad")}>{authErrorMessage(state.error)}</Notice>
-        <Button label={t("common.tryAgain")} variant="secondary" onPress={reload} />
-      </>
+      <ErrorState title={t("handyman.earn.cantLoad")} onRetry={reload}>{authErrorMessage(state.error)}</ErrorState>
     );
   }
   const e = state.data;
   return (
-    <>
+    <FadeIn style={{ gap: space[6] }}>
       <Card>
         <AppText variant="md" weight={600} accessibilityRole="header">
           {t("handyman.earn.quoted")}
@@ -67,7 +63,7 @@ export function EarningsView() {
           </View>
         )}
       </Section>
-    </>
+    </FadeIn>
   );
 }
 

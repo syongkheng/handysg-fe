@@ -2,6 +2,7 @@ import { Pressable } from "react-native";
 import { size, space, useTheme } from "@/theme";
 import { AppText, type TextVariant } from "./AppText";
 import { Icon, type IconName } from "./Icon";
+import { PRESSED_QUIET_OPACITY, usePressScale } from "./pressFeedback";
 
 /**
  * An inline text action in color-link ("Change", "Resend code"), with a 44px tap target. An optional
@@ -26,6 +27,7 @@ export function TextLink({
   spread?: boolean;
 }) {
   const { color } = useTheme();
+  const pressScale = usePressScale();
   return (
     <Pressable
       accessibilityRole="button"
@@ -41,7 +43,8 @@ export function TextLink({
         // Only a spread link changes its own alignment; others keep the parent's (often centred).
         ...(spread ? { justifyContent: "space-between" as const, alignSelf: "stretch" as const } : {}),
         gap: space[1],
-        opacity: pressed ? 0.6 : 1,
+        opacity: pressed && !disabled ? PRESSED_QUIET_OPACITY : 1,
+        ...pressScale(pressed && !disabled),
       })}
     >
       <AppText variant={variant} weight={600} tone={disabled ? "textMuted" : "link"}>

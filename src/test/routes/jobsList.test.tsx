@@ -163,7 +163,7 @@ describe("Jobs lists: signed in", () => {
   it("Home with no jobs says so", async () => {
     jobs.list.mockResolvedValue([]);
     await renderRouter(appRoutes, { initialUrl: "/" });
-    expect(await screen.findByText("No jobs yet. Pick a trade above to book one.")).toBeOnTheScreen();
+    expect(await screen.findByText("Pick a trade above to book one.")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "See all jobs" })).toBeNull();
   });
 

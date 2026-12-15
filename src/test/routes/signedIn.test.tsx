@@ -57,7 +57,7 @@ describe("Signed-in user", () => {
     await renderRouter(signedInRoutes, { initialUrl: "/" });
     expect(await screen.findByText("Hi tan_ah_kow")).toBeOnTheScreen();
     expect(screen.queryByText("Hi there")).toBeNull();
-    expect(await screen.findByText("No jobs yet. Pick a trade above to book one.")).toBeOnTheScreen();
+    expect(await screen.findByText("Pick a trade above to book one.")).toBeOnTheScreen();
     expect(screen.queryByText(/Log in to see your jobs/)).toBeNull();
   });
 
