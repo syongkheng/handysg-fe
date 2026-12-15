@@ -81,7 +81,7 @@ describe("the customer's job page", () => {
     jobs.get.mockResolvedValue(customerJob({ status: "ACCEPTED" }));
     await advance(JOB_POLL_MS);
     expect(screen.queryByLabelText("Describe the problem")).toBeNull();
-    expect(screen.getByText("Editing was closed, as this job can’t be edited now.")).toBeOnTheScreen();
+    expect(screen.getByText("Editing is closed because this job can’t be changed now.")).toBeOnTheScreen();
   });
 
   it.each([

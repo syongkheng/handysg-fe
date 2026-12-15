@@ -15,7 +15,7 @@ export const jobs = defineMessages({
     "jobs.pickAddress": "Pick an address.",
     "jobs.jobOfTrade": "{trade} job",
     "jobs.changedTitle": "The job changed",
-    "jobs.editClosed": "Editing was closed, as this job can’t be edited now.",
+    "jobs.editClosed": "Editing is closed because this job can’t be changed now.",
     "jobs.cantUpdate": "Couldn’t update the job",
     "jobs.cantCarryOn": "Your {trade} can’t carry on right now",
     "jobs.stuckHelp": "If the job is stuck, use “Report a problem” below so HandySG staff can help.",

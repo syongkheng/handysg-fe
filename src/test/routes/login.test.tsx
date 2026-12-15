@@ -153,7 +153,7 @@ describe("Log in: password step", () => {
     await enterUsername("tan_ah_kow");
     await fireEvent.changeText(await screen.findByLabelText("Password"), "wrong");
     await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
-    expect(await screen.findByText("That password isn't right. Try again.")).toBeOnTheScreen();
+    expect(await screen.findByText("That password isn’t right. Try again.")).toBeOnTheScreen();
     expect(screen).toHavePathname("/login");
   });
 
