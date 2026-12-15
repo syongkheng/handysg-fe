@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { ApiError } from "@/api/ApiError";
 import { handymanJobsApi, type MyOffer } from "@/api/handymanJobs";
 import { useSessionActions } from "@/auth/SessionProvider";
-import { AppText, Button, Card, EmptyState, SkeletonList, StatusPill, useRegisterRefresh } from "@/components";
+import { AppText, Button, Card, EmptyState, ErrorState, FadeIn, SkeletonList, StatusPill, useRegisterRefresh } from "@/components";
 import { DangerDialog } from "@/features/account/DangerDialog";
 import { authErrorMessage } from "@/features/auth/authErrors";
 import { Notice } from "@/features/auth/Notice";
@@ -41,10 +41,7 @@ export function MyOffers({ offers }: { offers: Offers }) {
   if (state.status === "loading") return <SkeletonList label={t("offers.my.loading")} />;
   if (state.status === "error") {
     return (
-      <>
-        <Notice title={t("offers.my.cantLoad")}>{authErrorMessage(state.error)}</Notice>
-        <Button label={t("common.tryAgain")} variant="secondary" onPress={reload} />
-      </>
+      <ErrorState title={t("offers.my.cantLoad")} onRetry={reload}>{authErrorMessage(state.error)}</ErrorState>
     );
   }
   const all = state.data ?? [];
@@ -90,7 +87,7 @@ export function MyOffers({ offers }: { offers: Offers }) {
   }
 
   return (
-    <>
+    <FadeIn style={{ gap: space[4] }}>
       {state.stale ? <StaleNote onRetry={refresh} /> : null}
       {error ? <Notice title={error.title}>{error.message}</Notice> : null}
       {all.length === 0 ? (
@@ -128,7 +125,7 @@ export function MyOffers({ offers }: { offers: Offers }) {
         onConfirm={() => withdrawingOffer && void withdraw(withdrawingOffer)}
         onCancel={() => setWithdrawing(undefined)}
       />
-    </>
+    </FadeIn>
   );
 }
 

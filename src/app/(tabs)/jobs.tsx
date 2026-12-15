@@ -3,9 +3,8 @@ import { View } from "react-native";
 import type { CustomerJob } from "@/api/jobs";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSession } from "@/auth/SessionProvider";
-import { AppText, Button, EmptyState, Screen, SkeletonList, usePullRefresh } from "@/components";
+import { AppText, EmptyState, ErrorState, FadeIn, Screen, SkeletonList, usePullRefresh } from "@/components";
 import { GuestTab } from "@/features/auth/GuestTab";
-import { Notice } from "@/features/auth/Notice";
 import { isFinished } from "@/features/jobs/jobFormat";
 import { JobRow } from "@/features/jobs/JobRow";
 import { StaleNote } from "@/features/jobs/StaleNote";
@@ -40,10 +39,9 @@ function MyJobs() {
       </AppText>
       {jobs.status === "loading" ? <SkeletonList label={t("home.loadingJobs")} /> : null}
       {jobs.status === "error" ? (
-        <>
-          <Notice title={t("home.cantLoadJobs")}>{jobs.message}</Notice>
-          <Button label={t("common.tryAgain")} variant="secondary" onPress={jobs.reload} />
-        </>
+        <ErrorState title={t("home.cantLoadJobs")} onRetry={jobs.reload}>
+          {jobs.message}
+        </ErrorState>
       ) : null}
       {jobs.status === "done" && jobs.stale ? <StaleNote onRetry={jobs.refreshNow} /> : null}
       {jobs.status === "done" && jobs.jobs.length === 0 ? (
@@ -52,10 +50,10 @@ function MyJobs() {
         </EmptyState>
       ) : null}
       {jobs.status === "done" && jobs.jobs.length > 0 ? (
-        <>
+        <FadeIn style={{ gap: space[6] }}>
           <JobGroup title={t("home.active")} jobs={jobs.jobs.filter((j) => !isFinished(j.status))} />
           <JobGroup title={t("home.past")} jobs={jobs.jobs.filter((j) => isFinished(j.status))} />
-        </>
+        </FadeIn>
       ) : null}
     </Screen>
   );

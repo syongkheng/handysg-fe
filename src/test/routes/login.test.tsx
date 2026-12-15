@@ -285,7 +285,7 @@ describe("Log in: after the session expired", () => {
       await tokenStore.set("refresh-0");
       api.refresh.mockResolvedValueOnce(tokens()).mockResolvedValueOnce(tokens({ accessToken: "access-2", refreshToken: "refresh-2" }));
       await renderRouter(appRoutes, { initialUrl: "/" });
-      expect(await screen.findByText("No jobs yet. Pick a trade above to book one.")).toBeOnTheScreen();
+      expect(await screen.findByText("Pick a trade above to book one.")).toBeOnTheScreen();
       expect(screen.getByText("Hi tan_ah_kow")).toBeOnTheScreen();
       expect(screen).toHavePathname("/");
       expect(screen.queryByText("Your session has expired")).toBeNull();

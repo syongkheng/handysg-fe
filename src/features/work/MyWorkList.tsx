@@ -1,8 +1,7 @@
 import { View } from "react-native";
 import type { HandymanJob } from "@/api/handymanJobs";
-import { AppText, Button, EmptyState, SkeletonList, useRegisterRefresh } from "@/components";
+import { AppText, EmptyState, ErrorState, FadeIn, SkeletonList, useRegisterRefresh } from "@/components";
 import { authErrorMessage } from "@/features/auth/authErrors";
-import { Notice } from "@/features/auth/Notice";
 import { isFinished } from "@/features/jobs/jobFormat";
 import { JobRow } from "@/features/jobs/JobRow";
 import { StaleNote } from "@/features/jobs/StaleNote";
@@ -25,15 +24,12 @@ export function MyWorkList() {
   if (state.status === "loading") return <SkeletonList label={t("workjob.mywork.loading")} />;
   if (state.status === "error") {
     return (
-      <>
-        <Notice title={t("workjob.mywork.cantLoad")}>{authErrorMessage(state.error)}</Notice>
-        <Button label={t("common.tryAgain")} variant="secondary" onPress={reload} />
-      </>
+      <ErrorState title={t("workjob.mywork.cantLoad")} onRetry={reload}>{authErrorMessage(state.error)}</ErrorState>
     );
   }
   const jobs = state.jobs;
   return (
-    <>
+    <FadeIn style={{ gap: space[6] }}>
       {state.stale ? <StaleNote onRetry={refresh} /> : null}
       {jobs.length === 0 ? (
         <EmptyState icon="briefcase" title={t("workjob.mywork.noJobs")}>
@@ -42,7 +38,7 @@ export function MyWorkList() {
       ) : null}
       <Group title={t("workjob.mywork.active")} jobs={jobs.filter((j) => !isFinished(j.status))} />
       <Group title={t("workjob.mywork.past")} jobs={jobs.filter((j) => isFinished(j.status))} />
-    </>
+    </FadeIn>
   );
 }
 
